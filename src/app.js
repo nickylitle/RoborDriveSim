@@ -51,7 +51,7 @@
       oppS = OS; RO = RB.build(OS); match = new window.RDS.match.Match(R, RO, opts); sim = match.a;
       RO._wg = Array.from(match.b.c.wheelGroup);
       aiB = new window.RDS.ai.Driver(match.b, OS, { level: lvl });
-      aiA = env.aiYou === "ai" ? new window.RDS.ai.Driver(match.a, S, { level: lvl }) : null;
+      aiA = env.aiYou === "ai" ? new window.RDS.ai.Driver(match.a, env.aiStyle ? Object.assign({}, S, { ai_style: env.aiStyle }) : S, { level: lvl }) : null;
     } else {
       match = aiA = aiB = oppS = RO = null;
       sim = new PH.Sim(R, opts);
@@ -516,15 +516,20 @@
       + Object.entries(RB.PRESETS).map(([k, p]) => `<option value="${k}">Opponent: AI ${p.name} (${RB.weightClass(p.mass_g)} lb)</option>`).join("");
     sel.value = cur in RB.PRESETS || cur === "ghost" ? cur : "none";
     $("aiLevel").value = env.aiLevel || "typical"; $("aiYou").value = env.aiYou || "you";
+    // whose fights the AI drives your robot like: its own (or its class's, if roborcv has none), or another real robot's
+    const ND = window.RDS.nhrl, st = $("aiStyle");
+    st.innerHTML = `<option value="">drives like itself</option>` + Object.entries((ND && ND.robots) || {}).map(([k, r]) => `<option value="${k}">drives like ${r.name}</option>`).join("");
+    st.value = env.aiStyle || "";
     const show = () => {
       const v = sel.value, ai = v in RB.PRESETS;
-      $("ghostSel").hidden = v !== "ghost"; $("aiLevel").hidden = !ai; $("aiYou").hidden = !ai;
+      $("ghostSel").hidden = v !== "ghost"; $("aiLevel").hidden = !ai; $("aiYou").hidden = !ai; $("aiStyle").hidden = !ai || $("aiYou").value !== "ai";
       if (v !== "ghost" && ghost) { ghost = null; $("ghostSel").value = ""; $("ghostYou").hidden = true; if (view) view.ghosts([], 3); }
     };
     show();
     sel.onchange = () => { env.opp = sel.value in RB.PRESETS ? sel.value : (sel.value === "ghost" ? "ghost" : "none"); store.set("rds.env", env); show(); rebuild(); drawSetup(); };
     $("aiLevel").onchange = e => { env.aiLevel = e.target.value; store.set("rds.env", env); rebuild(); };
-    $("aiYou").onchange = e => { env.aiYou = e.target.value; store.set("rds.env", env); rebuild(); };
+    $("aiYou").onchange = e => { env.aiYou = e.target.value; store.set("rds.env", env); show(); rebuild(); };
+    st.onchange = e => { env.aiStyle = e.target.value; store.set("rds.env", env); rebuild(); };
   }
   // (re)start the replay: you, if you replace a robot, start where it started, facing its way
   function ghostStart() {

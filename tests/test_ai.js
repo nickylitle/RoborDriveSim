@@ -120,5 +120,10 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
       "AI: up on its edge, Flapjack lets the weapon go and reverses, Zenith lets go and centres its sticks",
       got.map(u => `L ${u.L} R ${u.R} W ${u.W}`).join("; ")); }
 }
+{ // a robot can drive like another real robot (ai_style): Flapjack, with no fights of its own, driving like Zenith
+  const S = Object.assign({}, RB.PRESETS.flapjack, { ai_style: "zenith" }), k = AI.styleFor(S, RB.build(S), null, "best");
+  const own = AI.styleFor(RB.PRESETS.flapjack, build("flapjack"), null, "best");
+  check(/^Zenith/.test(k.from) && !/^Zenith/.test(own.from), "AI: Flapjack can drive like Zenith (ai_style); on its own it drives like its class", `${k.from} | ${own.from}`);
+}
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

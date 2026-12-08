@@ -42,7 +42,7 @@
   function styleFor(S, R, D, level) {
     D = D || D0();
     const wc = weightClass(R.m), robots = (D && D.robots) || {};
-    let src = robots[S && S.nhrl], pooled = false;
+    let src = robots[S && (S.ai_style || S.nhrl)], pooled = false;   // ai_style: drive like another real robot
     if (!src) {                                          // not one of roborcv's robots: its class, a horizontal one if it can
       const same = Object.values(robots).filter(r => r.weight === wc);
       src = same.find(r => r.pooled) || same[0] || null; pooled = true;
