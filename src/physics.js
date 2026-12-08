@@ -147,13 +147,18 @@
     const pts = [];
     // the body only: the wheels make their own contacts (a big wheel's square footprint would poke through the floor)
     const ol = R.bodyOutline || R.outline;
-    // A back rounded seen from the side (backR, a half-round from the bottom face to the top face): the rearmost
-    // edge's points follow it, so its top and bottom corners sit backR in front of its middle. A flat back let a
-    // robot stand on its tail
-    const xb = Math.min(...ol.map(p => p[0])), zm = (R.z0 + R.z1) / 2, rb = R.backR ? (R.z1 - R.z0) / 2 : 0;
+    // A rounded back or rounded sides, seen end on (R.round). The back (back: true) is a half-round from the bottom
+    // face to the top face, so its top and bottom corners sit in from its middle: flat, Flapjack stood on its tail.
+    // The sides (sides: true) have their top edges rounded, half the body's height: flat to mid-height, so on its
+    // side the robot's centre of mass is past the flat part and it rolls on over (flat, Pinevictus lay on its side
+    // for good). Their bottom edges stay square: they hold the robot up when it tilts in a turn
+    const xb = Math.min(...ol.map(p => p[0])), yl = Math.max(...ol.map(p => p[1])), yr = Math.min(...ol.map(p => p[1]));
+    const zm = (R.z0 + R.z1) / 2, rb = (R.z1 - R.z0) / 2, rd = R.round || {};
     const side = (x, y) => {
-      if (!rb || x > xb + 1e-4) { pts.push(rel(x, y, R.z0), rel(x, y, R.z1)); return; }
-      for (let k = -3; k <= 3; k++) { const f = k * Math.PI / 6; pts.push(rel(x + rb * (1 - Math.cos(f)), y, zm + rb * Math.sin(f))); }
+      const ix = rd.back && x < xb + 1e-4 ? 1 : 0, iy = rd.sides && y > yl - 1e-4 ? -1 : rd.sides && y < yr + 1e-4 ? 1 : 0;
+      if (!ix && !iy) { pts.push(rel(x, y, R.z0), rel(x, y, R.z1)); return; }
+      if (!iy) for (let k = -3; k <= 3; k++) { const f = k * Math.PI / 6, d = rb * (1 - Math.cos(f)); pts.push(rel(x + ix * d, y, zm + rb * Math.sin(f))); }
+      else { pts.push(rel(x, y, R.z0)); for (let k = 0; k <= 3; k++) { const f = k * Math.PI / 6, d = rb * (1 - Math.cos(f)); pts.push(rel(x + ix * d, y + iy * d, zm + rb * Math.sin(f))); } }
     };
     for (let i = 0; i < ol.length; i++) {
       const a = ol[i], b = ol[(i + 1) % ol.length];

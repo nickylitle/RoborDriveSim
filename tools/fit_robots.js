@@ -77,8 +77,9 @@ const MAXIMIZER = {
 const PINE = {
   name: "Pinevictus", archetype: "3 lb beater: low 4WD rectangle, a rectangular steel loop beater in a slot at the front between two side rails, front wheels beside the beater, hinged forks",
   mass_g: 1341, cog: { x: 9, y: 0, h: 22 }, moi_auto: true,
-  // the rectangle, less the beater's slot at the front (the loop sweeps 11 mm past the rails)
-  body: { pts: [[-112, 92], [-112, -92], [105, -92], [105, -48], [30, -48], [30, 48], [105, 48], [105, 92]], z0: 1, z1: 37 },
+  // the rectangle, less the beater's slot at the front (the loop sweeps 11 mm past the rails). Its sides are rounded or
+  // angled (owner): their top edges rounded, half the body high (assumed), so it does not stop on its side
+  body: { pts: [[-112, 92], [-112, -92], [105, -92], [105, -48], [30, -48], [30, 48], [105, 48], [105, 92]], z0: 1, z1: 37, sides_round: true },
   wheels: [w(80, 72, 40, "L", { w: 20 }), w(-100, 72, 40, "L", { w: 20 }), w(80, -72, 40, "R", { w: 20 }), w(-100, -72, 40, "R", { w: 20 })],
   linked: false, motors_per_side: 1,
   // the hinged forks hang from the front corner blocks to the floor (1 mm gap so the wheels carry the robot); the
@@ -128,6 +129,7 @@ const ROBOTS = [
                motors: "wiki: Repeat Pro 2006 drive (KV assumed 1900), BadAss 2315 1110 KV weapon (R estimated); gear ratios and current limits fitted",
                battery: "wiki: 6S (capacity assumed)", spinup: "measured",
                weapon_reverse: "assumed: a bidirectional weapon ESC, run backwards upside down (not seen in its fights yet)",
+               blade_mass_check: "owner: about 300 g (from memory); the fitted blade should land near it",
                weapon_speed: "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)" } },
   // Zenith: its own fights once roborcv has processed them, else its class's pooled fights
   D.robots.zenith

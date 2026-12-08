@@ -113,8 +113,8 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 62.3,
-    "catch_mu": 0.257
+    "hit_take": 61.5,
+    "catch_mu": 0.247
    }
   },
   "base": "buzzzzkill",
@@ -149,7 +149,7 @@
     "dec99": 10.06,
     "turn99": 15.64,
     "hit": {
-     "dv90": 5.53,
+     "dv90": 5.49,
      "thrown": 0,
      "rise90": 0,
      "glance": 0.52
@@ -281,8 +281,8 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 62.3,
-    "catch_mu": 0.257
+    "hit_take": 61.5,
+    "catch_mu": 0.247
    }
   },
   "base": "maximizer",
@@ -322,9 +322,9 @@
     "t90": 0.829,
     "acc99": 12.66,
     "dec99": 13.85,
-    "turn99": 12.81,
+    "turn99": 12.85,
     "hit": {
-     "dv90": 5.53,
+     "dv90": 5.49,
      "thrown": 0,
      "rise90": 0,
      "glance": 0.52
@@ -378,7 +378,8 @@
     ]
    ],
    "z0": 1,
-   "z1": 37
+   "z1": 37,
+   "sides_round": true
   },
   "wheels": [
    {
@@ -476,7 +477,7 @@
    "rpm_cap": 14773,
    "adv": {
     "hit_take": 35.5,
-    "catch_mu": 0.257
+    "catch_mu": 0.247
    }
   },
   "base": "pinevictus",
@@ -489,6 +490,7 @@
    "battery": "wiki: 6S (capacity assumed)",
    "spinup": "measured",
    "weapon_reverse": "assumed: a bidirectional weapon ESC, run backwards upside down (not seen in its fights yet)",
+   "blade_mass_check": "owner: about 300 g (from memory); the fitted blade should land near it",
    "weapon_speed": "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)",
    "blade_mass": "fitted to its own turning with the weapon at speed: 2.77 rad/s p90 over 3 fights (the weapon's angular momentum resists turning)",
    "weapon_esc": "fitted: the current limit that spins that blade up in 0.75 s with the assumed motor",
@@ -515,15 +517,15 @@
     "v99": 4.018,
     "launch": 1.462,
     "t90": 0.752,
-    "turn_up": 3,
+    "turn_up": 3.02,
     "acc99": 15.39,
     "dec99": 13.8,
     "turn99": 13.49,
     "hit": {
      "dv90": 5.16,
-     "thrown": 0.125,
+     "thrown": 0.115,
      "rise90": 0.21,
-     "glance": 0.69
+     "glance": 0.67
     }
    }
   }
@@ -668,7 +670,7 @@
    "rpm_cap": 11575,
    "adv": {
     "hit_take": 35.5,
-    "catch_mu": 0.257
+    "catch_mu": 0.247
    }
   },
   "base": "zenith",
@@ -709,18 +711,18 @@
     "turn99": 12.14,
     "hit": {
      "dv90": 5.16,
-     "thrown": 0.125,
+     "thrown": 0.115,
      "rise90": 0.21,
-     "glance": 0.69
+     "glance": 0.67
     }
    }
   }
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":35.5,"12":62.3}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":35.5,"12":61.5}, enumerable: false });
   // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot
-  Object.defineProperty(robots, "catch_mu", { value: {"3":0.257,"12":0.257}, enumerable: false });
+  Object.defineProperty(robots, "catch_mu", { value: {"3":0.247,"12":0.247}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

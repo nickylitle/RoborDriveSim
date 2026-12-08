@@ -9,6 +9,8 @@ const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
 const clone = o => JSON.parse(JSON.stringify(o));
 function flapjack(weapon) {                    // as the REDblocks 3D model had it: 18.5 V, 50 mohm, no weapon
   const S = clone(PR.flapjack); S.battery = { cells: 5, mAh: 650, R_mohm: 50 }; S.drive.drive_V = 0;
+  S.cog.x = 65; S.skids[0].x = 100; S.weapon.x = 100;    // the CAD as that model had it (since: COG 71.2, skid 106.3,
+  S.wheels.forEach(w => { w.y = Math.sign(w.y) * 90; }); S.body.pts = [[-45, 60], [-45, -60], [70, -60], [125, 0], [70, 60]];   // track 208, wider body)
   if (!weapon) S.weapon = { type: "none" };
   return S;
 }
@@ -211,6 +213,13 @@ for (const k of [0, 1, 4]) {
   for (let k = 0; k < 30000; k++) s.step({ L: 0, R: 0, W: 0 });
   const up = P.qrot(s.q, [0, 0, 1])[2];
   check(up > 0.9, "tail: Flapjack stood on its rounded back falls onto its wheels within 3 s", `top axis z ${up.toFixed(2)}`);
+}
+{ // Pinevictus's sides are rounded top to bottom (owner): laid on its side, it rolls off (onto its wheels or its back)
+  const s = new P.Sim(B.build(clone(PR.pinevictus)), { arena: 0 }); s.reset({ x: 0, y: 0, psi: 0 });
+  const a = Math.PI / 4; s.q = [Math.cos(a), Math.sin(a), 0, 0]; s.p[2] = 0.11; s.v = [0, 0, 0]; s.w = [0, 0, 0];   // rolled 90 degrees
+  for (let k = 0; k < 30000; k++) s.step({ L: 0, R: 0, W: 0 });
+  const up = P.qrot(s.q, [0, 0, 1])[2];
+  check(Math.abs(up) > 0.9, "side: Pinevictus laid on its rounded side rolls off it within 3 s", `top axis z ${up.toFixed(2)}`);
 }
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

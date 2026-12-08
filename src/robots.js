@@ -75,13 +75,16 @@
     flapjack: {
       name: "Flapjack", archetype: "Horizontal undercutter, 2WD rear drive + front skid",
       note: "Nicky's beetle, still in CAD (it has not fought yet). Weight, COG split, track, axle-to-skid and wheel size from the CAD; drive Repeat Compact Mk2 (V2); 20A urethane tire grip and steel skid grip measured by hand on painted wood (a wide error bar; the NHRL fights put the floor grip between about 1.0 and 1.7, see docs/CALIBRATION.md); yaw MOI from the component build-up, roll and pitch from the REDblocks 3D model; weapon ESC limit set for a 1 s spin-up (an assumption). The real wheel is 45 mm with cleats: 44 mm is kept so the REDblocks comparison still holds.",
-      mass_g: 1361, cog: { x: 65, y: 0, h: 23 }, moi_gmm2: 5288000, moi_roll: 3400000, moi_pitch: 4150000, moi_auto: false,
-      body: { pts: [[-45, 60], [-45, -60], [70, -60], [125, 0], [70, 60]], z0: 5, z1: 40, back_round: true },   // back rounded top to bottom (owner)
-      wheels: [w(0, 90, 44, "L"), w(0, -90, 44, "R")], linked: false, motors_per_side: 1,
-      tire: "urethane", skids: [{ x: 100, y: 0, type: "steel" }],
+      mass_g: 1361, cog: { x: 71.2, y: 0, h: 23 }, moi_gmm2: 5288000, moi_roll: 3400000, moi_pitch: 4150000, moi_auto: false,
+      // from the owner's CAD (bottom view, 2026-12-08): side rails 178 mm apart, a V nose from 99 mm ahead of the axle
+      // at the rails to its point at 147 mm; the back bumper 45 mm behind the axle, rounded top to bottom (owner);
+      // wheel centres about 208 mm apart (owner: 30 mm more than the rails)
+      body: { pts: [[-45, 89], [-45, -89], [99, -89], [147, 0], [99, 89]], z0: 5, z1: 40, back_round: true },
+      wheels: [w(0, 104, 44, "L"), w(0, -104, 44, "R")], linked: false, motors_per_side: 1,
+      tire: "urethane", skids: [{ x: 106.3, y: 0, type: "steel" }],   // COG 71.2 mm ahead of the axle, the weapon bolt (its skid) 35.1 mm ahead of that (owner, CAD),
       drive: { motor: "compact1806", esc_A: 20, brake: true, drive_V: 18.5 },
       battery: { cells: 6, mAh: 650, R_mohm: 50 },
-      weapon: { type: "horizontal", x: 100, y: 0, z: 9, d: 190, mass_g: 280, shape: "bar", thick: 6.35, blade_w: 30, teeth: 2, dir: 1,
+      weapon: { type: "horizontal", x: 106.3, y: 0, z: 9, d: 190, mass_g: 280, shape: "bar", thick: 6.35, blade_w: 30, teeth: 2, dir: 1,
                 motor: "m2807_1350", motors: 2, ratio: 2.4, esc_A: 30, I_override: 7.6e-4, rpm_cap: 12000 },
     },
   };
@@ -161,7 +164,7 @@
     const R = {
       name: S.name, m: S.mass_g / 1000, Izz: moi * 1e-9, tau: 0.010, I: I3.map(v => v * 1e-9),
       z0: mm(S.body.z0 !== undefined ? S.body.z0 : 5), z1: mm(S.body.z1 !== undefined ? S.body.z1 : 40),
-      backR: !!S.body.back_round,                       // the back rounded top to bottom, seen from the side
+      round: { back: !!S.body.back_round, sides: !!S.body.sides_round },   // rounded top to bottom (physics.js)
       cog: { x: mm(S.cog.x), y: mm(S.cog.y), h: mm(S.cog.h) },
       wheels: S.wheels.map(q => {
         const r = mm(q.d / 2), mw = (q.mass_g || 25) / 1000;
