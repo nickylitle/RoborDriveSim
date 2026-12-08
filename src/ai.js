@@ -25,17 +25,6 @@
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const FREE_M = { 3: 0.4, 12: 0.6, 30: 0.8 };            // roborcv's "apart" distance per class (metrics.js)
   const weightClass = m => (m <= 1.5 ? 3 : (m <= 6 ? 12 : 30));
-  // how each robot gets off its edge once its weapon is let go, from a sim test: blade at full speed, tipped 45 to 80
-  // deg onto a side, its nose or its tail (12 ways), riding 0.5 s, then one method. Weapon left on: it stays up nearly
-  // every time. Weapon off, then (time to flat, median; how many land upright):
-  //   Zenith       sticks centred 0.84 s, 11/11   full reverse 0.81 s, 9/11    spin in place 1.06 s, 9/11
-  //   Flapjack     sticks centred 1.23 s, 11/12   full reverse 1.16 s, 7/12    spin in place 1.20 s, 7/12
-  //                (its CAD numbers, b6563fd; on the earlier estimate full reverse was best)
-  //   Buzzzz-Kill  full reverse   0.90 s, 11/11   sticks centred 1.00 s, 11/11
-  //   Maximizer    sticks centred 0.94 s, 10/10   full reverse 1.36 s, 8/10    spin in place 1.66 s, 9/10
-  //   Pinevictus   its sides are rounded on top (b6563fd), so it rolls off them by itself
-  // Any other robot holds its sticks centred (the best over the four: 43 of 44 upright)
-  const OFF_EDGE = { "Buzzzz-Kill": "reverse" };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
   // level "typical": the median fight. "best": its best fights (p95 for speeds, turns and going first, p5 for how far
@@ -116,7 +105,6 @@
         for (let i = 0; i < 5000; i++) { g.step({ L: 0.5, R: 0.5, W: 1 }); yaw += g.w[2] * 1e-4; }
         this.twist = Math.abs(yaw) > 1;
       }
-      this.offEdge = OFF_EDGE[S && S.name] || "still";
       if (level === "peak") Object.assign(this.k, {
         from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",
         cruise: 0.95 * this.vFull, hitSpeed: Math.max(this.k.hitSpeed, 0.6 * this.vFull), turn: this.rFull, turnMax: this.rFull,
@@ -245,11 +233,15 @@
         this.unstickDir = this.flip * (Math.sign(u.L + u.R) || this.wdir); this.trail = []; this.go("unstick");
       }
       // up on its edge (tipped over 25 deg, either way up) for 0.3 s: a spinning weapon's gyro holds it there (Zenith
-      // drives about tipped 40 deg on its blade), so it lets the weapon go (the ESC brakes it) and does what brings this
-      // robot down best (OFF_EDGE: sticks centred, or full reverse) until it is flat again. If it is still up 2 s later
-      // (against a wall, on the other robot), it spins on the spot, changing direction every 1.5 s. In AI fights (6
-      // seeds, best) this, against waiting for 45 deg and spinning: riding the blade about the same (Zenith 139 vs
-      // 136 s, Flapjack 168 vs 180 s), 17 % more teeth landed
+      // drives about tipped 40 deg on its blade), so it lets the weapon go (the ESC brakes it) and holds its sticks
+      // centred until it is flat again. If it is still up 4 s later (against a wall, on the other robot), it spins on
+      // the spot, changing direction every 1.5 s. Sim test (41aba5c's 15 % brake): blade at full speed, tipped 45 to
+      // 80 deg onto a side, its nose or its tail (12 ways), riding 0.5 s, then one method. Weapon left on, it stays up
+      // nearly every time. Weapon off, then (time to flat, median and worst; how many land upright):
+      //   Flapjack     sticks centred 1.32 / 2.56 s, 11/12   full reverse 1.35 / 3.02 s, 12/12   spinning 2.17 s, 8/12
+      //   Zenith       sticks centred 2.01 / 3.50 s, 10/11   full reverse 2.63 s, 2 stuck        spinning 2.66 s, 10/11
+      //   Buzzzz-Kill  sticks centred 1.04 / 2.86 s, 11/11   full reverse 1.44 / 2.84 s, 11/11   spinning 2.07 s, 5/11
+      // Pinevictus's sides are rounded on top (b6563fd), so it rolls off them by itself
       const upZ = 1 - 2 * (st.q[1] * st.q[1] + st.q[2] * st.q[2]);
       // once it has let the weapon go it waits until it is really flat (within 10 deg): a tipped spinner wobbles like a
       // coin (15 to 40 deg on Flapjack), and ending at 25 deg spun the weapon back up while it was still on its side
@@ -257,9 +249,9 @@
       if (Math.abs(upZ) > (recovering ? 0.985 : 0.9)) this.tEnd = undefined;
       else if (this.tEnd === undefined) this.tEnd = t;
       if (this.tEnd !== undefined && t - this.tEnd > 0.3) {
-        const dt = t - this.tEnd - 0.3, s = Math.floor((dt - 2) / 1.5) % 2 ? -1 : 1;
+        const dt = t - this.tEnd - 0.3, s = Math.floor((dt - 4) / 1.5) % 2 ? -1 : 1;
         this.trail = [];
-        this.u = dt < 2 ? (this.offEdge === "reverse" ? { L: -1, R: -1, W: 0 } : { L: 0, R: 0, W: 0 }) : { L: s, R: -s, W: 0 };
+        this.u = dt < 4 ? { L: 0, R: 0, W: 0 } : { L: s, R: -s, W: 0 };
         return this.u;
       }
       // upside down it keeps fighting (a robot that can drive inverted, like Pinevictus on its ears, still can): its

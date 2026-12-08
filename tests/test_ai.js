@@ -106,8 +106,8 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
     let yaw = 0; while (m.t < 4 && Math.abs(m.a.ww) < 0.9 * d.wTop) { m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 }); yaw += Math.abs(m.a.w[2]) * 1e-4; }
     check(d.twist && !others.some(Boolean) && yaw < 0.5, "AI: Flapjack (twists on spin-up) holds still while its blade spins up; Pinevictus and Zenith don't need to",
       `turned ${(yaw * 57.3).toFixed(0)} deg in its first spin-up`); }
-  // 5e. up on its edge, each robot does what brings it down best: Buzzzz-Kill lets the weapon go and pulls full
-  // reverse (0.90 s, upright 11 of 11 in the sim test), Flapjack lets go and centres its sticks (upright 11 of 12)
+  // 5e. up on its edge, it lets the weapon go and centres its sticks (the best way down in the sim test: Flapjack
+  // upright 11 of 12, Buzzzz-Kill 11 of 11)
   { const got = [];
     for (const k of ["buzzzzkill", "flapjack"]) {
       const m = new M.Match(build(k), build("pinevictus"), opts), d = new AI.Driver(m.a, RB.PRESETS[k], { level: "best" });
@@ -116,8 +116,8 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
       const s = m.a, a = 70 * Math.PI / 360; s.q = [Math.cos(a), Math.sin(a), 0, 0]; s.p = [s.p[0], s.p[1], 0.16]; s.v = [0, 0, 0]; s.w = [0, 0, 0];
       let u = null; while (m.t < 1.9) m.step(u = d.cmd(m.b), { L: 0, R: 0, W: 0 });
       got.push(u); }
-    check(got[0].W === 0 && got[0].L === -1 && got[0].R === -1 && got[1].W === 0 && got[1].L === 0 && got[1].R === 0,
-      "AI: up on its edge, Buzzzz-Kill lets the weapon go and reverses, Flapjack lets go and centres its sticks",
+    check(got.every(u => u.W === 0 && u.L === 0 && u.R === 0),
+      "AI: up on its edge, Buzzzz-Kill and Flapjack let the weapon go and centre their sticks",
       got.map(u => `L ${u.L} R ${u.R} W ${u.W}`).join("; ")); }
 }
 { // a robot can drive like another real robot (ai_style): Flapjack, with no fights of its own, driving like Zenith
