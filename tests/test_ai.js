@@ -1,6 +1,7 @@
 /* node tests/test_ai.js : two robots in one arena (src/match.js) and the rule-based AI driver (src/ai.js).
  * Momentum through a robot-on-robot hit, the AI finding and hitting a still robot, a 60 s AI-vs-AI match without
- * getting stuck on a wall, and no NaNs. No packages needed. About a minute on one core. */
+ * getting stuck on a wall, no NaNs, and its own robot's quirks (weapon-up turning, a reversed beater upside down,
+ * getting off its end, holding still to spin up). No packages needed. About 20 s on one core. */
 "use strict";
 const P = require("../src/physics.js"), RB = require("../src/robots.js"), M = require("../src/match.js"), AI = require("../src/ai.js");
 let fails = 0, n = 0;
@@ -66,6 +67,43 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
 { // 4. the knobs come from the data: Pinevictus from its own fights, Flapjack from its class's pooled undercutters
   const pv = AI.styleFor(RB.PRESETS.pinevictus, build("pinevictus")), fj = AI.styleFor(RB.PRESETS.flapjack, build("flapjack"));
   check(/Pinevictus/.test(pv.from) && /pooled/.test(fj.from) && pv.cruise > 0.5 && pv.aimTol > 0, "AI: knobs read from roborcv's per-robot driving", `Pinevictus cruise ${pv.cruise} m/s, aim ±${(pv.aimTol * 57.3).toFixed(0)}°; Flapjack from ${fj.from}`);
+}
+{ // 5. driving its own robot's quirks
+  const AR = cage("pinevictus", "zenith"), opts = { arena: AR.size, ceiling: AR.ceiling };
+  const upZ = s => 1 - 2 * (s.q[1] * s.q[1] + s.q[2] * s.q[2]);
+  // 5a. a beater up to speed turns in full-stick bursts: its weapon-up turn rate comes from a test spin
+  { const m = new M.Match(build("pinevictus"), build("zenith"), opts), d = new AI.Driver(m.a, RB.PRESETS.pinevictus, { level: "peak" });
+    m.reset({ x: 0, y: -0.6, psi: Math.PI / 2 }, { x: 0, y: 0.6, psi: -Math.PI / 2 });
+    while (m.t < 2) m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 });               // spin up, facing it
+    m.b.reset({ x: m.a.p[0] - 0.9 * Math.sin(m.a.state.psi), y: m.a.p[1] + 0.9 * Math.cos(m.a.state.psi), psi: 0 });  // now 90 deg to its left
+    let u = null; for (let i = 0; i < 300; i++) { m.step(u = d.cmd(m.b), { L: 0, R: 0, W: 0 }); }
+    check(d.gyro && d.rUp > 2 && d.rUp < 8 && u.L === -1 && u.R === 1, "AI: a beater at speed turns toward a robot 90 deg off in a full-stick burst",
+      `weapon-up turn ${d.rUp.toFixed(2)} rad/s (off ${d.rFull.toFixed(1)}); sticks ${u.L}, ${u.R}`); }
+  // 5b. upside down, a reversible beater runs backwards (its teeth then still strike up and away)
+  { const m = new M.Match(build("pinevictus"), build("zenith"), opts), d = new AI.Driver(m.a, RB.PRESETS.pinevictus, { level: "peak" });
+    m.reset({ x: 0, y: -0.6, psi: Math.PI / 2 }, { x: 0, y: 0.6, psi: -Math.PI / 2 });
+    while (m.t < 0.5) m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 });
+    const up = d.cmd(m.b).W; m.a.q = [0, 1, 0, 0]; m.a.p[2] = 0.06; m.a.v = [0, 0, 0]; m.a.w = [0, 0, 0];
+    let w = null; for (let i = 0; i < 2000; i++) m.step(w = d.cmd(m.b), { L: 0, R: 0, W: 0 });
+    check(m.a.c.wrev && up === 1 && m.a.state.upsideDown && w.W === -1 && m.a.ww < 0, "AI: upside down, Pinevictus runs its beater backwards",
+      `upright W ${up}, upside down W ${w.W}, beater ${(m.a.ww * 30 / Math.PI).toFixed(0)} rpm`); }
+  // 5c. on its end with the blade spinning (the gyro holds it there): it lets the weapon go and spins on the spot
+  { const m = new M.Match(build("zenith"), build("pinevictus"), opts), d = new AI.Driver(m.a, RB.PRESETS.zenith, { level: "best" });
+    m.reset({ x: 0, y: -0.6, psi: Math.PI / 2 }, { x: 0, y: 0.6, psi: -Math.PI / 2 });
+    while (m.t < 1.5) m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 });
+    const s = m.a, a = -Math.PI / 4; s.q = [Math.cos(a), 0, Math.sin(a), 0]; s.p[2] = 0.2; s.v = [0, 0, 0]; s.w = [0, 0, 0];   // dropped on its tail
+    let flat = null, wOff = false;
+    while (m.t < 8 && flat === null) { const u = d.cmd(m.b); m.step(u, { L: 0, R: 0, W: 0 }); if (Math.abs(upZ(s)) < 0.5 && u.W === 0) wOff = true;
+      if (m.t > 2 && upZ(s) > 0.95 && Math.abs(s.v[2]) < 0.05) flat = m.t - 1.5; }
+    check(flat !== null && flat < 6 && wOff, "AI: Zenith dropped on its tail with its blade spinning gets flat and upright within 6 s (most of it braking the blade)",
+      flat !== null ? `${flat.toFixed(2)} s, weapon let go while tipped` : `still tipped, upZ ${upZ(s).toFixed(2)}`); }
+  // 5d. Flapjack's weapon reaction twists it round if it drives while spinning up, so it holds the sticks centred
+  { const m = new M.Match(build("flapjack"), build("pinevictus"), opts), d = new AI.Driver(m.a, RB.PRESETS.flapjack, { level: "typical" });
+    const others = ["pinevictus", "zenith"].map(k => new AI.Driver(new M.Match(build(k), build("flapjack"), opts).a, RB.PRESETS[k]).twist);
+    m.reset({ x: 0, y: -0.6, psi: Math.PI / 2 }, { x: 0, y: 0.6, psi: -Math.PI / 2 });
+    let yaw = 0; while (m.t < 4 && Math.abs(m.a.ww) < 0.9 * d.wTop) { m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 }); yaw += Math.abs(m.a.w[2]) * 1e-4; }
+    check(d.twist && !others.some(Boolean) && yaw < 0.5, "AI: Flapjack (twists on spin-up) holds still while its blade spins up; Pinevictus and Zenith don't need to",
+      `turned ${(yaw * 57.3).toFixed(0)} deg in its first spin-up`); }
 }
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);
