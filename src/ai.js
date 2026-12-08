@@ -250,7 +250,10 @@
       // seeds, best) this, against waiting for 45 deg and spinning: riding the blade about the same (Zenith 139 vs
       // 136 s, Flapjack 168 vs 180 s), 17 % more teeth landed
       const upZ = 1 - 2 * (st.q[1] * st.q[1] + st.q[2] * st.q[2]);
-      if (Math.abs(upZ) > 0.9) this.tEnd = undefined;
+      // once it has let the weapon go it waits until it is really flat (within 10 deg): a tipped spinner wobbles like a
+      // coin (15 to 40 deg on Flapjack), and ending at 25 deg spun the weapon back up while it was still on its side
+      const recovering = this.tEnd !== undefined && t - this.tEnd > 0.3;
+      if (Math.abs(upZ) > (recovering ? 0.985 : 0.9)) this.tEnd = undefined;
       else if (this.tEnd === undefined) this.tEnd = t;
       if (this.tEnd !== undefined && t - this.tEnd > 0.3) {
         const dt = t - this.tEnd - 0.3, s = Math.floor((dt - 2) / 1.5) % 2 ? -1 : 1;
