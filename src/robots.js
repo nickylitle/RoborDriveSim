@@ -210,8 +210,11 @@
         // the share of its energy one tooth can take: the robot's own, else its weight class's fitted value (nhrl_robots.js)
         hit_take: wa.hit_take !== undefined ? wa.hit_take / 100 : (NHRL && NHRL.hit_take && NHRL.hit_take[weightClass(S.mass_g)] ? NHRL.hit_take[weightClass(S.mass_g)] / 100 : 0.5),
         rpm_cap: W.rpm_cap || 0,
-        // the ESC brakes the weapon when it is switched off (drag brake: the motor's phases shorted, up to this current)
-        brake: W.brake !== false, brake_A: W.brake_A || W.esc_A || 40,
+        // the ESC brakes the weapon when it is switched off (drag brake: the motor's phases shorted, up to this current).
+        // Real 3 lb weapons heard in fights fall from 80 % to 40 % of their speed in 1.1 to 5.0 s (median 2.5 s, 7 clean
+        // spin-downs in roborcv's tones); braking at the full ESC limit took 0.3 s, and a blade stopped that fast hands
+        // its spin to the robot (Flapjack spun 7 turns in the air). 15 % of the ESC limit: about 2 s (Flapjack, Zenith)
+        brake: W.brake !== false, brake_A: W.brake_A || 0.15 * (W.esc_A || 40),
       };
       // air drag: about 3 % of the motor's stall-limited torque at the theoretical top speed
       const wtop = (wm.kv * V * 2 * Math.PI / 60) / (W.ratio || 1);

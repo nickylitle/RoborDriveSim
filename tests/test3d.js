@@ -109,15 +109,17 @@ for (const k of ["flapjack", "undercutter"]) for (const ang of [0, 20, -30]) {
   // the first tooth takes no more than the hit size allows (hit_take, fitted per weight class to the measured hits)
   check(t0 !== null && lift < 25 && Ek > 0.97 * (1 - R.weapon.hit_take) * E0, `${k} hits a box at ${ang} deg: stays down, the first tooth takes no more than its hit size`, `lifts ${lift.toFixed(0)} mm in 30 ms, first tooth leaves the blade ${(100 * Ek / E0).toFixed(0)} % of its energy (hit size ${(100 * R.weapon.hit_take).toFixed(0)} %)`);
 }
-// the ESC brake: switched off, the blade slows far faster than coasting
+// the ESC brake: switched off, the blade slows as real 3 lb weapons heard in fights do (80 to 40 % of their speed in
+// 1.1 to 5.0 s, median 2.5 s), far faster than coasting
 {
   const stopT = brake => { const S = clone(PR.flapjack); S.weapon.brake = brake; const R = B.build(S), s = new P.Sim(R, { arena: 0 });
     s.reset({ x: 0, y: 0, psi: 0 }); for (let i = 0; i < 20000; i++) s.step({ L: 0, R: 0, W: 1 });
     const w0 = s.ww, t0 = s.t; while (s.ww > 0.5 * w0 && s.t - t0 < 30) s.step({ L: 0, R: 0, W: 0 }); return s.t - t0; };
   const tb = stopT(true), tc = stopT(false);
-  check(tb < 1.0 && tc > 5 * tb, "the weapon ESC's brake halves the blade's speed far sooner than coasting", `${tb.toFixed(2)} s braked, ${tc.toFixed(1)} s coasting`);
+  check(tb > 1.0 && tb < 5.0 && tc > 5 * tb, "the weapon ESC's brake halves the blade's speed in 1 to 5 s (real fights), far sooner than coasting", `${tb.toFixed(2)} s braked, ${tc.toFixed(1)} s coasting`);
 }
-// after a hit the driver lets go and the brake slows the blade: the robot is back flat within half a second
+// after a hit the driver lets go and the brake slows the blade: the robot is back flat within a second (the brake is
+// as gentle as real weapons, so the blade's gyro holds it up a little longer)
 for (const k of [0, 1, 4]) {
   const R = B.build(clone(PR.flapjack)), wall = k === 4;
   const s = new P.Sim(R, { arena: 2.4384, ceiling: 1.2, target: wall ? null : { x: 0, y: 0, psi: 0.3 * k, m: 1.361, a: 0.12, b: 0.12, c: 0.06, mu: 0.3 } });
@@ -134,7 +136,7 @@ for (const k of [0, 1, 4]) {
       if (s.state.z < 0.003 && tilt < 2) { if (calm === null) calm = s.t; if (s.t - calm > 0.2) settled = calm - first; } else calm = null;
     }
   }
-  check(settled !== null && settled < 0.5, `Flapjack ${wall ? "into the wall" : "hits the box (" + k + ")"}, weapon let go: flat again`, settled === null ? "never" : `${settled.toFixed(2)} s`);
+  check(settled !== null && settled < 1.0, `Flapjack ${wall ? "into the wall" : "hits the box (" + k + ")"}, weapon let go: flat again`, settled === null ? "never" : `${settled.toFixed(2)} s`);
 }
 // ---- wheel toe: with the COG where the toed-in axles meet, a robot spins about its COG (Maximizer's trick)
 {
