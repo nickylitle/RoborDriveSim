@@ -69,9 +69,16 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
     check(Math.abs(S.fit.got.t90 / S.fit.target.t90 - 1) < 0.1, `real robot: ${S.name}'s weapon spin-up within 10 % of the measured median`, `${S.fit.got.t90} s vs ${S.fit.target.t90} s`);
     // a blade fitted to its own weapon-up turning (gyro) turns like it, weapon at speed
     if (S.fit.target.turn_up) check(Math.abs(S.fit.got.turn_up / S.fit.target.turn_up - 1) < 0.1, `real robot: ${S.name} turns with its weapon at speed within 10 % of its own fights' p90`, `${S.fit.got.turn_up} vs ${S.fit.target.turn_up} rad/s`);
-    // a full bite with its class's hit size lands near the class's p90 measured struck-robot dv (or the fit says why not)
-    const b = Dr.bite(B.build(S), wc), dv90 = D.classes[String(wc)].hit_dv[2], hitWhy = (S.fit_limits || []).find(s => s.startsWith("hits:"));
-    check(!!b && (Math.abs(b.dv / dv90 - 1) < 0.35 || !!hitWhy), `real robot: ${S.name}'s full bite lands near its class's p90 measured hit (within 35 %)`, b ? `${b.dv.toFixed(2)} m/s vs ${dv90} m/s` : "no hit");
+  }
+  // hits: each class's robots hitting a box at random (the fit's runs and dice) land at the class's measured dv p90,
+  // and throw it about as often as real hits launch a robot
+  for (const [wc, keys] of [[3, ["pinevictus", "zenith"]], [12, ["buzzzzkill", "maximizer"]]]) {
+    const dv = [], rise = [];
+    keys.forEach((k, i) => { const r = Dr.hits(B.build(B.PRESETS[k]), wc, 48, 1 + 1000 * i); dv.push(...r.dv); rise.push(...r.rise); });
+    const C = D.classes[String(wc)], dv90 = M.pct(dv, 90), thrown = rise.filter(z => z > 0.1).length / rise.length, real = C.throws.launch / C.throws.hits;
+    check(Math.abs(dv90 / C.hit_dv[2] - 1) < 0.15, `hits: ${wc} lb robots' random hits reach the class's measured dv p90 (within 15 %)`, `${dv90.toFixed(2)} vs ${C.hit_dv[2]} m/s`);
+    const why = keys.some(k => (B.PRESETS[k].fit_limits || []).some(s => s.startsWith("hits:")));   // the fit says it cannot
+    check(Math.abs(thrown / real - 1) < 0.3 || why, `hits: ${wc} lb robots throw a box about as often as real hits launch a robot (within 30 %)${why ? ", or the fit reports why not" : ""}`, `${(100 * thrown).toFixed(1)} % vs ${(100 * real).toFixed(1)} %`);
   }
 }
 console.log(`\n${n - fails} of ${n} passed`);

@@ -170,5 +170,27 @@ for (const k of [0, 1, 4]) {
   const fwd = hop(1), back = hop(-1);
   check(fwd.hit && back.hit && back.lift < 15 && fwd.lift > 3 * Math.max(back.lift, 5), "upside down: the beater run backwards hits and stays down; run the upright way it throws itself up", `lifts ${back.lift.toFixed(0)} mm reversed, ${fwd.lift.toFixed(0)} mm the upright way, in 0.15 s`);
 }
+{ // one tooth's push (physics.js toothPush): a Coulomb contact with bite or glance
+  const W = { radius: 0.05, bite_e: 0.3, tooth_mu: 0.1, catch_mu: 0.5, catch_k: 2.85 }, k1 = () => 1, n = [-1, 0, 0], big = 1e9;
+  const push = (vrel, r0, dice, tdir, Jmax) => P.toothPush(W, vrel, n, k1, tdir || [1, 0, 0], Jmax || big, r0, [1, 0, 0], 0.002, dice);
+  check(push([-1, 0, 0], 0.05, 0.5).Jv === null, "tooth: moving off the face, it does not hit");
+  const head = push([2, 0, 0], 0.05, 0.99).Jv;
+  check(near(head[0], 2.6, 1e-9) && head[1] === 0, "tooth: head-on, it stops the closing speed with restitution 0.3", head.map(x => x.toFixed(3)).join(", "));
+  const gl = push([1, 30, 0], 0.05, 0.99), ca = push([1, 30, 0], 0.048, 0.99);   // no bite / the deepest bite (2 mm)
+  check(!gl.caught && near(gl.Jv[1] / gl.Jv[0], 0.1, 1e-9), "tooth: a shallow bite glances, sliding with tooth_mu", (gl.Jv[1] / gl.Jv[0]).toFixed(3));
+  check(ca.caught && near(ca.Jv[1] / ca.Jv[0], 0.5, 1e-9), "tooth: the deepest bite catches, gripping with catch_mu", (ca.Jv[1] / ca.Jv[0]).toFixed(3));
+  const cap = push([1, 30, 0], 0.05, 0.99, [0, 1, 0], 0.1).Jv;
+  check(near(cap[1], 0.1, 1e-9) && near(cap[1] / cap[0], 0.1, 1e-9), "tooth: the push back along the tooth is capped at Jmax, its direction kept", cap.map(x => x.toFixed(3)).join(", "));
+  // where the tooth came in: a 50 mm blade whose circle reaches 30 mm past a flat face 20 mm from its axis
+  const outN = p => p[0] > 0.02 ? null : [-1, 0, 0], e = P.toothEntry(W, [0, 0, 0], [0, 0, 1], [0.02, 0, 0], 0.02, 1, 0, 0, outN);
+  check(Math.abs(e.pe[0] - 0.02) < 1e-4 && near(e.pe[1], -Math.sqrt(0.05 ** 2 - 0.02 ** 2), 1e-3) && e.n[0] === -1, "tooth: it enters where the tip's circle crosses the face, with that face's normal", e.pe.map(x => (1000 * x).toFixed(1)).join(", ") + " mm");
+}
+{ // many random hits: the same seed gives the same hits; most teeth glance, as roborcv measured
+  const Dr = require("../src/drill.js"), R = () => B.build(clone(PR.pinevictus));
+  const a = Dr.hits(R(), 3, 6, 7), b = Dr.hits(R(), 3, 6, 7);
+  check(JSON.stringify(a) === JSON.stringify(b), "hits: the same seed gives the same hits");
+  const h = Dr.hits(R(), 3, 24, 1);
+  check(h.caught > 0.15 && h.caught < 0.45, "hits: most teeth glance (roborcv: 66 to 82 % of hits barely slow the blade)", `${(100 * (1 - h.caught)).toFixed(0)} % glance`);
+}
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

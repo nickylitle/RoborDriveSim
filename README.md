@@ -135,6 +135,11 @@ Full 3D: the chassis is a rigid body that pitches, rolls, wheelies, tips, flips 
 - **The target box** is its own 3D body. A tooth hitting it is an impulse set by the blade's inertia, the target and
   your robot. It throws the target (a vertical sends it into the air), slows the blade and kicks your robot back,
   once per tooth.
+- **Bite or glance.** A tooth strikes the face where its circle came in, so a face deep inside the circle is hit
+  head-on and one near its edge only glancingly. The first tooth of a contact lands at a random point of its sweep,
+  so it bites anywhere from nothing to the most it can. The deeper the bite, the likelier it catches. A caught tooth
+  grips the face (`catch_mu`, fitted per class); a glancing one slides (`tooth_mu` 0.1, assumed). Each run has its
+  own dice (`seed`).
 
 ## Checked against real NHRL fights
 
@@ -155,9 +160,11 @@ roborcv measures NHRL fights from BrettZone video and audio. The sim uses its nu
    so it still strikes upward. Run the upright way while inverted, each tooth drove the opponent into the floor and
    threw Pinevictus up. A weapon's `reverse: true` turns this on.
    `docs/real_robots.svg` draws them; `docs/pinevictus_check.svg` has Pinevictus's side views.
-3. **Hits.** One hit size per weight class (`hit_take`, the share of the blade's energy one tooth can take) is
-   fitted so a full bite by the class's real robots lands at the p90 of roborcv's measured struck-robot velocity
-   changes. Every robot in that class uses it, so a heavier or faster blade still hits harder.
+3. **Hits.** Two numbers per weight class are fitted on the class's real robots hitting a robot-sized box many
+   times at random: the hit size (`hit_take`, the share of the blade's energy one tooth can take), so the struck
+   box's dv p90 is roborcv's measured p90, and a caught tooth's grip (`catch_mu`), so the share of hits that throw
+   the box matches the launches roborcv logged per measured hit. Every robot in that class uses them, so a heavier
+   or faster blade still hits harder.
 4. **Ghosts.** Pick a fight from the **Ghost** menu. Both robots replay as see-through boxes from roborcv's tracked
    paths. Pick "you are ..." to take one robot's place: you start where it started and drive against the other's
    real moves. Ghosts are not solid.

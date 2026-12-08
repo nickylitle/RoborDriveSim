@@ -113,7 +113,8 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 99.4
+    "hit_take": 62.3,
+    "catch_mu": 0.463
    }
   },
   "base": "buzzzzkill",
@@ -126,7 +127,8 @@
    "motors": "assumed (motor types not known); gear ratio and current limits fitted to its fights",
    "weapon_speed": "assumed: no tone of its own yet, so Maximizer's (the only 12 lb undercutter tone)",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.51 m/s)"
+   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.51 m/s)",
+   "catch_mu": "taken from the other classes' fit: this class's robots throw the box on 0.0 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
   },
   "fit": {
    "target": {
@@ -134,7 +136,10 @@
     "launch": 0.903,
     "rpm": 7276,
     "t90": 0.825,
-    "hit_dv": 5.51
+    "hit": {
+     "dv90": 5.51,
+     "thrown": 0.164
+    }
    },
    "got": {
     "v99": 3.352,
@@ -143,11 +148,16 @@
     "acc99": 6.38,
     "dec99": 10.06,
     "turn99": 15.64,
-    "hit_dv": 3.05
+    "hit": {
+     "dv90": 5.53,
+     "thrown": 0,
+     "rise90": 0,
+     "glance": 0.51
+    }
    }
   },
   "fit_limits": [
-   "hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.51: the blade carries too little momentum"
+   "hits: these robots cannot throw a box as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
   ]
  },
  "maximizer": {
@@ -271,7 +281,8 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 99.4
+    "hit_take": 62.3,
+    "catch_mu": 0.463
    }
   },
   "base": "maximizer",
@@ -287,11 +298,12 @@
    "weapon_speed": "measured tone",
    "spinup": "measured",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.51 m/s)"
+   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.51 m/s)",
+   "catch_mu": "taken from the other classes' fit: this class's robots throw the box on 0.0 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
   },
   "fit_limits": [
    "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones",
-   "hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.51: the blade carries too little momentum"
+   "hits: these robots cannot throw a box as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
   ],
   "fit": {
    "target": {
@@ -299,7 +311,10 @@
     "launch": 1.952,
     "rpm": 7276,
     "t90": 0.825,
-    "hit_dv": 5.51
+    "hit": {
+     "dv90": 5.51,
+     "thrown": 0.164
+    }
    },
    "got": {
     "v99": 3.962,
@@ -308,7 +323,12 @@
     "acc99": 12.66,
     "dec99": 13.85,
     "turn99": 12.81,
-    "hit_dv": 4.7
+    "hit": {
+     "dv90": 5.53,
+     "thrown": 0,
+     "rise90": 0,
+     "glance": 0.51
+    }
    }
   }
  },
@@ -455,7 +475,8 @@
    "esc_A": 40.9,
    "rpm_cap": 14773,
    "adv": {
-    "hit_take": 69.4
+    "hit_take": 35.9,
+    "catch_mu": 0.463
    }
   },
   "base": "pinevictus",
@@ -472,7 +493,8 @@
    "blade_mass": "fitted to its own turning with the weapon at speed: 3.77 rad/s p90 over 4 fights (the weapon's angular momentum resists turning)",
    "weapon_esc": "fitted: the current limit that spins that blade up in 0.75 s with the assumed motor",
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.15 m/s)"
+   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.15 m/s)",
+   "catch_mu": "fitted per weight class: the share of those hits that throw the box (over 0.1 m) matches the launches roborcv logged per measured hit (12.2 %)"
   },
   "fit_limits": [
    "drive: even a 5 A limit launches further than this robot ever did (1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.46 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
@@ -484,7 +506,10 @@
     "rpm": 14773,
     "t90": 0.753,
     "turn_up": 3.77,
-    "hit_dv": 5.15
+    "hit": {
+     "dv90": 5.15,
+     "thrown": 0.122
+    }
    },
    "got": {
     "v99": 4.018,
@@ -494,7 +519,12 @@
     "acc99": 15.39,
     "dec99": 13.8,
     "turn99": 13.61,
-    "hit_dv": 4.54
+    "hit": {
+     "dv90": 5.12,
+     "thrown": 0.125,
+     "rise90": 0.32,
+     "glance": 0.67
+    }
    }
   }
  },
@@ -637,7 +667,8 @@
    "esc_A": 60,
    "rpm_cap": 11575,
    "adv": {
-    "hit_take": 69.4
+    "hit_take": 35.9,
+    "catch_mu": 0.463
    }
   },
   "base": "zenith",
@@ -652,7 +683,8 @@
    "spinup": "pooled class spin-up (none of its own heard yet)",
    "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.15 m/s)"
+   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.15 m/s)",
+   "catch_mu": "fitted per weight class: the share of those hits that throw the box (over 0.1 m) matches the launches roborcv logged per measured hit (12.2 %)"
   },
   "fit_limits": [
    "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.10 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
@@ -663,7 +695,10 @@
     "launch": 0.586,
     "rpm": 11575,
     "t90": 0.946,
-    "hit_dv": 5.15
+    "hit": {
+     "dv90": 5.15,
+     "thrown": 0.122
+    }
    },
    "got": {
     "v99": 2.762,
@@ -672,13 +707,20 @@
     "acc99": 10.94,
     "dec99": 10.86,
     "turn99": 12.14,
-    "hit_dv": 5.96
+    "hit": {
+     "dv90": 5.12,
+     "thrown": 0.125,
+     "rise90": 0.32,
+     "glance": 0.67
+    }
    }
   }
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":69.4,"12":99.4}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":35.9,"12":62.3}, enumerable: false });
+  // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot
+  Object.defineProperty(robots, "catch_mu", { value: {"3":0.463,"12":0.463}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

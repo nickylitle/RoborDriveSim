@@ -195,6 +195,17 @@ def main():
                    and (q.notes is null or (q.notes not like '%not valid%' and q.notes not like '%unresolved%')) and f.weight_class=?""", (qn, wc))]
             classes[str(wc)]["hit_" + qn] = [round(float(x), 2) for x in np.percentile(v, [10, 50, 90, 99])] if v else None
             classes[str(wc)]["hit_" + qn + "_n"] = len(v)
+        # throws: how high a struck robot flew (v0^2 / 2g), where a low camera saw it in the air (rare: most cages have none)
+        v = [r[0] for r in con0.execute("""select q.p50 from quantities q join fights f using(fight_id)
+               where q.name='launch_height' and q.p50 is not null and (q.notes is null or q.notes not like '%not valid%') and f.weight_class=?""", (wc,))]
+        classes[str(wc)]["launch_h"] = [round(float(x), 2) for x in np.percentile(v, [10, 50, 90, 99])] if v else None
+        classes[str(wc)]["launch_h_n"] = len(v)
+        # how often a hit throws: the launches (a robot sent airborne or tumbling, from the commentary, the captions or
+        # the cameras) and flips roborcv logged, per weapon hit it measured, in the same class
+        nh = con0.execute("select count(*) from hits h join fights f using(fight_id) where f.weight_class=?", (wc,)).fetchone()[0]
+        ev = dict(con0.execute("""select kind, count(*) from events e join fights f using(fight_id)
+               where f.weight_class=? and kind in ('launch', 'flip') group by kind""", (wc,)).fetchall())
+        classes[str(wc)]["throws"] = {"hits": nh, "launch": ev.get("launch", 0), "flip": ev.get("flip", 0)}
     for wc, T in tones.items():
         classes[wc]["tone_rpm_by_axis"] = {a: pct(v) for a, v in T.items()}
         classes[wc]["tone_n_by_axis"] = {a: len(v) for a, v in T.items()}

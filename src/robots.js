@@ -197,6 +197,12 @@
         // drag: set so a free-spinning weapon settles a little under its no-load speed (bearings + air)
         drag: 0, drag0: wa.drag0 !== undefined ? wa.drag0 : 0.002 * I / 7.6e-4,
         bite_e: wa.bite_e !== undefined ? wa.bite_e : 0.3, flingShare: 0.35,
+        // bite or glance (physics.js toothPush): a glancing tooth's grip along the struck face (0.1: hard steel sliding
+        // on armour at tooth speed, assumed); how fast the chance of a catch rises with bite depth (2.85: 26 % of evenly
+        // spread bites catch, from roborcv's glance share); a caught tooth's grip, fitted per weight class to how often
+        // real hits throw a robot (nhrl_robots.js)
+        tooth_mu: wa.tooth_mu !== undefined ? wa.tooth_mu : 0.1, catch_k: wa.catch_k !== undefined ? wa.catch_k : 2.85,
+        catch_mu: wa.catch_mu !== undefined ? wa.catch_mu : (NHRL && NHRL.catch_mu && NHRL.catch_mu[weightClass(S.mass_g)] ? NHRL.catch_mu[weightClass(S.mass_g)] : 0.3),
         // the share of its energy one tooth can take: the robot's own, else its weight class's fitted value (nhrl_robots.js)
         hit_take: wa.hit_take !== undefined ? wa.hit_take / 100 : (NHRL && NHRL.hit_take && NHRL.hit_take[weightClass(S.mass_g)] ? NHRL.hit_take[weightClass(S.mass_g)] / 100 : 0.5),
         rpm_cap: W.rpm_cap || 0,

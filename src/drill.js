@@ -38,27 +38,41 @@
     return r;
   }
 
-  // one full bite: the robot spins its weapon up pointed at a robot-sized box (its class's mass, roborcv's assumed
-  // 98.5 % of the limit), creeps in at 35 % stick steering at it (a horizontal blade's spin-up reaction turns the
-  // robot), and the teeth that land in the first 50 ms are summed. Returns the box's velocity change and impulse.
-  // The weapon leads, whichever end it is on (a thagomizer backs in, tail first).
-  function bite(R, weight) {
-    const mass = { 3: 1.341, 12: 5.361, 30: 13.4 }[weight], a = { 3: 0.15, 12: 0.25, 30: 0.35 }[weight];
+  // many hits, as in fights: the weapon at full speed drives into a robot-sized box (its class's mass; height assumed)
+  // at a random stick (30 to 100 %), the box turned and offset at random, each run with its own dice for bite or
+  // glance. Per run: the box's sideways velocity change over the first 50 ms of teeth (what the overhead camera
+  // measures as a hit's dv) and how high it flies in the next 0.5 s (its lowest corner off the floor: tipping up onto
+  // an edge is not a throw). Seeded, so a run repeats exactly (and a fit
+  // that changes one number sees the same hits). Returns { dv: [m/s], rise: [m], caught: share of teeth caught }
+  function hits(R, weight, n, seed) {
+    const mass = { 3: 1.341, 12: 5.361, 30: 13.4 }[weight], a = { 3: 0.15, 12: 0.25, 30: 0.35 }[weight], c = { 3: 0.05, 12: 0.08, 30: 0.11 }[weight];
     const W = R.weapon, wa = Math.atan2(W.y || 0, W.x), back = Math.cos(wa) < 0 ? -1 : 1;
-    const sim = new P.Sim(R, { arena: 0, ceiling: 0, target: { x: 0.45, y: 0, psi: 0, m: mass, a, b: a, c: 0.06, mu: 0.3 } });
-    sim.reset({ x: 0.45 - a / 2 - 0.12 - Math.hypot(W.x, W.y || 0) - W.radius, y: 0, psi: -wa });   // the blade 12 cm off the box
-    const aim = thr => { const st = sim.state, e = Math.atan2(sim.tg.p[1] - st.y, sim.tg.p[0] - st.x) - st.psi - wa;
-      const s = Math.max(-0.5, Math.min(0.5, 2 * Math.atan2(Math.sin(e), Math.cos(e)) - 0.1 * st.r)); return { L: back * thr - s, R: back * thr + s, W: 1 }; };
-    for (let i = 0; i < 30000; i++) sim.step(aim(0));
-    for (let i = 0; i < 20000 && !sim.hits.length; i++) sim.step(aim(0.35));
-    if (!sim.hits.length) return null;
-    const t1 = sim.hits[0].t;
-    while (sim.t < t1 + 0.05) sim.step({ L: 0, R: 0, W: 0 });
-    const H = sim.hits.filter(x => x.t - t1 < 0.05), J = H.reduce((s, x) => s + x.J, 0);
-    return { J, dv: J / mass, E: H.reduce((s, x) => s + x.dE, 0), teeth: H.length };
+    const g = new P.Sim(R, { arena: 0, ceiling: 0 }); g.reset({ x: 0, y: 0, psi: 0 });
+    for (let i = 0; i < 30000; i++) g.step({ L: 0, R: 0, W: 1 });
+    const wTop = g.ww, out = { dv: [], rise: [], caught: 0 }; let nt = 0;
+    for (let i = 0; i < n; i++) {
+      let k = (seed + 7919 * (i + 1)) % 2147483647; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+      const thr = 0.3 + 0.7 * rnd(), psi = (rnd() - 0.5) * 1.2, off = (rnd() - 0.5) * 0.6 * a;
+      const sim = new P.Sim(R, { arena: 0, ceiling: 0, seed: seed + i + 1, target: { x: 0.45, y: off, psi, m: mass, a, b: a, c, mu: 0.3 } });
+      sim.reset({ x: 0.45 - a / 2 - 0.1 - Math.hypot(W.x, W.y || 0) - W.radius, y: 0, psi: -wa }); sim.ww = wTop;
+      const aim = thr => { const st = sim.state, e = Math.atan2(sim.tg.p[1] - st.y, sim.tg.p[0] - st.x) - st.psi - wa;
+        const s = Math.max(-0.5, Math.min(0.5, 2 * Math.atan2(Math.sin(e), Math.cos(e)) - 0.1 * st.r)); return { L: back * thr - s, R: back * thr + s, W: 1 }; };
+      let v0 = sim.tg.v.slice();
+      for (let j = 0; j < 20000 && !sim.hits.length; j++) { v0 = sim.tg.v.slice(); sim.step(aim(thr)); }
+      if (!sim.hits.length) continue;
+      const T = sim.tg, low = () => { let m = Infinity; for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) m = Math.min(m, T.p[2] + P.qrot(T.q, [sx * a / 2, sy * a / 2, sz * c / 2])[2]); return m; };
+      const t1 = sim.t; let top = 0;
+      while (sim.t < t1 + 0.05) { sim.step(aim(thr)); top = Math.max(top, low()); }
+      out.dv.push(Math.hypot(sim.tg.v[0] - v0[0], sim.tg.v[1] - v0[1]));
+      while (sim.t < t1 + 0.55) { sim.step({ L: 0, R: 0, W: 0 }); top = Math.max(top, low()); }
+      out.rise.push(top);
+      for (const h of sim.hits) { nt++; if (h.caught) out.caught++; }
+    }
+    out.caught = nt ? out.caught / nt : 0;
+    return out;
   }
 
-  const api = { drill, bite };
+  const api = { drill, hits };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.RDS = root.RDS || {}; root.RDS.drill = api; }
 })(typeof window !== "undefined" ? window : globalThis);

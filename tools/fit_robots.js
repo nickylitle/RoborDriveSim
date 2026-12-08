@@ -11,10 +11,12 @@
  *   weapon speed limit -> its weapon tone (rpm, assuming one sound cycle per turn)
  *   weapon blade mass  -> its spin-up (median time to 90 % of full speed), at an assumed ESC limit a builder would
  *                         use (60 A at 3 lb, 150 A at 12 lb); the blade's mass was a guess anyway
- *   hit size           -> one value per weight class (hit_take: the share of the blade's energy one tooth can take):
- *                         a full square bite by the class's real robots lands at the p90 of the struck-robot velocity
- *                         changes roborcv measured in that class. Every robot in the class then uses it, so a heavier
- *                         or faster blade still hits harder.
+ *   hits               -> two values per weight class, fitted together on the class's robots hitting a robot-sized
+ *                         box many times at random (src/drill.js hits): the hit size (hit_take, the share of the
+ *                         blade's energy one tooth can take) so the struck box's dv p90 is the class's measured p90,
+ *                         and a caught tooth's grip (catch_mu) so the share of hits that throw the box matches the
+ *                         launches roborcv logged per measured hit. Every robot in the class then uses them, so a
+ *                         heavier or faster blade still hits harder.
  * A robot roborcv has not processed yet (Zenith) is fitted to its class's pooled fights instead: the p90 launch and the
  * p75 top speed of all 3 lb horizontal spinners and undercutters, marked so.
  * WEAPON_ONLY=1 keeps the drive fit already in src/nhrl_robots.js (the drive drills take minutes).
@@ -167,10 +169,23 @@ function solve(lo, hi, f, target, rising, n = 9) {
   for (let i = 0; i < n; i++) { const m = Math.sqrt(lo * hi), v = f(m); if ((v < target) === rising) lo = m; else hi = m; }
   return Math.sqrt(lo * hi);
 }
-const biteDv = (S, take, weight) => { const s = clone(S); s.weapon.adv = Object.assign({}, s.weapon.adv, { hit_take: take }); const b = Dr.bite(B.build(s), weight); return b ? b.dv : 0; };
+// the class's robots hitting a box HIT_N times each at random (the same dice every call), with a hit size and a caught
+// tooth's grip: the struck box's dv p90, the share of hits that throw it (its lowest corner over LIFT), and the share
+// of teeth that glance
+const HIT_N = 48, LIFT = 0.1;
+function classHits(robots, wc, take, cmu) {
+  const dv = [], rise = []; let caught = 0;
+  robots.forEach((S, i) => {
+    const s = clone(S); s.weapon.adv = Object.assign({}, s.weapon.adv, { hit_take: take, catch_mu: cmu });
+    const r = Dr.hits(B.build(s), wc, HIT_N, 1 + 1000 * i);
+    dv.push(...r.dv); rise.push(...r.rise); caught += r.caught / robots.length;
+  });
+  const up = rise.filter(z => z > LIFT);
+  return { dv90: q(dv, 0.9), thrown: up.length / rise.length, rise90: up.length ? q(up, 0.9) : 0, glance: 1 - caught };
+}
 
 const OUTF = path.join(__dirname, "..", "src", "nhrl_robots.js");
-const out = {}, report = [], takes = {};
+const out = {}, report = [];
 for (const RB of ROBOTS) {
   const M = D.robots[RB.data || RB.key]; if (!M) { console.log("no data for", RB.key); continue; }
   const S = clone(RB.base); S.base = RB.key; S.nhrl = RB.data || RB.key; S.drive.adv = S.drive.adv || {};
@@ -201,7 +216,8 @@ for (const RB of ROBOTS) {
   // set its drive current. A 5 A limit would starve it everywhere else (with a weapon up it cannot break its loaded
   // wheels loose to turn), so it gets a typical drive ESC limit instead (assumed; turning barely changes above 15 A).
   const DRIVE_A = { 3: 20, 12: 40 };
-  const tractionLimited = S.drive.esc_A <= 5.5 && run(S).launch > tLaunch * 1.1;
+  // (a weapon-only rerun keeps the drive fit, so it keeps that finding too)
+  const tractionLimited = old ? /traction-limited/.test((old.sources || {}).drive_esc || "") : S.drive.esc_A <= 5.5 && run(S).launch > tLaunch * 1.1;
   if (tractionLimited) S.drive.esc_A = DRIVE_A[RB.weight];
   // a horizontal-axis weapon (vertical disc, drum, beater) heard at speed in enough of its own fights: its blade's
   // angular momentum H sets how fast it can turn with the weapon up (gyro), so the blade is fitted to that turn rate,
@@ -213,9 +229,6 @@ for (const RB of ROBOTS) {
     S.weapon.mass_g = Math.round(solve(40, Math.max(80, S.weapon.mass_g), m => { const s = clone(S); s.weapon.mass_g = m; return turnUp(s); }, wup, false, 8));
     S.weapon.esc_A = +solve(5, 150, A => { const s = clone(S); s.weapon.esc_A = A; return spinup(s); }, t90, false).toFixed(1);
   }
-  // hit size: the hit_take (percent) at which this robot's full bite lands at the class's p90 measured dv
-  const dv90 = Dc.hit_dv[2], take = solve(5, 100, t => biteDv(S, t, RB.weight), dv90, true, 8);
-  (takes[RB.weight] = takes[RB.weight] || []).push({ robot: RB.key, take, at100: biteDv(S, 100, RB.weight) });
   const got = run(S), bounded = [];
   if (tractionLimited) bounded.push(`drive: even a 5 A limit launches further than this robot ever did (${tLaunch.toFixed(2)} m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed ${DRIVE_A[RB.weight]} A; the sim launches ${got.launch.toFixed(2)} m). Grip is not the limit: 30 lb robots launch ${D.classes["30"].launch[2].toFixed(2)} m at p95 in the 16 ft cage.`);
   if (S.drive.esc_A >= 145) bounded.push("drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones");
@@ -227,30 +240,53 @@ for (const RB of ROBOTS) {
         weapon_esc: `fitted: the current limit that spins that blade up in ${t90.toFixed(2)} s with the assumed motor` }
     : { blade_mass: `fitted: the mass that spins up in ${t90.toFixed(2)} s with the assumed motor at an assumed ${S.weapon.esc_A} A ESC limit` },
     tractionLimited ? { drive_esc: `assumed ${DRIVE_A[RB.weight]} A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)` } : {}); if (bounded.length) S.fit_limits = bounded;
-  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), rpm: Math.round(rpm), t90: +t90.toFixed(3), ...(wup ? { turn_up: +wup.toFixed(2) } : {}), hit_dv: dv90 },
+  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), rpm: Math.round(rpm), t90: +t90.toFixed(3), ...(wup ? { turn_up: +wup.toFixed(2) } : {}) },
             got: { v99: +got.v99.toFixed(3), launch: +got.launch.toFixed(3), t90: +spinup(S).toFixed(3), ...(wup ? { turn_up: +turnUp(S).toFixed(2) } : {}), acc99: +got.acc99.toFixed(2), dec99: +got.dec99.toFixed(2), turn99: +got.turn99.toFixed(2) } };
   if (Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
   out[RB.key] = S;
 }
-// one hit size per class: the median of its robots' fits, then every robot's bite at that value
-const hitTake = {};
-for (const [wc, T] of Object.entries(takes)) hitTake[wc] = +q(T.map(t => t.take), 0.5).toFixed(1);
-for (const [k, S] of Object.entries(out)) {
-  const wc = ROBOTS.find(r => r.key === k).weight;
-  S.weapon.adv = Object.assign({}, S.weapon.adv, { hit_take: hitTake[wc] });
-  S.sources.hit_take = `fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (${D.classes[String(wc)].hit_dv[2]} m/s)`;
-  const b = Dr.bite(B.build(S), wc); S.fit.got.hit_dv = b ? +b.dv.toFixed(2) : null;
-  const T = takes[wc].find(t => t.robot === k);
-  if (T.at100 < S.fit.target.hit_dv * 0.9) (S.fit_limits = S.fit_limits || []).push(`hits: even with no cap a full bite moves the target only ${T.at100.toFixed(2)} m/s, not ${S.fit.target.hit_dv}: the blade carries too little momentum`);
-  report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g hit_take ${hitTake[wc]} % (own ${T.take.toFixed(1)}) | ${JSON.stringify(S.fit)}`);
+// hits, per weight class: the hit size (percent) to the class's measured dv p90 and a caught tooth's grip to its
+// launches per hit, on all the class's robots together. They pull on each other a little: twice. A class whose robots
+// cannot throw the box often enough even with a grip of 3 (horizontal spinners mostly knock a robot sideways; the
+// class's launches come from its verticals and flippers) takes the grip fitted for the other classes (the grip is
+// tooth on armour, not size), and only its hit size is fitted
+const hitTake = {}, catchMu = {}, hitFit = {}, CMU_MAX = 3;
+const classes = [...new Set(ROBOTS.map(r => r.weight))].map(wc => {
+  const keys = ROBOTS.filter(r => r.weight === wc && out[r.key]).map(r => r.key), rs = keys.map(k => out[k]);
+  const C = D.classes[String(wc)], thrown = C.throws.launch / C.throws.hits;
+  return { wc, keys, rs, dv90: C.hit_dv[2], thrown, can: rs.length > 0 && classHits(rs, wc, 50, CMU_MAX).thrown >= 0.5 * thrown };
+}).filter(c => c.rs.length).sort((a, b) => b.can - a.can);
+for (const { wc, keys, rs, dv90, thrown, can } of classes) {
+  const fitted = Object.values(catchMu);
+  let take = 50, cmu = can || !fitted.length ? 0.3 : q(fitted, 0.5);
+  for (let it = 0; it < (can ? 2 : 1); it++) {
+    take = solve(5, 100, t => classHits(rs, wc, t, cmu).dv90, dv90, true, 8);
+    if (can) cmu = solve(0.02, CMU_MAX, m => classHits(rs, wc, take, m).thrown, thrown, true, 8);
+  }
+  hitTake[wc] = +take.toFixed(1); catchMu[wc] = +cmu.toFixed(3);
+  const got = classHits(rs, wc, hitTake[wc], catchMu[wc]), at100 = classHits(rs, wc, 100, catchMu[wc]).dv90;
+  hitFit[wc] = { target: { dv90, thrown: +thrown.toFixed(3) }, got: { dv90: +got.dv90.toFixed(2), thrown: +got.thrown.toFixed(3), rise90: +got.rise90.toFixed(2), glance: +got.glance.toFixed(2) } };
+  for (const k of keys) {
+    const S = out[k];
+    S.weapon.adv = Object.assign({}, S.weapon.adv, { hit_take: hitTake[wc], catch_mu: catchMu[wc] });
+    S.sources.hit_take = `fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (${dv90} m/s)`;
+    S.sources.catch_mu = can ? `fitted per weight class: the share of those hits that throw the box (over ${LIFT} m) matches the launches roborcv logged per measured hit (${(100 * thrown).toFixed(1)} %)`
+      : `taken from the other classes' fit: this class's robots throw the box on ${(100 * got.thrown).toFixed(1)} % of hits, not the ${(100 * thrown).toFixed(1)} % of real hits that launch a robot, even with a grip of ${CMU_MAX}`;
+    if (!can) (S.fit_limits = S.fit_limits || []).push(`hits: these robots cannot throw a box as often as the class's real hits launch a robot (${(100 * thrown).toFixed(1)} %), even gripping at ${CMU_MAX}: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers`);
+    S.fit.target.hit = hitFit[wc].target; S.fit.got.hit = hitFit[wc].got;
+    if (at100 < dv90 * 0.9) (S.fit_limits = S.fit_limits || []).push(`hits: even with no cap the class's hits reach a dv p90 of only ${at100.toFixed(2)} m/s, not ${dv90}: the blades carry too little momentum`);
+    report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g hit_take ${hitTake[wc]} % catch_mu ${catchMu[wc]} | ${JSON.stringify(S.fit)}`);
+  }
 }
 fs.writeFileSync(OUTF,
   "/* Written by tools/fit_robots.js: real NHRL robots built from roborcv's measurements. Do not edit by hand. */\n" +
   "(function (root) {\n  const robots = " + JSON.stringify(out, null, 1) + ";\n" +
   "  // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot\n" +
   "  Object.defineProperty(robots, \"hit_take\", { value: " + JSON.stringify(hitTake) + ", enumerable: false });\n" +
+  "  // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot\n" +
+  "  Object.defineProperty(robots, \"catch_mu\", { value: " + JSON.stringify(catchMu) + ", enumerable: false });\n" +
   "  if (typeof module !== \"undefined\" && module.exports) module.exports = robots;\n" +
   "  else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }\n" +
   "})(typeof window !== \"undefined\" ? window : globalThis);\n");
-console.log("hit_take by class", JSON.stringify(hitTake), JSON.stringify(takes));
+console.log("hits by class", JSON.stringify(hitFit), "hit_take", JSON.stringify(hitTake), "catch_mu", JSON.stringify(catchMu));
 console.log(report.join("\n"));

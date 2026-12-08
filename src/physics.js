@@ -56,6 +56,46 @@
     const sig0 = 0.5 * sigp;
     return muk * Math.tanh(sig / sig0) + (mus - muk) * (sig / sigp) * Math.exp(1.0 - sig / sigp);
   }
+  // where a tooth meets a target. The tip's circle reaches the target's nearest point at angle 0 (along rad0); step
+  // back against the spin to where the tip was still outside, then bisect. That entry point and the target's outward
+  // normal n there set the hit: a face deep inside the circle is struck nearly head-on, one near its edge only
+  // glancingly. outN(p): the outward normal at a point p outside the target, null inside. If the tip at angle 0 is
+  // already outside (or never is), the nearest point stands, with n back toward the blade's centre
+  function toothEntry(W, cw, a, rad0, r0, sg, ax, wangle, outN) {
+    const u = mul(rad0, 1 / r0), v = mul(cross(a, u), sg), base = add(cw, mul(a, ax));
+    const at = ph => add(base, add(mul(u, W.radius * Math.cos(ph)), mul(v, W.radius * Math.sin(ph))));
+    const near = { pe: add(base, rad0), n: mul(u, -1) };
+    if (outN(at(0))) return near;
+    let pin = 0, pout = null;
+    for (let k = 1; k <= 72; k++) { const ph = -k * Math.PI / 36; if (outN(at(ph))) { pout = ph; break; } pin = ph; }
+    if (pout === null) return near;                      // the blade is buried in it
+    for (let i = 0; i < 12; i++) { const m = 0.5 * (pin + pout); if (outN(at(m))) pout = m; else pin = m; }
+    return { pe: at(pin), n: outN(at(pout)) };
+  }
+  // the tooth's impulse on the target, a Coulomb contact. vrel: the tooth's velocity less the target's at the contact;
+  // n: the struck face's outward normal; kOf(e): inverse effective mass along e (both bodies and the blade). The push
+  // along the normal stops the tooth closing on the face (restitution bite_e). Along the face, the grip is what would
+  // stop the tooth sliding, but at most mu times the normal push. Bite or glance (the owner's model): a tooth lands at
+  // a random point of its sweep, so how deep it bites (W.radius - r0) is spread evenly from nothing to the most it can
+  // (closing speed x time between teeth, dtT). The deeper the bite, the likelier it catches: chance (bite / most) ^
+  // catch_k, with catch_k set so about 74 % of hits glance (roborcv: 66 to 82 % of measured hits cost the blade under
+  // 3 % of its speed). A glancing tooth slides (tooth_mu, steel on armour); a caught one digs in and grips harder
+  // (catch_mu, fitted per class to how high real robots are thrown). Last, the hit size: the impulse's push back
+  // along the tooth (tdir) is at most Jmax. dvRel: attacker less target velocity (the closing speed)
+  function toothPush(W, vrel, n, kOf, tdir, Jmax, r0, dvRel, dtT, dice) {
+    const nIn = mul(n, -1), vn = dot(vrel, nIn);
+    if (vn <= 0) return { Jv: null, caught: false };      // the tooth is moving off the face: no hit
+    const most = Math.max(dot(dvRel, nIn), 0.1) * dtT;
+    const caught = dice < Math.pow(Math.min(1, (W.radius - r0) / most), W.catch_k);
+    const mu = caught ? W.catch_mu : W.tooth_mu, jn = (1 + W.bite_e) * vn / kOf(nIn);
+    const vt = sub(vrel, mul(nIn, vn)), vtm = norm(vt);
+    const jt = vtm > 1e-9 ? Math.min(vtm / kOf(mul(vt, 1 / vtm)), mu * jn) : 0;
+    let Jv = add(mul(nIn, jn), vtm > 1e-9 ? mul(vt, jt / vtm) : v3());
+    const back = dot(Jv, tdir);
+    if (back > Jmax) Jv = mul(Jv, Jmax / back);
+    return { Jv, caught };
+  }
+
   function motorCurrent(u, wm, vbus, mo) {
     if (!mo.brake && Math.abs(u) < 0.02) return 0.0;
     const v = mo.vmax > 0 ? Math.min(vbus, mo.vmax) : vbus;
@@ -146,7 +186,7 @@
   class Sim {
     constructor(R, opts) {
       this.opts = Object.assign({ h: 1e-4, arena: 2.4384, ceiling: 1.2, k_tire: 2e4, c_tire: 80, k_hard: 2e5, c_hard: 250,
-                                  e_wall: 0.3, mu_wall: 0.3, mu_body: 0.25, target: null }, opts || {});
+                                  e_wall: 0.3, mu_wall: 0.3, mu_body: 0.25, target: null, seed: 1, catchAll: false }, opts || {});
       this.setRobot(R);
     }
     setRobot(R) { this.c = compile(R); this.R = R; this.reset(); }
@@ -161,6 +201,7 @@
       this.v = v3(); this.w = v3();                      // world velocity of the COG; body-frame angular velocity
       this.wg = new Float64Array(c.ng);                  // wheel group spin (relative to the chassis)
       this.ww = 0; this.wangle = 0; this.lastBite = -1e9;
+      this.rs = (this.opts.seed >>> 0) || 1;              // the hits' dice (mulberry32): a run repeats exactly
       this.t = 0; this.charge = 0; this.dg = {}; this.hits = []; this.u = { L: 0, R: 0, W: 0 };
       const T = o.target;
       if (T) {
@@ -454,42 +495,55 @@
       const q = this.q, cw = add(this.p, qrot(q, c.wc)), a = qrot(q, c.waxis);
       // the target point nearest the weapon centre (box clamp in its own frame)
       const l = qrot(qconj(T.q), sub(cw, T.p)), cl = [Math.max(-T.a / 2, Math.min(T.a / 2, l[0])), Math.max(-T.b / 2, Math.min(T.b / 2, l[1])), Math.max(-T.c / 2, Math.min(T.c / 2, l[2]))];
-      const qp = add(T.p, qrot(T.q, cl)), d = sub(qp, cw), ax = dot(d, a), rad = sub(d, mul(a, ax)), rr = norm(rad);
-      const half = W.type === "horizontal" ? W.thick / 2 + 0.004 : W.thick / 2 + 0.004;
-      if (Math.abs(ax) > half || rr > W.radius || rr < 0.25 * W.radius) return;
+      const q0 = add(T.p, qrot(T.q, cl)), d = sub(q0, cw), ax = dot(d, a), rad0 = sub(d, mul(a, ax)), r0 = norm(rad0);
+      if (Math.abs(ax) > W.thick / 2 + 0.004 || r0 > W.radius || r0 < 0.25 * W.radius) return;
+      // a fresh contact: the teeth are at a random point of their turn, so the first one arrives up to a tooth's period
+      // later (and the box is deeper in by then: the bite)
+      if (Math.abs(this.wangle - this.lastBite) > 2 * period) { this.lastBite = this.wangle - sg * period * (1 - this.rand()); return; }
+      // the box's outward normal at a point outside it (null inside): a face's, or out of the edge or corner it is past
+      const hb = [T.a / 2, T.b / 2, T.c / 2];
+      const outN = p => { const l = qrot(qconj(T.q), sub(p, T.p)), e = l.map((x, k) => Math.abs(x) > hb[k] ? x - Math.sign(x) * hb[k] : 0), m = norm(e);
+        return m > 0 ? qrot(T.q, mul(e, 1 / m)) : null; };
+      const { pe: qp, n } = toothEntry(this.c.weapon, cw, a, rad0, r0, sg, ax, this.wangle, outN);
+      const rad = sub(sub(qp, cw), mul(a, dot(sub(qp, cw), a))), rr = norm(rad);
       const tdir = mul(cross(a, rad), sg / rr);          // where the tooth is going there
       const rR = sub(qp, this.p), vR = add(this.v, cross(qrot(q, this.w), rR));
       const rT = sub(qp, T.p), vT = add(T.v, cross(qrot(T.q, T.w), rT));
-      const vrel = ws * rr + dot(sub(vR, vT), tdir);
-      if (vrel <= 0) return;
-      // effective masses along the tooth: the target, the blade (I / r^2), the robot behind the bearing
-      const invI = (Ib, Iq, r) => { const rb = qrot(qconj(Iq), cross(r, tdir)); return rb[0] * rb[0] / Ib[0] + rb[1] * rb[1] / Ib[1] + rb[2] * rb[2] / Ib[2]; };
-      const kT = 1 / T.m + invI(T.I, T.q, rT), kB = rr * rr / W.I, kR = 1 / R.m + invI(c.I, q, sub(cw, this.p));
-      let J = (1 + W.bite_e) * vrel / (kT + kB + kR);
+      // the tooth's speed against the box there, and how hard each body resists a push along a direction (inverse
+      // effective mass): the box, the blade (it only turns: what the push does about its axle), the robot behind the bearing
+      const vrel = sub(add(mul(tdir, ws * rr), vR), vT);
+      const invI = (Ib, Iq, r, e) => { const rb = qrot(qconj(Iq), cross(r, e)); return rb[0] * rb[0] / Ib[0] + rb[1] * rb[1] / Ib[1] + rb[2] * rb[2] / Ib[2]; };
+      const rc0 = sub(cw, this.p), kOf = e => 1 / T.m + invI(T.I, T.q, rT, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / R.m + invI(c.I, q, rc0, e);
       // a rigid point impulse stops the blade dead on a solid hit (its tip is far lighter than the target), but real
       // armour crushes and the tooth bites only a few mm, so a blade keeps part of its speed: cap the energy one hit
-      // can take (hit_take, a fraction; tune it from slow-motion video of the blade's speed before and after a hit)
+      // can take (hit_take, a fraction, fitted per class), as the most the impulse may push back along the tooth
       const take = W.hit_take !== undefined ? W.hit_take : 0.5;
       const Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
-      if (J > Jmax) J = Jmax;
-      const Jv = mul(tdir, J);
+      const { Jv, caught } = toothPush(W, vrel, n, kOf, tdir, Jmax, r0, sub(this.v, T.v), period / ws, this.opts.catchAll ? 0 : this.rand());
+      if (!Jv) return;
+      const Jt = dot(Jv, tdir);                          // its part along the tooth slows the blade
       // the target
       T.v = add(T.v, mul(Jv, 1 / T.m));
       const dL = qrot(qconj(T.q), cross(rT, Jv)); T.w = [T.w[0] + dL[0] / T.I[0], T.w[1] + dL[1] / T.I[1], T.w[2] + dL[2] / T.I[2]];
       // the blade slows; the robot is kicked back at the bearing
       const E0 = 0.5 * W.I * this.ww * this.ww;
-      this.ww = sg * Math.max(0, ws - J * rr / W.I);
+      this.ww = sg * Math.max(0, ws - Jt * rr / W.I);
       this.v = sub(this.v, mul(Jv, 1 / R.m));
-      const rc = sub(cw, this.p), mb = qrot(qconj(q), cross(rc, Jv)); this.w = [this.w[0] - mb[0] / c.I[0], this.w[1] - mb[1] / c.I[1], this.w[2] - mb[2] / c.I[2]];
+      // the robot takes the rest of the angular impulse: at the bearing, and the part of the tooth's moment that is not
+      // about the blade's axle (the blade can only spin, so that part goes into the chassis)
+      const rc = sub(cw, this.p), mt = cross(rad, Jv), mo = add(cross(rc, Jv), sub(mt, mul(a, dot(mt, a))));
+      const mb = qrot(qconj(q), mo); this.w = [this.w[0] - mb[0] / c.I[0], this.w[1] - mb[1] / c.I[1], this.w[2] - mb[2] / c.I[2]];
       // the floor pushes back during the hit, not after it: without this the impulse rolled the robot (and the
       // box) straight into its soft tire springs, which threw it into the air on the rebound
       this.floorReact(this.v, this.w, q, R.m, c.I, this.groundPoints());
       this.floorReact(T.v, T.w, T.q, T.m, T.I, this.boxGroundPoints());
       this.lastBite = this.wangle;
       const dE = E0 - 0.5 * W.I * this.ww * this.ww;
-      this.hits.push({ t: this.t, J, dE, x: qp[0], y: qp[1], z: qp[2], vtip: ws * rr });
+      this.hits.push({ t: this.t, J: norm(Jv), Jz: Jv[2], caught, dE, x: qp[0], y: qp[1], z: qp[2], vtip: ws * rr });
       if (this.hits.length > 50) this.hits.shift();
     }
+
+    rand() { let t = (this.rs = (this.rs + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 
     // the robot's points on (or within 2 mm of) the floor: {r: offset from the COG, mu, ax: a wheel's axle (it rolls
     // freely the other way)}
@@ -583,7 +637,7 @@
     return [best, bn[0], bn[1]];
   }
 
-  const api = { Sim, compile, tireMu, motorCurrent, qrot, qmul, qconj, qyaw };
+  const api = { toothEntry, toothPush, Sim, compile, tireMu, motorCurrent, qrot, qmul, qconj, qyaw };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.RDS = root.RDS || {}; root.RDS.physics = api; }
 })(typeof window !== "undefined" ? window : globalThis);
