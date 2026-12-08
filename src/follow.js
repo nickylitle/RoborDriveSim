@@ -29,14 +29,21 @@
       if (!now) return { L: 0, R: 0 };
       const vx = a && b ? (b[0] - a[0]) / 0.2 : 0, vy = a && b ? (b[1] - a[1]) / 0.2 : 0;
       const ex = now[0] - st.xcog, ey = now[1] - st.ycog;
-      const dx = vx + o.kp * ex, dy = vy + o.kp * ey, sp = Math.hypot(dx, dy);
+      return this.toward(st, vx + o.kp * ex, vy + o.kp * ey);
+    }
+    // commands {L, R} to move at world velocity (dx, dy) m/s: steer to that heading, throttle from that speed. dir
+    // (1 forwards, -1 backwards) fixes which end leads; without it, whichever needs less turning. o.smax caps the
+    // steering (a driver's turn rate). Used by the AI opponent too (src/ai.js).
+    toward(st, dx, dy, dir) {
+      const o = this.o, sp = Math.hypot(dx, dy);
       if (sp < 0.05) return { L: 0, R: 0 };
       const b0 = wrap(Math.atan2(dy, dx) - st.psi);
-      if (this.dir > 0 && Math.abs(b0) > 2.1) this.dir = -1;                    // behind: drive backwards to it
+      if (dir) this.dir = dir;
+      else if (this.dir > 0 && Math.abs(b0) > 2.1) this.dir = -1;               // behind: drive backwards to it
       else if (this.dir < 0 && Math.abs(b0) < 1.0) this.dir = 1;
-      const be = this.dir > 0 ? b0 : wrap(b0 + Math.PI);
+      const be = this.dir > 0 ? b0 : wrap(b0 + Math.PI), sm = o.smax || 1;
       const thr = this.dir * Math.min(1, sp * Math.max(0, Math.cos(be)) / this.vmax);
-      const steer = Math.max(-1, Math.min(1, o.ks * be - o.kd * st.r));
+      const steer = Math.max(-sm, Math.min(sm, o.ks * be - o.kd * st.r));
       const cl = v => Math.max(-1, Math.min(1, v));
       return { L: cl(thr - steer), R: cl(thr + steer) };
     }

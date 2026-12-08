@@ -202,7 +202,7 @@
       this.wg = new Float64Array(c.ng);                  // wheel group spin (relative to the chassis)
       this.ww = 0; this.wangle = 0; this.lastBite = -1e9;
       this.rs = (this.opts.seed >>> 0) || 1;              // the hits' dice (mulberry32): a run repeats exactly
-      this.t = 0; this.charge = 0; this.dg = {}; this.hits = []; this.u = { L: 0, R: 0, W: 0 };
+      this.t = 0; this.charge = 0; this.dg = {}; this.hits = []; this.u = { L: 0, R: 0, W: 0 }; this.ext = null;
       const T = o.target;
       if (T) {
         const I = [T.m * (T.b * T.b + T.c * T.c) / 12, T.m * (T.a * T.a + T.c * T.c) / 12, T.m * (T.a * T.a + T.b * T.b) / 12];
@@ -461,6 +461,8 @@
       const h = this.opts.h, c = this.c, R = this.R;
       this.u = u;
       const f = this.forces();
+      // a force from outside this sim (the other robot in a match, src/match.js): world force and moment about the COG
+      if (this.ext) { f.F = add(f.F, this.ext.F); f.M = add(f.M, this.ext.M); }
       // chassis: semi-implicit Euler, the weapon's momentum carried in the rotation
       this.v = add(this.v, mul(f.F, h / R.m));
       const Mb = qrot(qconj(this.q), f.M), w = this.w, I = c.I;

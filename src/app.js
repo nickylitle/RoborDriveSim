@@ -21,6 +21,9 @@
   const CAMS = ["chase", "top", "arena", "orbit"];
   // a real fight replayed as ghosts: the replay, which robot you replace (-1: none), and the sim time it started at
   let ghost = null, ghostSlot = -1, ghostT0 = 0;
+  // an AI opponent (src/match.js, src/ai.js): the two-robot match (sim is its robot A, yours), the opponent's setup,
+  // its built robot, its driver, and a driver for yours when the AI drives both (to watch what your robot can do)
+  let match = null, oppS = null, RO = null, aiB = null, aiA = null;
   let trail = [], chart = [], tele = [], topSpeed = 0, matchT0 = 0, errorText = "";
   const input = new IN.Input(window);
   input.attachMouse(document.getElementById("cv"));
@@ -38,14 +41,26 @@
     try {
       R = RB.build(S); errorText = "";
     } catch (e) { errorText = String(e.message || e); return; }
+    const OS = env.opp && RB.PRESETS[env.opp];
+    if (OS) env.arena = RB.arenaFor(Math.max(S.mass_g, OS.mass_g));          // a match is in its weight class's cage
     const AR = RB.ARENAS[env.arena];
-    const opts = { arena: AR.size, ceiling: AR.ceiling || 0, target: targetOpts() };
-    const pose = keepPose && sim ? { x: sim.state.x, y: sim.state.y, psi: sim.state.psi } : null;
-    sim = new PH.Sim(R, opts);
-    if (pose) sim.reset(pose);
+    const opts = { arena: AR.size, ceiling: AR.ceiling || 0, target: OS ? null : targetOpts() };
+    const pose = keepPose && sim && !OS ? { x: sim.state.x, y: sim.state.y, psi: sim.state.psi } : null;
+    if (OS) {
+      const lvl = env.aiLevel || "typical";
+      oppS = OS; RO = RB.build(OS); match = new window.RDS.match.Match(R, RO, opts); sim = match.a;
+      RO._wg = Array.from(match.b.c.wheelGroup);
+      aiB = new window.RDS.ai.Driver(match.b, OS, { level: lvl });
+      aiA = env.aiYou === "ai" ? new window.RDS.ai.Driver(match.a, S, { level: lvl }) : null;
+    } else {
+      match = aiA = aiB = oppS = RO = null;
+      sim = new PH.Sim(R, opts);
+      if (pose) sim.reset(pose);
+    }
     R._wg = Array.from(sim.c.wheelGroup);
     input.C = S.controls;
-    if (view) { view.arena(AR.size, AR.ceiling || 0); view.robot(S, R); view.target(sim.tg); }
+    seenT = [-1, -1]; lastHits = [null, null]; hitCount = [0, 0];
+    if (view) { view.arena(AR.size, AR.ceiling || 0); view.robot(S, R); view.target(sim.tg); view.opponent(oppS, RO); }
     ghostStart();
     trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0;
   }
@@ -494,6 +509,23 @@
     };
     $("ghostYou").onchange = () => { ghostSlot = +$("ghostYou").value; ghostStart(); };
   }
+  // ------------------------------------------------------------------ the opponent: none, a ghost, or an AI
+  function fillOppSel() {
+    const sel = $("oppSel"), cur = env.opp || "none";
+    sel.innerHTML = `<option value="none">Opponent: none</option><option value="ghost">Opponent: ghost (real fight)</option>`
+      + Object.entries(RB.PRESETS).map(([k, p]) => `<option value="${k}">Opponent: AI ${p.name} (${RB.weightClass(p.mass_g)} lb)</option>`).join("");
+    sel.value = cur in RB.PRESETS || cur === "ghost" ? cur : "none";
+    $("aiLevel").value = env.aiLevel || "typical"; $("aiYou").value = env.aiYou || "you";
+    const show = () => {
+      const v = sel.value, ai = v in RB.PRESETS;
+      $("ghostSel").hidden = v !== "ghost"; $("aiLevel").hidden = !ai; $("aiYou").hidden = !ai;
+      if (v !== "ghost" && ghost) { ghost = null; $("ghostSel").value = ""; $("ghostYou").hidden = true; if (view) view.ghosts([], 3); }
+    };
+    show();
+    sel.onchange = () => { env.opp = sel.value in RB.PRESETS ? sel.value : (sel.value === "ghost" ? "ghost" : "none"); store.set("rds.env", env); show(); rebuild(); drawSetup(); };
+    $("aiLevel").onchange = e => { env.aiLevel = e.target.value; store.set("rds.env", env); rebuild(); };
+    $("aiYou").onchange = e => { env.aiYou = e.target.value; store.set("rds.env", env); rebuild(); };
+  }
   // (re)start the replay: you, if you replace a robot, start where it started, facing its way
   function ghostStart() {
     if (!ghost || !sim) return;
@@ -501,7 +533,7 @@
     ghostT0 = sim.t;
     if (view) view.ghosts(ghost.G.robots.map((r, i) => (i === ghostSlot ? null : r.name)), ghost.G.weight);
   }
-  function doReset() { if (sim) sim.reset(); ghostStart(); if (view) { view.camYaw = null; view.target(sim.tg); } trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0; lastHit = null; input.weaponOn = false; input.wthr = 0; }
+  function doReset() { if (match) { match.reset(); aiB.reset(); if (aiA) aiA.reset(); } else if (sim) sim.reset(); ghostStart(); if (view) { view.camYaw = null; view.target(sim.tg); } trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0; seenT = [-1, -1]; lastHits = [null, null]; hitCount = [0, 0]; input.weaponOn = false; input.wthr = 0; }
   function togglePause() { paused = !paused; syncButtons(); }
   let flashT = 0;
   function flash(t, sub) { const m = $("msg"); m.innerHTML = t + (sub ? `<small>${sub}</small>` : ""); m.hidden = false; flashT = performance.now() + 2200; }
@@ -627,20 +659,23 @@
       const t0 = performance.now(); simDt = 0;
       for (let i = 0; i < n; i++) {
         simDt += h;
-        sim.step(u);
+        if (match) match.step(aiA ? aiA.cmd(match.b) : u, aiB.cmd(match.a)); else sim.step(u);
         if (i % 50 === 0 && performance.now() - t0 > 30) { carry = 0; break; }    // a slow computer: slow down, never stall
       }
       const st = sim.state;
       topSpeed = Math.max(topSpeed, st.speed);
       if (!trail.length || sim.t - trail[trail.length - 1][3] > 0.02) { trail.push([st.xcog, st.ycog, st.speed, sim.t]); if (trail.length > 600) trail.shift(); }
-      while (sim.hits.length > seenHits) {
-        const hh = sim.hits[seenHits++]; if (view) view.spark(hh.x, hh.y, hh.z);
+      if (match && !matchT0) matchT0 = sim.t || 1e-9;
+      // new teeth (yours, and the opponent's in a match), by time: a sim keeps only its last 50
+      for (const [k, s] of match ? [[0, match.a], [1, match.b]] : [[0, sim]]) for (const hh of s.hits) {
+        if (hh.t <= seenT[k]) continue;
+        seenT[k] = hh.t; if (view) view.spark(hh.x, hh.y, hh.z);
         // teeth landing in quick succession are one hit: their energies add (a gap over HIT_GAP starts a new one)
-        if (lastHit && hh.t >= lastHit.tEnd && hh.t - lastHit.tEnd <= HIT_GAP) { lastHit.dE += hh.dE; lastHit.J += hh.J; lastHit.n++; lastHit.tEnd = hh.t; lastHit.born = performance.now(); }
-        else { lastHit = { ...hh, n: 1, tEnd: hh.t, born: performance.now() }; hitLabels.push(lastHit); }
-        if (S.controls.weapon_off_after_hit !== false) input.cutWeapon();
+        const L = lastHits[k];
+        if (L && hh.t >= L.tEnd && hh.t - L.tEnd <= HIT_GAP) { L.dE += hh.dE; L.J += hh.J; L.dv += hh.dv || 0; L.n++; L.tEnd = hh.t; L.born = performance.now(); }
+        else { lastHits[k] = { ...hh, dv: hh.dv || 0, n: 1, tEnd: hh.t, born: performance.now(), who: k }; hitLabels.push(lastHits[k]); hitCount[k]++; }
+        if (k === 0 && S.controls.weapon_off_after_hit !== false) input.cutWeapon();
       }
-      if (sim.hits.length < seenHits) seenHits = sim.hits.length;
       if (!chart.length || sim.t - chart[chart.length - 1][0] > 0.02) {
         chart.push([sim.t, st.speed, st.ww * 30 / Math.PI, st.vbus || R.battery.V, st.Ib || 0]); if (chart.length > 400) chart.shift();
         tele.push([sim.t, st.x, st.y, st.z, st.psi * 180 / Math.PI, st.pitch * 180 / Math.PI, st.roll * 180 / Math.PI, st.vfwd, st.r * 180 / Math.PI, st.uL, st.uR, st.uW, st.ww * 30 / Math.PI, st.vbus || 0, st.Ib || 0, st.mAh]);
@@ -651,12 +686,15 @@
     if (flashT && now > flashT) { $("msg").hidden = true; flashT = 0; }
   }
 
-  let simDt = 0, seenHits = 0, lastHit = null; const hitLabels = [];
+  // per robot (0 yours, 1 the opponent's): the last tooth seen (sim time), the last hit (teeth summed), hits so far
+  let simDt = 0, seenT = [-1, -1], lastHits = [null, null], hitCount = [0, 0]; const hitLabels = [];
   const HIT_GAP = 0.05;                               // s between teeth that still counts as the same hit
   function draw(u, dt) {
     if (!sim || !view) return;
     const st = sim.state;
-    view.update(st, R, paused ? 0 : simDt, dt || 0.016); simDt = 0;
+    view.update(st, R, paused ? 0 : simDt, dt || 0.016);
+    if (match) view.updateOpponent(match.b.state, RO, paused ? 0 : simDt, dt || 0.016);
+    simDt = 0;
     view.target(sim.tg); view.path(trail, Math.max(topSpeed, 1));
     if (ghost) view.ghostPoses(ghost.at(sim.t - ghostT0).map((p, i) => (i === ghostSlot ? null : p)));
     view.render();
@@ -666,7 +704,7 @@
     for (const L of hitLabels) {
       const age = (now - L.born) / 1000; if (age > 1.6) continue;
       const [x, y, ok] = view.project(L.x, L.y, L.z + 0.05 + 0.06 * age, box.width, box.height);
-      if (ok) html += `<div class="hitl" style="left:${x}px;top:${y}px;opacity:${1 - age / 1.6}">${L.dE.toFixed(0)} J${L.n > 1 ? ` <small>(${L.n} teeth)</small>` : ""}</div>`;
+      if (ok) html += `<div class="hitl" style="left:${x}px;top:${y}px;opacity:${1 - age / 1.6}">${L.who ? "them: " : ""}${L.dE.toFixed(0)} J${L.n > 1 ? ` <small>(${L.n} teeth)</small>` : ""}</div>`;
     }
     while (hitLabels.length && (now - hitLabels[0].born) > 1600) hitLabels.shift();
     lay.innerHTML = html;
@@ -691,10 +729,23 @@
       <hr><div class="row"><span class="k">pack</span><span>${(st.vbus || R.battery.V).toFixed(1)} V · ${(st.Ib || 0).toFixed(1)} A</span></div>
       <div class="row"><span class="k">used</span><span>${used.toFixed(0)} of ${cap} mAh</span></div>
       ${lifted.length ? `<div class="row" style="color:var(--amber)"><span>off the floor</span><span>${lifted.join(", ")}</span></div>` : ""}
-      ${lastHit ? `<div class="row"><span class="k">last hit</span><span>${lastHit.dE.toFixed(0)} J${lastHit.n > 1 ? ` · ${lastHit.n} teeth` : ""}</span></div>` : ""}
+      ${lastHits[0] ? `<div class="row"><span class="k">your last hit</span><span>${hitText(lastHits[0])}</span></div>` : ""}
+      ${match ? oppHud() : ""}
       ${ghost ? `<hr><div class="row"><span class="k">ghost</span><span>${Math.min(sim.t - ghostT0, ghost.duration).toFixed(1)} of ${ghost.duration.toFixed(0)} s</span></div>` : ""}
       ${paused ? `<div class="row" style="color:var(--amber)"><span>PAUSED</span><span>P to go</span></div>` : ""}
       ${timeScale !== 1 ? `<div class="row" style="color:var(--blue)"><span>slow motion</span><span>${timeScale}x</span></div>` : ""}`;
+  }
+  // a hit: the blade energy it took, the struck robot's velocity change (as roborcv measures hits), its teeth
+  function hitText(L) { return `${L.dE.toFixed(0)} J · ${L.dv.toFixed(1)} m/s${L.n > 1 ? ` · ${L.n} teeth` : ""}`; }
+  // the opponent in a match: who drives it, what it is doing, its weapon, both robots' hits
+  function oppHud() {
+    const o = match.b.state, W = match.b.c.weapon, k = aiB.k;
+    return `<hr><div class="row"><span class="k">opponent</span><span>${oppS.name}${o.upsideDown ? " · upside down" : ""}</span></div>
+      <div class="row"><span class="k">AI driver</span><span>${k.level}${aiA ? " (drives yours too)" : ""} · ${aiB.state}</span></div>
+      <div class="row"><span class="k">its style from</span><span>${k.from.replace(/, (typical fight|best fights|peak.*)$/, "")}</span></div>
+      ${W ? `<div class="row"><span class="k">its weapon</span><span>${(o.ww * 30 / Math.PI).toFixed(0)} rpm</span></div>` : ""}
+      <div class="row"><span class="k">hits</span><span>you ${hitCount[0]} · it ${hitCount[1]}</span></div>
+      ${lastHits[1] ? `<div class="row"><span class="k">its last hit</span><span>${hitText(lastHits[1])}</span></div>` : ""}`;
   }
   function bars(st) {
     const b = (v, lab, cls) => {
@@ -732,6 +783,7 @@
     <p>Drive your combat robot with its real weight, COG, wheels and weapon. Set it up under <b>Setup</b> (or start from an archetype), then drive with the keyboard or a game controller.</p>
     <h3>Mouse as a joystick</h3><p>Press <kbd>M</kbd> (or <b>Mouse</b>): the mouse is captured and moves a stick, shown bottom left. Up / down is throttle, left / right steering; it stays where you leave it (Setup → Driving curves can make it spring back). Right click centres it, the wheel is the weapon throttle (10 % a notch), left click switches the weapon on / off. <kbd>Esc</kbd> lets the mouse go. Keys still work and win while held.</p>
     <h3>Keyboard</h3><p><kbd>W</kbd><kbd>S</kbd> or <kbd>↑</kbd><kbd>↓</kbd> throttle, <kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> steer (tank mix: <kbd>W</kbd><kbd>S</kbd> left side, <kbd>↑</kbd><kbd>↓</kbd> right side). <kbd>Shift</kbd> / <kbd>Ctrl</kbd> held: weapon throttle up / down (it stays where you let go). <kbd>Space</kbd> weapon full on / off (off also zeroes the throttle). <kbd>Q</kbd> precision. Ctrl+W would close the tab, so the page asks before leaving. <kbd>R</kbd> reset, <kbd>P</kbd> pause, <kbd>T</kbd> target box, <kbd>C</kbd> camera (chase, top, whole arena, orbit; drag to orbit, wheel to zoom), <kbd>[</kbd><kbd>]</kbd> slow motion, <kbd>Esc</kbd> closes panels.</p>
+    <h3>AI opponent</h3><p><b>Opponent: AI ...</b> puts any stock robot in the cage against you, driven by plain rules (not machine learning) with the same sticks you have, its style taken from that robot's NHRL fights. <b>Typical</b> and <b>best real driver</b> drive like a median and a top real driver (0.2 s and 0.12 s to react); <b>peak</b> has no human limits. <b>AI drives yours too</b> lets you watch your own robot driven by it. Both robots are solid and both weapons hit; the HUD shows both robots' hits (blade energy taken, and the struck robot's speed change).</p>
     <h3>Game controller</h3><p>Plug it in and press a button (Chrome or Edge). Arcade: left stick up/down throttle, right stick left/right steering. Single: the left stick does both. Tank: one stick per side. Right trigger: weapon throttle. A / Cross: weapon on or off. B / Circle: reset. Start: pause.</p>
     <h3>Analog keyboard</h3><p>Wooting, Razer Huntsman V3 Pro, Keychron HE and similar: turn on the keyboard's gamepad mode in its own app (Wootility, Synapse, Launcher), then in <b>Setup → Analog keyboard / controller map</b> press <b>Learn</b> beside each control and press that key all the way. How far you press is how much throttle or steering you get. Keep "ignore ordinary key presses" on, so the key's digital press does not override its depth.</p>
     <h3>What it simulates</h3><ul>
@@ -744,7 +796,7 @@
       <li>Values marked "estimate" in the menus are typical numbers, not measurements: replace them with yours.</li></ul>`;
 
   // ------------------------------------------------------------------ go
-  fillRobotSel(); fillGhostSel(); rebuild(); resize(); syncButtons(); requestAnimationFrame(frame);
+  fillRobotSel(); fillGhostSel(); fillOppSel(); rebuild(); resize(); syncButtons(); requestAnimationFrame(frame);
   if (!store.get("rds.seen", false)) { store.set("rds.seen", true); flash("Drive with W A S D, Space spins the weapon", "Setup (top left) sets your robot · H for help"); }
   window.RDS.app = { get sim() { return sim; }, get S() { return S; }, get R() { return R; }, renderSetup, rebuild, input };
 })();

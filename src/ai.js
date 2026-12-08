@@ -1,0 +1,203 @@
+/* RoborDriveSim AI opponent: a rule-based driver (no machine learning). It sees both robots, picks what to do from a
+ * handful of states, and gives the same {L, R, W} sticks a person would, so its robot obeys the same motors, tires,
+ * battery and gyro as yours.
+ *
+ * States (checked 100 times a second):
+ *   spinup   a short reaction at the start, then weapon on
+ *   approach chase the opponent, weapon first: it steers at a lead point (where the opponent will be, from its
+ *            velocity) at its cruise speed. Until its weapon is up to speed it holds off at its standoff distance
+ *   lineup   in range but not pointed at it: turn on the spot until the weapon faces it
+ *   strike   drive in at its hit speed, steering at the lead point, until a tooth lands (or it misses, or 1.5 s)
+ *   backoff  reverse away (weapon still toward the opponent) to the standoff distance, drifting off the walls
+ *   wait     face the opponent; go again once the weapon has spun back up and its pause is over
+ *   unstick  it is driving but not moving (a wall, a corner, the other robot): reverse out, turning toward the middle
+ *
+ * Its knobs come from how the real robot drove in NHRL fights (roborcv's measurements, src/nhrl_data.js): its own
+ * fights when roborcv has them, otherwise its class's pooled robots. See styleFor().
+ * Browser: window.RDS.ai; node: module.exports.
+ */
+(function (root) {
+  "use strict";
+  const RDS = root.RDS || {};
+  const P = RDS.physics || require("./physics.js");
+  const F = RDS.follow || require("./follow.js");
+  const D0 = () => RDS.nhrl || (typeof require !== "undefined" ? require("./nhrl_data.js") : null);
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const FREE_M = { 3: 0.4, 12: 0.6, 30: 0.8 };            // roborcv's "apart" distance per class (metrics.js)
+  const weightClass = m => (m <= 1.5 ? 3 : (m <= 6 ? 12 : 30));
+
+  // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
+  // level "typical": the median fight. "best": its best fights (p95 for speeds, turns and going first, p5 for how far
+  // off its front it lets the opponent be), to see what the robot can do when driven well
+  function styleFor(S, R, D, level) {
+    D = D || D0();
+    const wc = weightClass(R.m), robots = (D && D.robots) || {};
+    let src = robots[S && S.nhrl], pooled = false;
+    if (!src) {                                          // not one of roborcv's robots: its class, a horizontal one if it can
+      const same = Object.values(robots).filter(r => r.weight === wc);
+      src = same.find(r => r.pooled) || same[0] || null; pooled = true;
+    }
+    const cls = (D && D.classes && D.classes[wc]) || {};
+    const best = level === "best", hi = best ? 2 : 1, lo = best ? 0 : 1;
+    const pick = (r, k, i, d) => (r && r[k] && r[k][i] !== null && r[k][i] !== undefined ? r[k][i] : d);
+    const mid = (r, k, d) => pick(r, k, 1, d), up = (r, k, d) => pick(r, k, hi, d);
+    const closing = mid(src, "closing_share", 0.3), retreat = mid(src, "retreat_share", 0.2);
+    return {
+      from: (src ? src.name + (pooled ? " (its class: not its own fights)" : "") : wc + " lb class") + (best ? ", best fights" : ", typical fight"),
+      level: best ? "best" : "typical",
+      cruise: up(src, "vtop", up(cls, "vtop", 1.5)),             // m/s: p90 of its speed while apart
+      hitSpeed: Math.max(0.5, up(src, "hit_speed_p50", 0.8)),    // m/s: its median speed in the 0.2 s before a touch
+      turn: up(src, "turn", up(cls, "turn", 4.5)),               // rad/s: p90 of its turn rate (cruising, aiming)
+      turnMax: up(src, "turn99", up(cls, "turn99", 8)),          // rad/s: its best turns (lining up, striking)
+      aggression: closing / (closing + retreat),                 // share of its to-and-fro that is toward the opponent
+      backoff: retreat / closing,                                // how far it backs off for each bit it drives in
+      initiative: up(src, "initiated_share", 0.5),               // share of hits it drove in: how soon it goes again
+      aimTol: pick(src, "off_front_p50", lo, 35) * Math.PI / 180,  // the opponent's median angle off its front at a hit
+      wallShare: mid(src, "wall_share", 0.15),                   // time within 0.3 m of a wall: how much it avoids them
+      spinup: mid(src, "spinup_t90", 1.0),                       // s to 90 % weapon speed (its videos)
+      apart: FREE_M[wc],
+    };
+  }
+
+  class Driver {
+    // sim: this robot's Sim (in a Match); S: its setup (for its data); o: {level, knobs: overrides, reaction s,
+    // weapon false}. Levels:
+    //   typical  a median real driver: its median fight, 0.2 s to react (human reaction to what it sees)
+    //   best     the best real drivers: its best fights (p95), 0.12 s to react
+    //   peak     no human limits: it sees the opponent as it is now, decides every 10 ms, drives at full stick and turns
+    //            as fast as the robot can; only the physics holds it back (motors, grip, gyro, its COG)
+    constructor(sim, S, o) {
+      const level = (o && o.level) || "typical";
+      this.sim = sim; this.o = Object.assign({ reaction: { typical: 0.2, best: 0.12, peak: 0 }[level], weapon: true, level }, o || {});
+      const R = sim.R, c = sim.c;
+      this.k = styleFor(S, R, null, level === "typical" ? "typical" : "best");
+      // its own limits, from its hardware: top speed (no load), a full-stick spin (a 0.5 s test spin), weapon speed
+      const rw = Math.max(...R.wheels.map(w => w.r));
+      this.vFull = R.drive.kv * Math.min(R.battery.V, R.drive.vmax || 1e9) * 2 * Math.PI / 60 / R.drive.G * rw;
+      const t = new P.Sim(R, { arena: 0, ceiling: 0 }); t.reset({ x: 0, y: 0, psi: 0 });
+      let r = 0; for (let i = 0; i < 5000; i++) { t.step({ L: -1, R: 1, W: 0 }); if (i >= 4000) r += Math.abs(t.w[2]) / 1000; }
+      this.rFull = Math.max(r, 1);
+      const W = c.weapon;
+      this.wTop = W ? Math.min(W.motor.kv * R.battery.V * 2 * Math.PI / 60 / W.G, W.rpm_cap > 0 ? W.rpm_cap * Math.PI / 30 : Infinity) : 0;
+      // which end leads (the weapon's), and how far the weapon reaches from the COG
+      const wx = W ? W.x - R.cog.x : 1, wy = W ? W.y - R.cog.y : 0;
+      this.wa = Math.atan2(wy, wx); this.wdir = Math.cos(this.wa) >= 0 ? 1 : -1;
+      this.reachW = W ? Math.hypot(wx, wy) + W.radius : c.reach;
+      if (level === "peak") Object.assign(this.k, {
+        from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",
+        cruise: 0.95 * this.vFull, hitSpeed: Math.max(this.k.hitSpeed, 0.6 * this.vFull), turn: this.rFull, turnMax: this.rFull,
+        aimTol: 15 * Math.PI / 180, initiative: 1 });
+      Object.assign(this.k, this.o.knobs || {});
+      this.fol = new F.Follower(null, 0.1, this.vFull, { ks: 2.2, kd: 0.06 });
+      this.reset();
+    }
+    reset() {
+      this.state = "spinup"; this.t0 = this.sim.t; this.tState = this.sim.t; this.tCmd = -1;
+      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null;
+    }
+    go(s) { this.state = s; this.tState = this.sim.t; this.stuck = 0; }
+
+    // the sticks for this step; opp: the other robot's Sim. Decides every 10 ms and holds in between.
+    cmd(opp) {
+      const me = this.sim, t = me.t;
+      if (t - this.tCmd < 0.01 - 1e-9) return this.u;
+      this.tCmd = t;
+      const st = me.state, k = this.k;
+      // what it sees: the opponent as it was `reaction` s ago (a driver's reaction time)
+      const os = opp.state; this.seen.push({ t, x: os.xcog, y: os.ycog, vx: os.vx, vy: os.vy });
+      while (this.seen.length > 1 && this.seen[1].t <= t - this.o.reaction) this.seen.shift();
+      const o = this.seen[0];
+      const dx = o.x - st.xcog, dy = o.y - st.ycog, dist = Math.hypot(dx, dy);
+      const lead = Math.min(0.5, dist / Math.max(k.cruise, 0.5));
+      const ax = o.x + o.vx * lead, ay = o.y + o.vy * lead;                  // the lead point
+      const toA = [ax - st.xcog, ay - st.ycog], dA = Math.hypot(toA[0], toA[1]) || 1e-9;
+      const err = wrap(Math.atan2(toA[1], toA[0]) - st.psi - this.wa);       // weapon's heading off the lead point
+      // ranges: the weapon touches at `contact`; it holds off and lines up at `standoff`
+      const So = opp._solid || null, oppR = So ? Math.max(...So.poly.map(p => Math.hypot(p[0], p[1]))) * 0.8 : 0.1;
+      const contact = this.reachW + oppR, standoff = contact + k.apart * Math.max(0.5, k.backoff);
+      // the weapon: on after the reaction; ready once near its top speed (an eager driver goes in a little sooner)
+      const W = me.c.weapon, ready = !W || !this.o.weapon || me.ww >= (0.9 - 0.3 * k.aggression) * this.wTop
+        || (this.wOn !== null && t - this.wOn > 2 * k.spinup && me.ww > 0.4 * this.wTop);
+      const hitNow = me.hits.length && me.hits[me.hits.length - 1].t > this.lastHit ? me.hits[me.hits.length - 1].t : null;
+      if (hitNow) this.lastHit = hitNow;
+      const inS = t - this.tState;
+      // steering caps from its turn rates: cruising, and its best turns when aiming
+      const cap = r => Math.max(0.12, Math.min(1, r / this.rFull));
+      const unit = (x, y) => { const n = Math.hypot(x, y) || 1e-9; return [x / n, y / n]; };
+      const drive = (vx, vy, dir, turn) => { this.fol.o.smax = cap(turn); return this.fol.toward(st, vx, vy, dir); };
+      const face = () => drive(0.06 * toA[0] / dA, 0.06 * toA[1] / dA, this.wdir, k.turnMax);
+      // off the walls: a pull toward the middle, stronger the less this robot is seen near walls
+      const H = 0.5 * (me.opts.arena || 1e9), wallD = H - Math.max(Math.abs(st.xcog), Math.abs(st.ycog)) - me.c.reach;
+      const centre = unit(-st.xcog, -st.ycog), pull = Math.max(0, 1 - wallD / 0.4) * (1 - k.wallShare);
+
+      let u;
+      switch (this.state) {
+        case "spinup":
+          u = { L: 0, R: 0 };
+          if (inS >= 0.3) { this.wOn = t; this.go("approach"); }
+          break;
+        case "approach": {
+          if (!ready && dist < contact + 0.05 && inS > 0.2) { this.go("backoff"); u = { L: 0, R: 0 }; break; }   // touching with a slow weapon: get off it
+          if (!ready) {                                      // hold off at the standoff, facing it
+            const hold = [o.x - standoff * dx / (dist || 1), o.y - standoff * dy / (dist || 1)];
+            const ex = hold[0] - st.xcog, ey = hold[1] - st.ycog, e = Math.hypot(ex, ey);
+            u = e > 0.08 ? drive(Math.min(k.cruise, 2 * e) * ex / e, Math.min(k.cruise, 2 * e) * ey / e, 0, k.turn) : face();
+            break;
+          }
+          const sp = Math.min(k.cruise, k.hitSpeed + 2 * Math.max(0, dist - contact));
+          u = drive(sp * toA[0] / dA, sp * toA[1] / dA, this.wdir, k.turn);
+          if (dist < standoff) this.go(Math.abs(err) < k.aimTol ? "strike" : "lineup");
+          break;
+        }
+        case "lineup":
+          u = face();
+          if (Math.abs(err) < 0.7 * k.aimTol || inS > 1.2) this.go("strike");
+          else if (dist > standoff + 0.3) this.go("approach");
+          break;
+        case "strike": {
+          u = drive(Math.max(k.hitSpeed, 0.5) * toA[0] / dA, Math.max(k.hitSpeed, 0.5) * toA[1] / dA, this.wdir, k.turnMax);
+          if (this.lastHit > this.tState && t - this.lastHit > 0.1) this.go("backoff");      // let the next teeth land
+          else if ((Math.abs(err) > 1.6 && dist < contact + 0.1) || inS > 1.5) this.go("backoff");
+          break;
+        }
+        case "backoff": {
+          const away = unit(-dx, -dy), v = unit(away[0] + 2 * pull * centre[0], away[1] + 2 * pull * centre[1]);
+          u = drive(k.cruise * v[0], k.cruise * v[1], -this.wdir, k.turn);
+          if (inS < 0.02) this.d0 = dist;
+          if (dist > standoff || inS > 1.0) this.go("wait");
+          else if (inS > 0.8 && dist < this.d0 + 0.05) { this.unstickDir = -this.wdir; this.go("unstick"); }   // not getting away (on top of it, tangled)
+          break;
+        }
+        case "wait":
+          u = face();
+          if (dist < contact + 0.05 && inS > 0.2) this.go("backoff");       // still touching: a blade left on it grinds and never spins up
+          else if (ready && inS > (1 - k.initiative) * 0.8) this.go("approach");
+          break;
+        case "unstick": {
+          // out the way it was not going, swinging toward the middle
+          const v = unit(centre[0] - this.unstickDir * Math.cos(st.psi), centre[1] - this.unstickDir * Math.sin(st.psi));
+          u = drive(k.cruise * v[0], k.cruise * v[1], -this.unstickDir, k.turnMax);
+          if (inS > 0.6) this.go("approach");
+          break;
+        }
+      }
+      // stuck: driving (not striking) for 0.8 s but it has moved under 4 cm and turned under 0.4 rad (a wall, a corner,
+      // the other robot, sitting on top of it). Each time, it tries the other way out.
+      const pushing = Math.abs(u.L) + Math.abs(u.R) > 0.5, free = this.state !== "strike" && this.state !== "spinup" && this.state !== "unstick";
+      this.trail = (this.trail || []).concat([[t, st.xcog, st.ycog, st.psi, free && pushing]]).filter(p => p[0] > t - 0.8 - 1e-6);
+      const p0 = this.trail[0];
+      if (free && t - p0[0] > 0.79 && this.trail.every(p => p[4]) && Math.hypot(st.xcog - p0[1], st.ycog - p0[2]) < 0.04 && Math.abs(wrap(st.psi - p0[3])) < 0.4) {
+        this.flip = -(this.flip || -1);
+        this.unstickDir = this.flip * (Math.sign(u.L + u.R) || this.wdir); this.trail = []; this.go("unstick");
+      }
+      // upside down: as the app does for a person (auto invert), its sides and throttle swap
+      if (st.upsideDown) u = { L: -u.R, R: -u.L };
+      this.u = { L: u.L, R: u.R, W: this.wOn !== null && this.o.weapon ? 1 : 0 };
+      return this.u;
+    }
+  }
+
+  const api = { Driver, styleFor };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else { root.RDS = root.RDS || {}; root.RDS.ai = api; }
+})(typeof window !== "undefined" ? window : globalThis);

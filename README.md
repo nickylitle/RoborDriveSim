@@ -188,6 +188,48 @@ PYTHONPATH=roborcv_data/stats .venv/Scripts/python <RoborDriveSim>/tools/export_
 Then, in this folder, run `node tools/fit_robots.js`, `node tools/compare.js` and `node tools/draw_robots.js`.
 `node tests/test_nhrl.js` checks the metric port, the cages, the ghosts and the real robots.
 
+## AI opponent
+
+Pick **Opponent: AI ...** (any stock robot) in the top bar. Both robots are solid and both weapons hit, in the cage
+for the weight class. "AI drives yours too" lets you watch what your own robot can do.
+
+**It is not machine learning.** It is a set of plain rules (`src/ai.js`), checked 100 times a second, and it gives
+the same left / right / weapon sticks you do, so its robot obeys the same motors, grip, battery and gyro.
+
+| State | What it does |
+|---|---|
+| spin-up | a short reaction at the start, then weapon on |
+| approach | chases a lead point (where you will be, from your speed), weapon first, at its cruise speed. It holds off at its standoff distance until its weapon is up to speed |
+| line up | in range but not pointed at you: turns on the spot |
+| strike | drives in at its hit speed until a tooth lands, it misses, or 1.5 s pass |
+| back off | reverses away, weapon still toward you, drifting off the walls |
+| wait | faces you; goes again once its weapon has spun back up |
+| unstick | it is driving but has not moved for 0.8 s (a wall, a corner, on top of you): it twists out, the other way each time |
+
+Its knobs come from how that robot drove in NHRL fights (roborcv, `src/nhrl_data.js`): its own fights where roborcv
+has them, else its class's pooled robots (Flapjack uses the 3 lb undercutters).
+
+| Knob | From |
+|---|---|
+| cruise speed | p90 of its speed while apart (`vtop`) |
+| hit speed | its median speed in the 0.2 s before a touch (`hit_speed_p50`) |
+| turn rate, best turn | its p90 and p99 turn rates (`turn`, `turn99`), against its robot's own full-stick spin |
+| aim before it strikes | the opponent's median angle off its front at its hits (`off_front_p50`) |
+| standoff | the class's "apart" distance, times how far it backs off per bit it drives in (`retreat_share / closing_share`) |
+| how soon it goes again | the share of hits it drove in (`initiated_share`) |
+| how much it avoids walls | its time within 0.3 m of a wall (`wall_share`) |
+
+**Levels.** *Typical*: its median fight, 0.2 s to react. *Best real driver*: its best fights (p95), 0.12 s.
+*Peak*: no human limits: it sees you as you are now, decides every 10 ms, drives at full stick and turns as fast as
+the robot can. Only the physics holds it back.
+
+**Robot on robot** (`src/match.js`). Each robot's hull, weapon rim and wheel treads are pushed out of the other's
+solid (the outline of its body and wheels) by springs and dampers with friction. A tooth is an impulse, exactly as on
+the target box (blade inertia, both robots' effective masses, `bite_e`, the `hit_take` cap, the floor pushing back),
+and can land on the other robot's weapon too. Momentum is kept exactly. Not modelled yet: a struck weapon's own spin
+in a weapon-on-weapon hit, wedges lifting, self-righting. `node tests/test_ai.js` checks momentum, the AI finding and
+hitting a still robot within 10 s, and a 60 s AI-vs-AI match without getting stuck on a wall.
+
 ## Where the physics comes from
 
 It is REDblocks' Flapjack drive model made general: any wheels, skids and weapon. Set up the way the REDblocks 3D model

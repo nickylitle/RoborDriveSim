@@ -216,24 +216,8 @@
 
     // ---------------------------------------------------------------- each frame
     update(st, R, dtSim, dtReal) {
-      const g = this.robotG; if (!g) return;
-      g.position.set(st.x, st.y, st.z); g.quaternion.set(st.q[1], st.q[2], st.q[3], st.q[0]);
-      // wheels: their own spin plus the chassis (drawn at the true rate up to what a screen can show)
-      (this.wheelMeshes || []).forEach((w, i) => {
-        const k = R._wg ? R._wg[i] : i, om = st.groups[k] || 0;
-        w.angle += om * dtSim;
-        w.g.rotation.y = w.angle;
-        const ld = st.wheels[i]; w.tire.material.emissive.setHex(ld && ld.slip > 0.3 ? 0x5a1010 : 0x000000);
-      });
-      if (this.weapon) {
-        const W = this.weapon, rps = st.ww / (2 * Math.PI);
-        // a screen shows about 8 turns a second: faster than that it is drawn turning slower, with a blur disc
-        const shown = Math.min(rps, 8) * 2 * Math.PI;
-        W.angle += shown * dtReal * W.dir;
-        if (W.type === "horizontal") W.spin.rotation.z = W.angle; else W.spin.rotation.y = -W.angle;
-        const f = Math.min(1, Math.max(0, (rps - 8) / 120));
-        W.blur.material.opacity = 0.32 * f; W.spin.traverse(c => { if (c.material) { c.material.transparent = true; c.material.opacity = 1 - 0.55 * f; } });
-      }
+      if (!this.robotG) return;
+      this._pose(this, st, R, dtSim, dtReal);
       for (const s of this.sparks) {
         s.age += dtReal; const a = s.pts.geometry.attributes.position.array;
         for (let i = 0; i < s.vel.length; i++) { s.vel[i][2] -= 9.8 * dtReal * 0.3; a[3 * i] += s.vel[i][0] * dtReal * 0.3; a[3 * i + 1] += s.vel[i][1] * dtReal * 0.3; a[3 * i + 2] = Math.max(0.001, a[3 * i + 2] + s.vel[i][2] * dtReal * 0.3); }
@@ -242,6 +226,38 @@
       this.sparks = this.sparks.filter(s => { if (s.age > 0.9) { this.scene.remove(s.pts); return false; } return true; });
       this.camera(st, dtReal);
       this.sun.position.set(st.xcog - 1.5, st.ycog - 2.2, 4); this.sun.target.position.set(st.xcog, st.ycog, 0);
+    }
+    // the other robot in a match (src/match.js): built as yours is, its outline drawn pink. S null takes it away.
+    opponent(S, R) {
+      if (this.opp) { this.scene.remove(this.opp.robotG); this.opp = null; }
+      if (!S) return;
+      const mine = { robotG: this.robotG, wheelMeshes: this.wheelMeshes, weapon: this.weapon, cogM: this.cogM };
+      this.robotG = null; this.robot(S, R);
+      this.opp = { robotG: this.robotG, wheelMeshes: this.wheelMeshes, weapon: this.weapon };
+      this.opp.robotG.traverse(o => { if (o.material && o.material.transparent && o.material.opacity < 0.8 && o.material.color) o.material.color.setHex(0xf72585); });
+      Object.assign(this, mine);
+    }
+    updateOpponent(st, R, dtSim, dtReal) { if (this.opp) this._pose(this.opp, st, R, dtSim, dtReal); }
+    // a robot's pose, wheels and weapon (V: this view for yours, this.opp for the other)
+    _pose(V, st, R, dtSim, dtReal) {
+      const g = V.robotG;
+      g.position.set(st.x, st.y, st.z); g.quaternion.set(st.q[1], st.q[2], st.q[3], st.q[0]);
+      // wheels: their own spin plus the chassis (drawn at the true rate up to what a screen can show)
+      (V.wheelMeshes || []).forEach((w, i) => {
+        const k = R._wg ? R._wg[i] : i, om = st.groups[k] || 0;
+        w.angle += om * dtSim;
+        w.g.rotation.y = w.angle;
+        const ld = st.wheels[i]; w.tire.material.emissive.setHex(ld && ld.slip > 0.3 ? 0x5a1010 : 0x000000);
+      });
+      if (V.weapon) {
+        const W = V.weapon, rps = st.ww / (2 * Math.PI);
+        // a screen shows about 8 turns a second: faster than that it is drawn turning slower, with a blur disc
+        const shown = Math.min(rps, 8) * 2 * Math.PI;
+        W.angle += shown * dtReal * W.dir;
+        if (W.type === "horizontal") W.spin.rotation.z = W.angle; else W.spin.rotation.y = -W.angle;
+        const f = Math.min(1, Math.max(0, (rps - 8) / 120));
+        W.blur.material.opacity = 0.32 * f; W.spin.traverse(c => { if (c.material) { c.material.transparent = true; c.material.opacity = 1 - 0.55 * f; } });
+      }
     }
     camera(st, dt) {
       const c = this.cam, tgt = new T.Vector3(st.xcog, st.ycog, Math.max(st.zcog, 0.02));
