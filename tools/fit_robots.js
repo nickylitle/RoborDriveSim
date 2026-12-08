@@ -62,19 +62,28 @@ const MAXIMIZER = {
             motor: "m4250_600", motors: 1, ratio: 1.5, esc_A: 150 },
 };
 
-// Pinevictus (NHRL wiki photo, current version; scale from a 45 mm wheel): a 4WD box, a square steel beater frame
-// spinning between two uprights at the front, a hooked fork at each front corner. Wiki: Repeat Pro 2006 drive,
-// BadAss 2315 1110 KV weapon, 6S.
+// Pinevictus, from the wiki photo and roborcv's overhead frames (Dec 2025): a low near-rectangle with a block at each
+// corner. The beater (a rectangular steel loop on a cross axle) sits in a slot at the front between two side rails;
+// each rail is an upright beside the slot, a front wheel just outside it, and a side wall. Rear wheels at the back
+// corners. Overall 228 x 185 mm to the beater's sweep (roborcv's overhead footprint, 240 x 179 at p25). The 40 mm wheels
+// stand 3 mm proud of a 37 mm body. The loop's axle is level with the wheel tops (40 mm) and it sweeps 76 mm, 2 mm
+// off the floor. The uprights rise into UHMW "bunny ears" above the sweep: upside down (owner) it sits on its rear
+// wheels and the ears, front tipped up 13 degrees, and drives (the wheels, not the body's back edge, touch).
+// The beater's weight puts the COG 9 mm ahead of centre. Wiki: Repeat Pro 2006 drive, BadAss 2315 1110 KV weapon, 6S.
 const PINE = {
-  name: "Pinevictus", archetype: "3 lb beater bar: 4WD box, square beater between two uprights at the front, corner forks",
-  mass_g: 1341, cog: { x: 10, y: 0, h: 26 }, moi_auto: true,
-  body: { pts: [[-75, 82], [-75, -82], [55, -82], [55, 82]], z0: 6, z1: 50 },
-  wheels: [w(30, 72, 45, "L", { w: 18 }), w(-50, 72, 45, "L", { w: 18 }), w(30, -72, 45, "R", { w: 18 }), w(-50, -72, 45, "R", { w: 18 })],
+  name: "Pinevictus", archetype: "3 lb beater: low 4WD rectangle, a rectangular steel loop beater in a slot at the front between two side rails, front wheels beside the beater, hinged forks",
+  mass_g: 1341, cog: { x: 9, y: 0, h: 22 }, moi_auto: true,
+  // the rectangle, less the beater's slot at the front (the loop sweeps 11 mm past the rails)
+  body: { pts: [[-112, 92], [-112, -92], [105, -92], [105, -48], [30, -48], [30, 48], [105, 48], [105, 92]], z0: 1, z1: 37 },
+  wheels: [w(80, 72, 40, "L", { w: 20 }), w(-100, 72, 40, "L", { w: 20 }), w(80, -72, 40, "R", { w: 20 }), w(-100, -72, 40, "R", { w: 20 })],
   linked: false, motors_per_side: 1,
-  tire: "urethane", skids: [{ x: 110, y: 72, type: "steel" }, { x: 110, y: -72, type: "steel" }],
+  // the hinged forks hang from the front corner blocks to the floor (1 mm gap so the wheels carry the robot); the
+  // bunny ears' tops (84 mm up, above the beater's 78 mm sweep) are what it slides on upside down
+  tire: "urethane", skids: [{ x: 132, y: 62, type: "steel", gap: 1 }, { x: 132, y: -62, type: "steel", gap: 1 },
+                            { x: 85, y: 54, type: "uhmw", gap: 84 }, { x: 85, y: -54, type: "uhmw", gap: 84 }],
   drive: { motor: "rep_pro_brushless_2006_1900kv_drive_27_1", esc_A: 12, brake: true, drive_V: 0 },
   battery: { cells: 6, mAh: 550, R_mohm: 45 },
-  weapon: { type: "drum", x: 85, y: 0, z: 38, d: 70, mass_g: 250, shape: "tube", thick: 90, teeth: 2, dir: 1,
+  weapon: { type: "drum", x: 78, y: 0, z: 40, d: 76, mass_g: 300, shape: "beater", thick: 80, teeth: 2, dir: 1,
             motor: "ba2315_1110", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
@@ -106,14 +115,22 @@ const ROBOTS = [
                motors: "assumed (drive redacted on the wiki; weapon a sensored outrunner); gear ratio and current limits fitted to its fights",
                weapon_speed: "measured tone", spinup: "measured" } },
   { key: "pinevictus", base: PINE, weight: 3,
-    sources: { layout: "NHRL wiki photo, sizes scaled from an assumed 45 mm wheel (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
+    sources: { layout: "NHRL wiki photo and roborcv's overhead frames for the shape; overall size from roborcv's overhead footprint (240 x 179 mm at p25 over its fights); wheel and beater sizes scaled from the photo (about +/- 15 %)", mass: "assumed 98.5 % of 3 lb",
                motors: "wiki: Repeat Pro 2006 drive (KV assumed 1900), BadAss 2315 1110 KV weapon (R estimated); gear ratios and current limits fitted",
-               battery: "wiki: 6S (capacity assumed)", weapon_speed: "measured tone", spinup: "measured" } },
-  { key: "zenith", data: "undercutters-3lb", pooled: true, base: ZENITH, weight: 3,
-    sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
-               motors: "assumed (the wiki lists none)", battery: "assumed",
-               fights: "NOT its own: roborcv has not processed Zenith's fights yet, so it is fitted to all 3 lb horizontal spinners and undercutters (p90 launch, p75 top speed, median tone and spin-up)",
-               weapon_speed: "pooled class tone", spinup: "pooled class spin-up" } },
+               battery: "wiki: 6S (capacity assumed)", spinup: "measured",
+               weapon_speed: "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)" } },
+  // Zenith: its own fights once roborcv has processed them, else its class's pooled fights
+  D.robots.zenith
+    ? { key: "zenith", data: "zenith", base: ZENITH, weight: 3,
+        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
+                   motors: "assumed (the wiki lists none)", battery: "assumed",
+                   weapon_speed: D.robots.zenith.tone_rpm ? "measured tone" : "pooled 3 lb undercutter tone (none of its own heard yet)",
+                   spinup: D.robots.zenith.spinup_t90 ? "measured" : "pooled class spin-up (none of its own heard yet)" } }
+    : { key: "zenith", data: "undercutters-3lb", pooled: true, base: ZENITH, weight: 3,
+        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
+                   motors: "assumed (the wiki lists none)", battery: "assumed",
+                   fights: "NOT its own: roborcv has not processed Zenith's fights yet, so it is fitted to all 3 lb horizontal spinners and undercutters (p90 launch, p75 top speed, median tone and spin-up)",
+                   weapon_speed: "pooled class tone", spinup: "pooled class spin-up" } },
 ];
 
 // time for the weapon to reach 90 % of its speed limit from rest, robot sitting still
@@ -142,8 +159,11 @@ for (const RB of ROBOTS) {
   // weapon first (its spin-up is done standing still, and the blade's mass changes how the robot turns):
   // tone sets the speed limit; the gearing gives 30 % in hand; the blade mass sets the spin-up at a typical ESC limit
   const Dc = D.classes[String(RB.weight)];
-  const rpm = M.tone_rpm ? M.tone_rpm[1] : (D.robots.maximizer && RB.weight === 12 ? D.robots.maximizer.tone_rpm[1] : Dc.tone_rpm_by_axis[M.axis][1]);
-  const t90 = M.spinup_t90 ? M.spinup_t90[1] : (RB.weight === 12 && D.robots.maximizer ? D.robots.maximizer.spinup_t90[1] : 1.0);
+  // no tone of its own: the nearest measured one (Maximizer for 12 lb, the pooled 3 lb undercutters), else its class's axis
+  const pool3 = D.robots["undercutters-3lb"];
+  const rpm = M.tone_rpm ? M.tone_rpm[1] : (D.robots.maximizer && RB.weight === 12 ? D.robots.maximizer.tone_rpm[1]
+    : (RB.weight === 3 && pool3 && pool3.tone_rpm ? pool3.tone_rpm[1] : Dc.tone_rpm_by_axis[M.axis][1]));
+  const t90 = M.spinup_t90 ? M.spinup_t90[1] : (RB.weight === 12 && D.robots.maximizer ? D.robots.maximizer.spinup_t90[1] : (RB.weight === 3 && pool3 && pool3.spinup_t90 ? pool3.spinup_t90[1] : 1.0));
   const wm = B.WEAPON_MOTORS[S.weapon.motor], V = S.battery.cells * 3.7;
   S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
   S.weapon.esc_A = RB.weight === 3 ? 60 : 150;

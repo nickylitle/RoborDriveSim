@@ -126,7 +126,7 @@
    "motors": "assumed (motor types not known); gear ratio and current limits fitted to its fights",
    "weapon_speed": "assumed: no tone of its own yet, so Maximizer's (the only 12 lb undercutter tone)",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.46 m/s)"
+   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.48 m/s)"
   },
   "fit": {
    "target": {
@@ -134,7 +134,7 @@
     "launch": 0.903,
     "rpm": 7276,
     "t90": 0.825,
-    "hit_dv": 5.46
+    "hit_dv": 5.48
    },
    "got": {
     "v99": 3.352,
@@ -147,7 +147,7 @@
    }
   },
   "fit_limits": [
-   "hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.46: the blade carries too little momentum"
+   "hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.48: the blade carries too little momentum"
   ]
  },
  "maximizer": {
@@ -242,11 +242,11 @@
   ],
   "drive": {
    "motor": "rep_pro_brushless_2207_1900kv",
-   "esc_A": 11.6,
+   "esc_A": 149.5,
    "brake": true,
    "drive_V": 0,
    "adv": {
-    "G": 41.04
+    "G": 41.32
    }
   },
   "battery": {
@@ -276,7 +276,7 @@
   },
   "base": "maximizer",
   "nhrl": "maximizer",
-  "note": "Built from roborcv's measurements of 16 NHRL fights (pulled 2026-12-07). Fitted to: top speed 3.98 m/s, launch 1.18 m in 0.5 s, weapon 7276 rpm, spin-up 0.82 s.",
+  "note": "Built from roborcv's measurements of 23 NHRL fights (pulled 2026-12-07). Fitted to: top speed 3.96 m/s, launch 1.95 m in 0.5 s, weapon 7276 rpm, spin-up 0.82 s.",
   "sources": {
    "layout": "NHRL wiki photos (2023 to 2024), sizes scaled from an assumed 240 mm box width (about +/- 20 %)",
    "cog": "owner: where the toed-in axles meet (10 degree toe assumed, so 21 mm behind the axle)",
@@ -287,94 +287,111 @@
    "weapon_speed": "measured tone",
    "spinup": "measured",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.46 m/s)"
-  },
-  "fit": {
-   "target": {
-    "v99": 3.976,
-    "launch": 1.179,
-    "rpm": 7276,
-    "t90": 0.825,
-    "hit_dv": 5.46
-   },
-   "got": {
-    "v99": 3.988,
-    "launch": 1.194,
-    "t90": 0.829,
-    "acc99": 8.45,
-    "dec99": 14,
-    "turn99": 12.42,
-    "hit_dv": 4.7
-   }
+   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.48 m/s)"
   },
   "fit_limits": [
-   "hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.46: the blade carries too little momentum"
-  ]
+   "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones",
+   "hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.48: the blade carries too little momentum"
+  ],
+  "fit": {
+   "target": {
+    "v99": 3.962,
+    "launch": 1.952,
+    "rpm": 7276,
+    "t90": 0.825,
+    "hit_dv": 5.48
+   },
+   "got": {
+    "v99": 3.962,
+    "launch": 1.446,
+    "t90": 0.829,
+    "acc99": 12.66,
+    "dec99": 13.85,
+    "turn99": 12.81,
+    "hit_dv": 4.7
+   }
+  }
  },
  "pinevictus": {
   "name": "Pinevictus",
-  "archetype": "3 lb beater bar: 4WD box, square beater between two uprights at the front, corner forks",
+  "archetype": "3 lb beater: low 4WD rectangle, a rectangular steel loop beater in a slot at the front between two side rails, front wheels beside the beater, hinged forks",
   "mass_g": 1341,
   "cog": {
-   "x": 10,
+   "x": 9,
    "y": 0,
-   "h": 26
+   "h": 22
   },
   "moi_auto": true,
   "body": {
    "pts": [
     [
-     -75,
-     82
+     -112,
+     92
     ],
     [
-     -75,
-     -82
+     -112,
+     -92
     ],
     [
-     55,
-     -82
+     105,
+     -92
     ],
     [
-     55,
-     82
+     105,
+     -48
+    ],
+    [
+     30,
+     -48
+    ],
+    [
+     30,
+     48
+    ],
+    [
+     105,
+     48
+    ],
+    [
+     105,
+     92
     ]
    ],
-   "z0": 6,
-   "z1": 50
+   "z0": 1,
+   "z1": 37
   },
   "wheels": [
    {
-    "x": 30,
+    "x": 80,
     "y": 72,
-    "d": 45,
+    "d": 40,
     "side": "L",
     "driven": true,
-    "w": 18
+    "w": 20
    },
    {
-    "x": -50,
+    "x": -100,
     "y": 72,
-    "d": 45,
+    "d": 40,
     "side": "L",
     "driven": true,
-    "w": 18
+    "w": 20
    },
    {
-    "x": 30,
+    "x": 80,
     "y": -72,
-    "d": 45,
+    "d": 40,
     "side": "R",
     "driven": true,
-    "w": 18
+    "w": 20
    },
    {
-    "x": -50,
+    "x": -100,
     "y": -72,
-    "d": 45,
+    "d": 40,
     "side": "R",
     "driven": true,
-    "w": 18
+    "w": 20
    }
   ],
   "linked": false,
@@ -382,14 +399,28 @@
   "tire": "urethane",
   "skids": [
    {
-    "x": 110,
-    "y": 72,
-    "type": "steel"
+    "x": 132,
+    "y": 62,
+    "type": "steel",
+    "gap": 1
    },
    {
-    "x": 110,
-    "y": -72,
-    "type": "steel"
+    "x": 132,
+    "y": -62,
+    "type": "steel",
+    "gap": 1
+   },
+   {
+    "x": 85,
+    "y": 54,
+    "type": "uhmw",
+    "gap": 84
+   },
+   {
+    "x": 85,
+    "y": -54,
+    "type": "uhmw",
+    "gap": 84
    }
   ],
   "drive": {
@@ -398,7 +429,7 @@
    "brake": true,
    "drive_V": 0,
    "adv": {
-    "G": 23.18
+    "G": 21.98
    }
   },
   "battery": {
@@ -408,13 +439,13 @@
   },
   "weapon": {
    "type": "drum",
-   "x": 85,
+   "x": 78,
    "y": 0,
-   "z": 38,
-   "d": 70,
-   "mass_g": 295,
-   "shape": "tube",
-   "thick": 90,
+   "z": 40,
+   "d": 76,
+   "mass_g": 332,
+   "shape": "beater",
+   "thick": 80,
    "teeth": 2,
    "dir": 1,
    "motor": "ba2315_1110",
@@ -423,41 +454,41 @@
    "esc_A": 60,
    "rpm_cap": 14773,
    "adv": {
-    "hit_take": 77.1
+    "hit_take": 78.8
    }
   },
   "base": "pinevictus",
   "nhrl": "pinevictus",
-  "note": "Built from roborcv's measurements of 9 NHRL fights (pulled 2026-12-07). Fitted to: top speed 4.26 m/s, launch 1.10 m in 0.5 s, weapon 14773 rpm, spin-up 0.75 s.",
+  "note": "Built from roborcv's measurements of 11 NHRL fights (pulled 2026-12-07). Fitted to: top speed 4.02 m/s, launch 1.10 m in 0.5 s, weapon 14773 rpm, spin-up 0.75 s.",
   "sources": {
-   "layout": "NHRL wiki photo, sizes scaled from an assumed 45 mm wheel (about +/- 20 %)",
+   "layout": "NHRL wiki photo and roborcv's overhead frames for the shape; overall size from roborcv's overhead footprint (240 x 179 mm at p25 over its fights); wheel and beater sizes scaled from the photo (about +/- 15 %)",
    "mass": "assumed 98.5 % of 3 lb",
    "motors": "wiki: Repeat Pro 2006 drive (KV assumed 1900), BadAss 2315 1110 KV weapon (R estimated); gear ratios and current limits fitted",
    "battery": "wiki: 6S (capacity assumed)",
-   "weapon_speed": "measured tone",
    "spinup": "measured",
+   "weapon_speed": "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)",
    "blade_mass": "fitted: the mass that spins up in 0.75 s with the assumed motor at an assumed 60 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.19 m/s)"
+   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.15 m/s)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (1.45 m against 1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch 2.13 m at p95 in the 16 ft cage."
+   "drive: even a 5 A limit launches further than this robot ever did (1.36 m against 1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
   ],
   "fit": {
    "target": {
-    "v99": 4.263,
+    "v99": 4.019,
     "launch": 1.105,
     "rpm": 14773,
     "t90": 0.753,
-    "hit_dv": 5.19
+    "hit_dv": 5.15
    },
    "got": {
-    "v99": 4.276,
-    "launch": 1.454,
-    "t90": 0.757,
-    "acc99": 12.32,
-    "dec99": 14.98,
-    "turn99": 13.56,
-    "hit_dv": 4.9
+    "v99": 4.018,
+    "launch": 1.362,
+    "t90": 0.753,
+    "acc99": 12.15,
+    "dec99": 15.4,
+    "turn99": 13.29,
+    "hit_dv": 4.65
    }
   }
  },
@@ -543,7 +574,7 @@
    "brake": true,
    "drive_V": 0,
    "adv": {
-    "G": 40.5
+    "G": 44.16
    }
   },
   "battery": {
@@ -568,48 +599,47 @@
    "esc_A": 60,
    "rpm_cap": 11575,
    "adv": {
-    "hit_take": 77.1
+    "hit_take": 78.8
    }
   },
   "base": "zenith",
-  "nhrl": "undercutters-3lb",
-  "note": "Built from roborcv's measurements of 38 fights by 3 lb horizontal spinners and undercutters (Zenith's own are not processed yet; pulled 2026-12-07). Fitted to: top speed 2.96 m/s, launch 0.72 m in 0.5 s, weapon 11575 rpm, spin-up 0.95 s.",
+  "nhrl": "zenith",
+  "note": "Built from roborcv's measurements of 12 NHRL fights (pulled 2026-12-07). Fitted to: top speed 2.72 m/s, launch 0.59 m in 0.5 s, weapon 11575 rpm, spin-up 0.95 s.",
   "sources": {
    "layout": "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)",
    "mass": "assumed 98.5 % of 3 lb",
    "motors": "assumed (the wiki lists none)",
    "battery": "assumed",
-   "fights": "NOT its own: roborcv has not processed Zenith's fights yet, so it is fitted to all 3 lb horizontal spinners and undercutters (p90 launch, p75 top speed, median tone and spin-up)",
-   "weapon_speed": "pooled class tone",
-   "spinup": "pooled class spin-up",
+   "weapon_speed": "pooled 3 lb undercutter tone (none of its own heard yet)",
+   "spinup": "pooled class spin-up (none of its own heard yet)",
    "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.19 m/s)"
+   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.15 m/s)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (1.12 m against 0.72 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch 2.13 m at p95 in the 16 ft cage."
+   "drive: even a 5 A limit launches further than this robot ever did (0.97 m against 0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
   ],
   "fit": {
    "target": {
-    "v99": 2.959,
-    "launch": 0.722,
+    "v99": 2.724,
+    "launch": 0.586,
     "rpm": 11575,
     "t90": 0.946,
-    "hit_dv": 5.19
+    "hit_dv": 5.15
    },
    "got": {
-    "v99": 2.963,
-    "launch": 1.12,
+    "v99": 2.718,
+    "launch": 0.97,
     "t90": 0.944,
-    "acc99": 9.27,
-    "dec99": 10.97,
-    "turn99": 11.43,
-    "hit_dv": 4.55
+    "acc99": 9.23,
+    "dec99": 10.16,
+    "turn99": 12.47,
+    "hit_dv": 4.65
    }
   }
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":77.1,"12":99.4}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":78.8,"12":99.4}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -119,6 +119,14 @@
             part.rotation.x = Math.PI / 2;
           } else { part = new T.Mesh(new T.CylinderGeometry(r, r, t, 48), metal); part.rotation.x = Math.PI / 2; }
           for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n, tooth = new T.Mesh(new T.BoxGeometry(0.012, 0.012, t * 1.15), teethM); tooth.position.set(Math.cos(a) * r * 0.97, Math.sin(a) * r * 0.97, 0); spin.add(tooth); }
+        } else if (W.shape === "beater") {                                      // two bars across, two side bars
+          const b = Math.min(0.012, r * 0.25);
+          part = new T.Group();
+          for (const s of [-1, 1]) {
+            const bar = new T.Mesh(new T.BoxGeometry(b, t, b), metal); bar.position.set(0, 0, s * (r - b / 2)); part.add(bar);
+            const side = new T.Mesh(new T.BoxGeometry(b, b, 2 * r), metal); side.position.set(0, s * (t / 2 - b / 2), 0); part.add(side);
+          }
+          part.add(new T.Mesh(new T.CylinderGeometry(0.004, 0.004, t * 1.3, 12), metal));     // the axle
         } else {
           part = new T.Mesh(new T.CylinderGeometry(r, r, t, 48), metal);       // axis y: across the robot
           for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n, tooth = new T.Mesh(new T.BoxGeometry(0.014, t * 1.1, 0.014), teethM); tooth.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); spin.add(tooth); }
@@ -224,7 +232,7 @@
         W.angle += shown * dtReal * W.dir;
         if (W.type === "horizontal") W.spin.rotation.z = W.angle; else W.spin.rotation.y = -W.angle;
         const f = Math.min(1, Math.max(0, (rps - 8) / 120));
-        W.blur.material.opacity = 0.32 * f; W.spin.children.forEach(c => { if (c.material) { c.material.transparent = true; c.material.opacity = 1 - 0.55 * f; } });
+        W.blur.material.opacity = 0.32 * f; W.spin.traverse(c => { if (c.material) { c.material.transparent = true; c.material.opacity = 1 - 0.55 * f; } });
       }
       for (const s of this.sparks) {
         s.age += dtReal; const a = s.pts.geometry.attributes.position.array;

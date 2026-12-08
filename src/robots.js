@@ -55,6 +55,8 @@
     ring:  { label: "Ring / shell (mass at the rim)", k: 0.85 },
     drum:  { label: "Drum (solid)", k: 0.5 },
     tube:  { label: "Drum (tube)", k: 0.8 },
+    // a rectangular loop: two bars across at the rim (k 1) joined by two radial side bars (k 1/3), about half each
+    beater: { label: "Beater (rectangular loop)", k: 0.6 },
   };
   // NHRL cage floors as roborcv's camera calibrations have them (floor_m in calibrations/*/Cage-N-Overhead-High.yaml):
   // the 3 lb fights are in 8 ft cages (2, 4, 5, 6), the 12 and 30 lb fights in the 16 ft cage 1. Ceilings are assumed.
@@ -189,7 +191,7 @@
       const I = weaponI(W), r = mm(W.d / 2);
       R.weapon = {
         type: W.type, x: mm(W.x), y: mm(W.y), z: mm(W.z !== undefined ? W.z : (W.type === "horizontal" ? 15 : W.d / 2 + 5)),
-        thick: mm(W.type === "horizontal" ? (W.thick || 6) : (W.thick || 10)), I, dir: W.dir || 1, radius: r, teeth: W.teeth || 2,
+        thick: mm(W.type === "horizontal" ? (W.thick || 6) : (W.thick || 10)), I, dir: W.dir || 1, radius: r, teeth: W.teeth || 2, shape: W.shape,
         motor: { kv: wa.kv || wm.kv, R: wa.R || wm.R, Imax: W.esc_A || 40 }, n: W.motors || 1, G: W.ratio || 1,
         eta: wa.eta || 0.9,
         // drag: set so a free-spinning weapon settles a little under its no-load speed (bearings + air)

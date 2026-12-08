@@ -22,16 +22,21 @@ and drive_gyro.py (turn rate):
 Run it again whenever roborcv has processed more fights. From the roborcv-dev folder, with its venv:
   PYTHONPATH=roborcv_data/stats .venv/Scripts/python <path to this file>
 It only reads roborcv's files; it writes only src/nhrl_data.js in this repo.
+DRIVE_CACHE=<folder> reads drive_cache.pkl from that folder instead of roborcv's (a private rebuild: drive_build.py
+copied there with weapon_owners.csv, so roborcv's own cache is left alone).
 """
-import csv, datetime, json, sqlite3, sys
+import csv, datetime, json, os, sqlite3, sys
 from pathlib import Path
 import numpy as np
 import drive_common as D
 
+STYLE_DIR = D.ST                                       # driving.csv stays roborcv's published one
+if os.environ.get("DRIVE_CACHE"):
+    D.ST = Path(os.environ["DRIVE_CACHE"])
 HERE = Path(__file__).resolve().parent.parent
 OUT = HERE / "src" / "nhrl_data.js"
 DB = "file:" + str(Path.home() / "roborcv_work" / "data" / "roborcv.sqlite").replace("\\", "/") + "?mode=ro"
-ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus"]     # the stock robots built from their own fights
+ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus", "Zenith"]     # the stock robots built from their own fights
 # robots built from their class's fights until roborcv processes their own (Zenith, a 3 lb wheeled undercutter)
 POOLS = {"undercutters-3lb": (3, "vertical", "3 lb horizontal spinners and undercutters (pooled)")}
 GHOSTS_PER_ROBOT = 6
@@ -169,7 +174,7 @@ def main():
         classes[wc]["tone_n_by_axis"] = {a: len(v) for a, v in T.items()}
     # driving style (driving.csv) and weapon (the database), per chosen robot
     style = {}
-    for r in csv.DictReader(open(D.ST / "driving.csv", encoding="utf-8")):
+    for r in csv.DictReader(open(STYLE_DIR / "driving.csv", encoding="utf-8")):
         style.setdefault(r["robot"], []).append(r)
     con = sqlite3.connect(DB, uri=True)
     robots = {}

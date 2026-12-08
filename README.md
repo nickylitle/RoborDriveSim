@@ -38,12 +38,12 @@ Press **Setup**. It works in three steps:
 | Flapjack | horizontal undercutter, 2WD at the back, steel skid under the weapon (Nicky's robot, still in CAD; grip measured by hand) |
 | Buzzzz-Kill (12 lb) | undercutter, 2WD at the back, V wedge under a 12 in blade (layout and COG from its CAD) |
 | Maximizer (12 lb) | thagomizer: wedge box, two toed-in wheels, a Hardox key blade at the end of a long tail |
-| Pinevictus (3 lb) | beater bar: 4WD box, square beater between two uprights, corner forks |
+| Pinevictus (3 lb) | beater: low 4WD rectangle, a steel loop beater in a slot at the front, hinged forks, UHMW "bunny ears" it rides on upside down |
 | Zenith (3 lb) | wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big blade at the front of a neck |
 
 The four real NHRL robots are built from roborcv's measurements of their fights (see below); their layouts come
-from CAD (Buzzzz-Kill) or photos (sizes about ±20 %). Zenith's own fights are not processed yet, so it is fitted to
-its class's fights for now.
+from CAD (Buzzzz-Kill) or photos (sizes about ±20 %; Pinevictus's overall size is roborcv's overhead footprint).
+No weapon tone of Zenith's own has been heard yet, so its weapon speed and spin-up are the pooled 3 lb undercutters'.
 
 **Building your own:** open **Edit every number** at the bottom of Setup. It has every position, wheel, skid, motor and
 weapon field. Measure in mm from one point on your robot (the drive axle centre is handy), x forward and y left;
@@ -147,8 +147,9 @@ roborcv measures NHRL fights from BrettZone video and audio. The sim uses its nu
    own fights: longest launch, top speed, weapon rpm (from its tone) and spin-up time. The blade mass is fitted at an
    assumed weapon motor and ESC limit (60 A at 3 lb, 150 A at 12 lb), so it is only as right as those guesses.
    Buzzzz-Kill's layout and COG come from its CAD; the others are read off photos (about ±20 %). Maximizer's wheels
-   are toed in, with its COG where their axles meet (the owner's word). Zenith uses its class's fights until roborcv
-   processes its own. `docs/real_robots.svg` draws them.
+   are toed in, with its COG where their axles meet (the owner's word). Pinevictus's beater is two bars, not a disc:
+   stopped, the floor can tip it flat, and upside down it rides on its rear wheels and bunny ears (the owner's word).
+   `docs/real_robots.svg` draws them; `docs/pinevictus_check.svg` has Pinevictus's side views.
 3. **Hits.** One hit size per weight class (`hit_take`, the share of the blade's energy one tooth can take) is
    fitted so a full bite by the class's real robots lands at the p90 of roborcv's measured struck-robot velocity
    changes. Every robot in that class uses it, so a heavier or faster blade still hits harder.

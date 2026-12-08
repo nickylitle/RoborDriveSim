@@ -130,6 +130,9 @@
         c.wrim.push(W.type === "horizontal" ? add(c.wc, [cs, sn, 0]) : add(c.wc, [cs, 0, sn]));
         if (W.type !== "horizontal") { c.wrim.push(add(c.wc, [cs, W.thick / 2, sn])); c.wrim.push(add(c.wc, [cs, -W.thick / 2, sn])); }
       }
+      // a beater is two bars, not a disc: stopped or slow, only its bars touch, so it can lie flat (and the floor
+      // tips a stopped loop over); spinning, its sweep is a full circle like any other weapon's
+      c.wbeater = W.type !== "horizontal" && W.shape === "beater";
     }
     c.I = R.I.slice(); c.Iinv = R.I.map(v => 1 / v);
     c.reach = Math.max(...c.hull.map(norm), ...(c.wrim || []).map(norm), ...c.wheels.map(w => norm(w.c) + w.r)) + 0.01;
@@ -295,7 +298,7 @@
           const vt = sub(vs, mul(n, dot(vs, n))), vm = norm(vt), f = add(mul(n, N), vm > 1e-9 ? mul(vt, -0.3 * N / Math.sqrt(vm * vm + 2.5e-5)) : v3());
           apply(f, r); wtau += dot(cross(sub(r, cwW), f), sw); bodyHit++;
         };
-        for (const r0 of c.wrim) {
+        for (const r0 of (c.wbeater && this.ww < 60 ? this.beaterBars() : c.wrim)) {
           const z0 = zOf(r0);
           if (z0 > 0) {
             if (!near) continue;
@@ -373,6 +376,16 @@
         push(mul(fT, -1), rR, rT);
       }
       return tF;
+    }
+
+    // a beater's two bars where they are now (body frame): the centre and both ends of each
+    beaterBars() {
+      const c = this.c, W = c.weapon, out = [];
+      for (const a of [this.wangle + Math.PI / 2, this.wangle - Math.PI / 2]) {
+        const cs = Math.cos(a) * W.radius, sn = W.dir * Math.sin(a) * W.radius;
+        for (const y of [0, W.thick / 2, -W.thick / 2]) out.push(add(c.wc, [cs, y, sn]));
+      }
+      return out;
     }
 
     // the target's own floor, walls and weight
