@@ -61,7 +61,7 @@
     const v = mo.vmax > 0 ? Math.min(vbus, mo.vmax) : vbus;
     let I = (u * v - mo.Ke * wm) / mo.R;
     if (I > mo.Imax) I = mo.Imax; else if (I < -mo.Imax) I = -mo.Imax;
-    if (mo.oneWay && I < 0) I = 0;                      // a weapon ESC that only drives (no braking current)
+    if (mo.oneWay && I * (u < 0 ? -1 : 1) < 0) I = 0;   // a weapon ESC that only drives the way the stick says (no braking)
     return I;
   }
 
@@ -133,6 +133,9 @@
       // a beater is two bars, not a disc: stopped or slow, only its bars touch, so it can lie flat (and the floor
       // tips a stopped loop over); spinning, its sweep is a full circle like any other weapon's
       c.wbeater = W.type !== "horizontal" && W.shape === "beater";
+      // a weapon ESC in bidirectional ("3D") mode: a negative stick drives the blade backwards, so a robot that lands
+      // upside down can turn its weapon round and hit upward again (spin-down and spin-up both at the current limit)
+      c.wrev = !!W.reverse;
     }
     c.I = R.I.slice(); c.Iinv = R.I.map(v => 1 / v);
     c.reach = Math.max(...c.hull.map(norm), ...(c.wrim || []).map(norm), ...c.wheels.map(w => norm(w.c) + w.r)) + 0.01;
@@ -192,9 +195,10 @@
       const I = c.Ibuf || (c.Ibuf = new Float64Array(c.ng));
       const uOf = g => g.side === "L" ? u.L : (g.side === "R" ? u.R : 0);
       let uw = u.W || 0;
-      if (W && W.rpm_cap > 0) { const cap = W.rpm_cap * Math.PI / 30; uw *= Math.max(0, Math.min(1, (cap - this.ww) / (0.02 * cap))); }
+      if (W && !c.wrev && uw < 0) uw = 0;
+      if (W && W.rpm_cap > 0 && uw * this.ww > 0) { const cap = W.rpm_cap * Math.PI / 30; uw *= Math.max(0, Math.min(1, (cap - Math.abs(this.ww)) / (0.02 * cap))); }
       let vbus = R.battery.V, IW = 0;
-      const wmo = W && c.wbrake && (u.W || 0) < 0.02 ? c.wbrake : c.wmotor;
+      const wmo = W && c.wbrake && Math.abs(uw) < 0.02 ? c.wbrake : c.wmotor;
       const busPower = () => {
         let P = 0;
         for (let k = 0; k < c.ng; k++) { const g = gs[k]; if (!g.motors) { I[k] = 0; continue; } const wm = this.wg[k] * dm.G; I[k] = motorCurrent(uOf(g), wm, vbus, dm); P += g.motors * (I[k] * dm.R + dm.Ke * wm) * I[k]; }
@@ -298,7 +302,7 @@
           const vt = sub(vs, mul(n, dot(vs, n))), vm = norm(vt), f = add(mul(n, N), vm > 1e-9 ? mul(vt, -0.3 * N / Math.sqrt(vm * vm + 2.5e-5)) : v3());
           apply(f, r); wtau += dot(cross(sub(r, cwW), f), sw); bodyHit++;
         };
-        for (const r0 of (c.wbeater && this.ww < 60 ? this.beaterBars() : c.wrim)) {
+        for (const r0 of (c.wbeater && Math.abs(this.ww) < 60 ? this.beaterBars() : c.wrim)) {
           const z0 = zOf(r0);
           if (z0 > 0) {
             if (!near) continue;
@@ -434,7 +438,7 @@
       this.p = add(this.p, mul(this.v, h));
       this.q = qint(this.q, this.w, h);
       for (let k = 0; k < c.ng; k++) this.wg[k] += h * f.Tg[k] / c.groups[k].J;
-      if (c.weapon) { this.ww = Math.max(0, this.ww + h * f.wdot); this.wangle += this.ww * h; }
+      if (c.weapon) { this.ww += h * f.wdot; if (!c.wrev) this.ww = Math.max(0, this.ww); this.wangle += this.ww * h; }
       if (this.tg) { this.targetStep(h, f.tgF); if (c.weapon) this.weaponHit(); }
       this.charge += f.Ib * h; this.t += h;
       this.dg = f;
@@ -443,19 +447,20 @@
     // a tooth on the target: an impulse along the tooth's motion, once per tooth
     weaponHit() {
       const c = this.c, W = c.weapon, T = this.tg, R = this.R;
-      if (this.ww < 5) return;
+      const sg = this.ww < 0 ? -1 : 1, ws = Math.abs(this.ww);   // spin sense (a reversed weapon runs backwards) and speed
+      if (ws < 5) return;
       const period = 2 * Math.PI / Math.max(W.teeth, 1);
-      if (this.wangle - this.lastBite < period) return;
+      if (Math.abs(this.wangle - this.lastBite) < period) return;
       const q = this.q, cw = add(this.p, qrot(q, c.wc)), a = qrot(q, c.waxis);
       // the target point nearest the weapon centre (box clamp in its own frame)
       const l = qrot(qconj(T.q), sub(cw, T.p)), cl = [Math.max(-T.a / 2, Math.min(T.a / 2, l[0])), Math.max(-T.b / 2, Math.min(T.b / 2, l[1])), Math.max(-T.c / 2, Math.min(T.c / 2, l[2]))];
       const qp = add(T.p, qrot(T.q, cl)), d = sub(qp, cw), ax = dot(d, a), rad = sub(d, mul(a, ax)), rr = norm(rad);
       const half = W.type === "horizontal" ? W.thick / 2 + 0.004 : W.thick / 2 + 0.004;
       if (Math.abs(ax) > half || rr > W.radius || rr < 0.25 * W.radius) return;
-      const tdir = mul(cross(a, rad), 1 / rr);           // where the tooth is going there
+      const tdir = mul(cross(a, rad), sg / rr);          // where the tooth is going there
       const rR = sub(qp, this.p), vR = add(this.v, cross(qrot(q, this.w), rR));
       const rT = sub(qp, T.p), vT = add(T.v, cross(qrot(T.q, T.w), rT));
-      const vrel = this.ww * rr + dot(sub(vR, vT), tdir);
+      const vrel = ws * rr + dot(sub(vR, vT), tdir);
       if (vrel <= 0) return;
       // effective masses along the tooth: the target, the blade (I / r^2), the robot behind the bearing
       const invI = (Ib, Iq, r) => { const rb = qrot(qconj(Iq), cross(r, tdir)); return rb[0] * rb[0] / Ib[0] + rb[1] * rb[1] / Ib[1] + rb[2] * rb[2] / Ib[2]; };
@@ -465,7 +470,7 @@
       // armour crushes and the tooth bites only a few mm, so a blade keeps part of its speed: cap the energy one hit
       // can take (hit_take, a fraction; tune it from slow-motion video of the blade's speed before and after a hit)
       const take = W.hit_take !== undefined ? W.hit_take : 0.5;
-      const Jmax = W.I * this.ww * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
+      const Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
       if (J > Jmax) J = Jmax;
       const Jv = mul(tdir, J);
       // the target
@@ -473,7 +478,7 @@
       const dL = qrot(qconj(T.q), cross(rT, Jv)); T.w = [T.w[0] + dL[0] / T.I[0], T.w[1] + dL[1] / T.I[1], T.w[2] + dL[2] / T.I[2]];
       // the blade slows; the robot is kicked back at the bearing
       const E0 = 0.5 * W.I * this.ww * this.ww;
-      this.ww = Math.max(0, this.ww - J * rr / W.I);
+      this.ww = sg * Math.max(0, ws - J * rr / W.I);
       this.v = sub(this.v, mul(Jv, 1 / R.m));
       const rc = sub(cw, this.p), mb = qrot(qconj(q), cross(rc, Jv)); this.w = [this.w[0] - mb[0] / c.I[0], this.w[1] - mb[1] / c.I[1], this.w[2] - mb[2] / c.I[2]];
       // the floor pushes back during the hit, not after it: without this the impulse rolled the robot (and the
@@ -482,7 +487,7 @@
       this.floorReact(T.v, T.w, T.q, T.m, T.I, this.boxGroundPoints());
       this.lastBite = this.wangle;
       const dE = E0 - 0.5 * W.I * this.ww * this.ww;
-      this.hits.push({ t: this.t, J, dE, x: qp[0], y: qp[1], z: qp[2], vtip: this.ww * rr });
+      this.hits.push({ t: this.t, J, dE, x: qp[0], y: qp[1], z: qp[2], vtip: ws * rr });
       if (this.hits.length > 50) this.hits.shift();
     }
 

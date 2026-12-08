@@ -126,7 +126,7 @@
    "motors": "assumed (motor types not known); gear ratio and current limits fitted to its fights",
    "weapon_speed": "assumed: no tone of its own yet, so Maximizer's (the only 12 lb undercutter tone)",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.46 m/s)"
+   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.51 m/s)"
   },
   "fit": {
    "target": {
@@ -134,7 +134,7 @@
     "launch": 0.903,
     "rpm": 7276,
     "t90": 0.825,
-    "hit_dv": 5.46
+    "hit_dv": 5.51
    },
    "got": {
     "v99": 3.352,
@@ -147,7 +147,7 @@
    }
   },
   "fit_limits": [
-   "hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.46: the blade carries too little momentum"
+   "hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.51: the blade carries too little momentum"
   ]
  },
  "maximizer": {
@@ -287,11 +287,11 @@
    "weapon_speed": "measured tone",
    "spinup": "measured",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.46 m/s)"
+   "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.51 m/s)"
   },
   "fit_limits": [
    "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones",
-   "hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.46: the blade carries too little momentum"
+   "hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.51: the blade carries too little momentum"
   ],
   "fit": {
    "target": {
@@ -299,7 +299,7 @@
     "launch": 1.952,
     "rpm": 7276,
     "t90": 0.825,
-    "hit_dv": 5.46
+    "hit_dv": 5.51
    },
    "got": {
     "v99": 3.962,
@@ -448,13 +448,14 @@
    "thick": 80,
    "teeth": 2,
    "dir": 1,
+   "reverse": true,
    "motor": "ba2315_1110",
    "motors": 1,
    "ratio": 1.283,
    "esc_A": 40.9,
    "rpm_cap": 14773,
    "adv": {
-    "hit_take": 88.5
+    "hit_take": 69.4
    }
   },
   "base": "pinevictus",
@@ -466,6 +467,7 @@
    "motors": "wiki: Repeat Pro 2006 drive (KV assumed 1900), BadAss 2315 1110 KV weapon (R estimated); gear ratios and current limits fitted",
    "battery": "wiki: 6S (capacity assumed)",
    "spinup": "measured",
+   "weapon_reverse": "assumed: a bidirectional weapon ESC, run backwards upside down (not seen in its fights yet)",
    "weapon_speed": "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)",
    "blade_mass": "fitted to its own turning with the weapon at speed: 3.77 rad/s p90 over 4 fights (the weapon's angular momentum resists turning)",
    "weapon_esc": "fitted: the current limit that spins that blade up in 0.75 s with the assumed motor",
@@ -492,7 +494,7 @@
     "acc99": 15.39,
     "dec99": 13.8,
     "turn99": 13.61,
-    "hit_dv": 4.28
+    "hit_dv": 4.54
    }
   }
  },
@@ -509,16 +511,40 @@
   "body": {
    "pts": [
     [
-     -30,
+     -10,
      112
     ],
     [
+     -24,
+     106
+    ],
+    [
      -30,
+     92
+    ],
+    [
+     -30,
+     -92
+    ],
+    [
+     -24,
+     -106
+    ],
+    [
+     -10,
      -112
     ],
     [
-     28,
+     8,
      -112
+    ],
+    [
+     22,
+     -106
+    ],
+    [
+     28,
+     -92
     ],
     [
      28,
@@ -538,6 +564,14 @@
     ],
     [
      28,
+     92
+    ],
+    [
+     22,
+     106
+    ],
+    [
+     8,
      112
     ]
    ],
@@ -591,8 +625,8 @@
    "x": 150,
    "y": 0,
    "z": 10,
-   "d": 200,
-   "mass_g": 196,
+   "d": 140,
+   "mass_g": 399,
    "shape": "bar",
    "thick": 6,
    "teeth": 2,
@@ -603,7 +637,7 @@
    "esc_A": 60,
    "rpm_cap": 11575,
    "adv": {
-    "hit_take": 88.5
+    "hit_take": 69.4
    }
   },
   "base": "zenith",
@@ -621,7 +655,7 @@
    "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.15 m/s)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.05 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.08 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
   ],
   "fit": {
    "target": {
@@ -632,19 +666,19 @@
     "hit_dv": 5.15
    },
    "got": {
-    "v99": 2.731,
-    "launch": 1.054,
-    "t90": 0.944,
-    "acc99": 10.08,
-    "dec99": 9.83,
-    "turn99": 11.09,
-    "hit_dv": 3.84
+    "v99": 2.732,
+    "launch": 1.076,
+    "t90": 0.942,
+    "acc99": 10.43,
+    "dec99": 10.08,
+    "turn99": 12.96,
+    "hit_dv": 5.96
    }
   }
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":88.5,"12":99.4}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":69.4,"12":99.4}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -39,7 +39,7 @@ Press **Setup**. It works in three steps:
 | Buzzzz-Kill (12 lb) | undercutter, 2WD at the back, V wedge under a 12 in blade (layout and COG from its CAD) |
 | Maximizer (12 lb) | thagomizer: wedge box, two toed-in wheels, a Hardox key blade at the end of a long tail |
 | Pinevictus (3 lb) | beater: low 4WD rectangle, a steel loop beater in a slot at the front, hinged forks, UHMW "bunny ears" it rides on upside down |
-| Zenith (3 lb) | wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big blade at the front of a neck |
+| Zenith (3 lb) | wheeled undercutter: a T, wheels in rounded end caps on a wide rear bar, a 140 mm blade at the front of a neck |
 
 The four real NHRL robots are built from roborcv's measurements of their fights (see below); their layouts come
 from CAD (Buzzzz-Kill) or photos (sizes about ±20 %; Pinevictus's overall size is roborcv's overhead footprint).
@@ -151,6 +151,9 @@ roborcv measures NHRL fights from BrettZone video and audio. The sim uses its nu
    Buzzzz-Kill's layout and COG come from its CAD; the others are read off photos (about ±20 %). Maximizer's wheels
    are toed in, with its COG where their axles meet (the owner's word). Pinevictus's beater is two bars, not a disc:
    stopped, the floor can tip it flat, and upside down it rides on its rear wheels and bunny ears (the owner's word).
+   Its weapon ESC is assumed to run both ways: upside down, **Invert the controls** also runs the beater backwards,
+   so it still strikes upward. Run the upright way while inverted, each tooth drove the opponent into the floor and
+   threw Pinevictus up. A weapon's `reverse: true` turns this on.
    `docs/real_robots.svg` draws them; `docs/pinevictus_check.svg` has Pinevictus's side views.
 3. **Hits.** One hit size per weight class (`hit_take`, the share of the blade's energy one tooth can take) is
    fitted so a full bite by the class's real robots lands at the p90 of roborcv's measured struck-robot velocity

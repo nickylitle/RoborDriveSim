@@ -191,7 +191,7 @@
       const I = weaponI(W), r = mm(W.d / 2);
       R.weapon = {
         type: W.type, x: mm(W.x), y: mm(W.y), z: mm(W.z !== undefined ? W.z : (W.type === "horizontal" ? 15 : W.d / 2 + 5)),
-        thick: mm(W.type === "horizontal" ? (W.thick || 6) : (W.thick || 10)), I, dir: W.dir || 1, radius: r, teeth: W.teeth || 2, shape: W.shape,
+        thick: mm(W.type === "horizontal" ? (W.thick || 6) : (W.thick || 10)), I, dir: W.dir || 1, radius: r, teeth: W.teeth || 2, shape: W.shape, reverse: !!W.reverse,
         motor: { kv: wa.kv || wm.kv, R: wa.R || wm.R, Imax: W.esc_A || 40 }, n: W.motors || 1, G: W.ratio || 1,
         eta: wa.eta || 0.9,
         // drag: set so a free-spinning weapon settles a little under its no-load speed (bearings + air)

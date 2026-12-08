@@ -147,5 +147,28 @@ for (const k of [0, 1, 4]) {
   const d0 = spinDrift(0), d10 = spinDrift(10);
   check(d10 < 0.7 * d0, "wheel toe 10° with the COG where the axles meet: spinning in place, the COG wanders far less", `${(d10 * 1000).toFixed(1)} mm vs ${(d0 * 1000).toFixed(1)} mm without toe`);
 }
+// ---- a reversible weapon: a bidirectional ESC runs it backwards on a negative stick; a one-way ESC cannot
+{
+  const spin = rev => { const S = clone(PR.pinevictus); S.weapon.reverse = rev; const s = new P.Sim(B.build(S), { arena: 0 }); s.reset({ x: 0, y: 0, psi: 0 });
+    for (let i = 0; i < 15000; i++) s.step({ L: 0, R: 0, W: -1 }); return s.ww * 30 / Math.PI; };
+  const r1 = spin(true), r0 = spin(false);
+  check(r1 < -5000 && Math.abs(r0) < 1, "negative weapon stick: a bidirectional ESC spins the beater backwards, a one-way ESC does not", `${r1.toFixed(0)} rpm vs ${r0.toFixed(0)} rpm`);
+}
+// upside down, a beater run the upright way strikes downward: the box is backed by the floor, so the tooth throws the
+// attacker up. Run backwards (as a driver with a reversible ESC does) it strikes upward again and the robot stays down
+{
+  const qx = [0, 1, 0, 0];                               // half a turn about the robot's long axis
+  const hop = W => { const R = B.build(clone(PR.pinevictus)), s = new P.Sim(R, { arena: 0, target: { x: 0.35, y: 0, psi: 0, m: 1.36, a: 0.2, b: 0.2, c: 0.05, mu: 0.5 } });
+    s.reset({ x: 0, y: 0, psi: 0 }); const q = s.q;
+    s.q = [q[0] * qx[0] - q[1] * qx[1] - q[2] * qx[2] - q[3] * qx[3], q[0] * qx[1] + q[1] * qx[0] + q[2] * qx[3] - q[3] * qx[2],
+           q[0] * qx[2] - q[1] * qx[3] + q[2] * qx[0] + q[3] * qx[1], q[0] * qx[3] + q[1] * qx[2] - q[2] * qx[1] + q[3] * qx[0]];
+    s.p[2] = 0.06; for (let i = 0; i < 25000; i++) s.step({ L: 0, R: 0, W });          // land, spin up
+    const z0 = s.state.zcog; let t0 = null, z = z0;
+    for (let i = 0; i < 20000 && (t0 === null || s.t - t0 < 0.15); i++) {
+      s.step({ L: -0.5, R: -0.5, W }); if (s.hits.length && t0 === null) t0 = s.t; if (t0 !== null) z = Math.max(z, s.state.zcog); }
+    return { hit: t0 !== null, lift: (z - z0) * 1000 }; };
+  const fwd = hop(1), back = hop(-1);
+  check(fwd.hit && back.hit && back.lift < 15 && fwd.lift > 3 * Math.max(back.lift, 5), "upside down: the beater run backwards hits and stays down; run the upright way it throws itself up", `lifts ${back.lift.toFixed(0)} mm reversed, ${fwd.lift.toFixed(0)} mm the upright way, in 0.15 s`);
+}
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

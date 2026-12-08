@@ -70,6 +70,8 @@ const MAXIMIZER = {
 // off the floor. The uprights rise into UHMW "bunny ears" above the sweep: upside down (owner) it sits on its rear
 // wheels and the ears, front tipped up 13 degrees, and drives (the wheels, not the body's back edge, touch).
 // The beater's weight puts the COG 9 mm ahead of centre. Wiki: Repeat Pro 2006 drive, BadAss 2315 1110 KV weapon, 6S.
+// Assumed (not seen yet): its weapon ESC runs both ways, so upside down the beater is spun backwards and still hits
+// upward. Run the upright way while inverted, every tooth drove the opponent into the floor and threw Pinevictus up.
 const PINE = {
   name: "Pinevictus", archetype: "3 lb beater: low 4WD rectangle, a rectangular steel loop beater in a slot at the front between two side rails, front wheels beside the beater, hinged forks",
   mass_g: 1341, cog: { x: 9, y: 0, h: 22 }, moi_auto: true,
@@ -83,22 +85,25 @@ const PINE = {
                             { x: 85, y: 54, type: "uhmw", gap: 84 }, { x: 85, y: -54, type: "uhmw", gap: 84 }],
   drive: { motor: "rep_pro_brushless_2006_1900kv_drive_27_1", esc_A: 12, brake: true, drive_V: 0 },
   battery: { cells: 6, mAh: 550, R_mohm: 45 },
-  weapon: { type: "drum", x: 78, y: 0, z: 40, d: 76, mass_g: 300, shape: "beater", thick: 80, teeth: 2, dir: 1,
+  weapon: { type: "drum", x: 78, y: 0, z: 40, d: 76, mass_g: 300, shape: "beater", thick: 80, teeth: 2, dir: 1, reverse: true,
             motor: "ba2315_1110", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
 // Zenith (NHRL wiki render; scale from its rear bar being about 220 mm across): a T. Two wheels at the ends of a wide
-// rear bar, a narrow neck running forward, and a big horizontal blade on a belt at the front of the neck, riding on a
-// skid under its hub. Its builder lists no parts, so motors and battery are assumed.
+// rear bar, inside rounded TPU end caps; a narrow neck running forward, and a horizontal blade on a belt at the front
+// of the neck, riding on a skid under its hub. The blade spans about 0.65 of the bar in the render (it is nearer the
+// camera), so about 140 mm. The rounded caps matter: with square bar ends and a blade nearly as wide as the bar, it
+// stood on its side on the bar end and the blade's rim. Its builder lists no parts, so motors and battery are assumed.
 const ZENITH = {
   name: "Zenith", archetype: "3 lb wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big belt-driven blade at the front of a neck",
   mass_g: 1341, cog: { x: 35, y: 0, h: 22 }, moi_auto: true,
-  body: { pts: [[-30, 112], [-30, -112], [28, -112], [28, -26], [150, -26], [150, 26], [28, 26], [28, 112]], z0: 6, z1: 42 },
+  body: { pts: [[-10, 112], [-24, 106], [-30, 92], [-30, -92], [-24, -106], [-10, -112], [8, -112], [22, -106], [28, -92], [28, -26],
+               [150, -26], [150, 26], [28, 26], [28, 92], [22, 106], [8, 112]], z0: 6, z1: 42 },
   wheels: [w(0, 100, 45, "L", { w: 18 }), w(0, -100, 45, "R", { w: 18 })], linked: false, motors_per_side: 1,
   tire: "urethane", skids: [{ x: 150, y: 0, type: "steel" }],
   drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 20, brake: true, drive_V: 0 },
   battery: { cells: 6, mAh: 650, R_mohm: 50 },
-  weapon: { type: "horizontal", x: 150, y: 0, z: 10, d: 200, mass_g: 250, shape: "bar", thick: 6, teeth: 2, dir: 1,
+  weapon: { type: "horizontal", x: 150, y: 0, z: 10, d: 140, mass_g: 250, shape: "bar", thick: 6, teeth: 2, dir: 1,
             motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
@@ -118,6 +123,7 @@ const ROBOTS = [
     sources: { layout: "NHRL wiki photo and roborcv's overhead frames for the shape; overall size from roborcv's overhead footprint (240 x 179 mm at p25 over its fights); wheel and beater sizes scaled from the photo (about +/- 15 %)", mass: "assumed 98.5 % of 3 lb",
                motors: "wiki: Repeat Pro 2006 drive (KV assumed 1900), BadAss 2315 1110 KV weapon (R estimated); gear ratios and current limits fitted",
                battery: "wiki: 6S (capacity assumed)", spinup: "measured",
+               weapon_reverse: "assumed: a bidirectional weapon ESC, run backwards upside down (not seen in its fights yet)",
                weapon_speed: "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)" } },
   // Zenith: its own fights once roborcv has processed them, else its class's pooled fights
   D.robots.zenith

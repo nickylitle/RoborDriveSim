@@ -618,7 +618,7 @@
     const ml = input.mouseLocked();                     // the mouse stick, shown while it drives
     $("mstick").hidden = !ml; $("bMouse").classList.toggle("on", ml);
     if (ml) { const d = $("mdot"); d.setAttribute("cx", input.mx.toFixed(3)); d.setAttribute("cy", (-input.my).toFixed(3)); }
-    if (sim && S.controls.auto_invert !== false && sim.state.upsideDown) u = { L: -u.R, R: -u.L, W: u.W, raw: u.raw };
+    if (sim && S.controls.auto_invert !== false && sim.state.upsideDown) u = { L: -u.R, R: -u.L, W: sim.c.wrev && sim.c.weapon.type !== "horizontal" ? -u.W : u.W, raw: u.raw };
     $("padInfo").textContent = input.pad ? (input.padmap ? "mapped: " : "controller: ") + input.pad.slice(0, 34) : "no controller (keyboard)";
     if (sim && !paused) {
       if (!matchT0 && (Math.abs(u.L) + Math.abs(u.R) + u.W) > 0.01) matchT0 = sim.t || 1e-9;

@@ -17,7 +17,7 @@ Written by `node tools/compare.js` from roborcv's measurements of 614 processed 
 | **Real 3 lb robots** (496 robot-fights) | 3 lb | 0.46 [0.03, 1.00] | 2.68 [1.30, 7.32] | 6.30 [2.03, 30.69] | 7.08 [2.80, 29.90] | 9.27 [3.78, 14.17] |
 | Flapjack | 3 lb | 0.99 | 4.28 | 8.81 | 10.51 | 11.61 |
 | Pinevictus (real, fitted) | 3 lb | 1.46 | 4.02 | 15.39 | 13.80 | 13.61 |
-| Zenith (real, fitted) | 3 lb | 1.05 | 2.73 | 10.08 | 9.83 | 11.09 |
+| Zenith (real, fitted) | 3 lb | 1.08 | 2.73 | 10.43 | 10.08 | 12.96 |
 | **Real 12 lb robots** (458 robot-fights) | 12 lb | 0.63 [0.11, 1.48] | 3.31 [1.39, 9.47] | 7.16 [2.81, 36.98] | 7.10 [3.23, 36.32] | 8.03 [2.82, 13.82] |
 | Buzzzz-Kill (real, fitted) | 12 lb | 0.89 | 3.35 | 6.38 | 10.06 | 15.64 |
 | Maximizer (real, fitted) | 12 lb | 1.45 | 3.96 | 12.66 | 13.85 | 12.81 |
@@ -31,10 +31,10 @@ Written by `node tools/compare.js` from roborcv's measurements of 614 processed 
 
 | Robot | Fights | Launch: fitted to / sim | Top speed v99: fitted to / sim | Weapon rpm (tone) | Spin-up t90: measured / sim | Limits of the fit |
 |---|---|---|---|---|---|---|
-| Buzzzz-Kill | 14 | 0.90 / 0.89 m | 3.36 / 3.35 m/s | 7276 | 0.82 / 0.82 s | hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.46: the blade carries too little momentum |
-| Maximizer | 23 | 1.95 / 1.45 m | 3.96 / 3.96 m/s | 7276 | 0.82 / 0.83 s | drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones; hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.46: the blade carries too little momentum |
+| Buzzzz-Kill | 14 | 0.90 / 0.89 m | 3.36 / 3.35 m/s | 7276 | 0.82 / 0.82 s | hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.51: the blade carries too little momentum |
+| Maximizer | 23 | 1.95 / 1.45 m | 3.96 / 3.96 m/s | 7276 | 0.82 / 0.83 s | drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones; hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.51: the blade carries too little momentum |
 | Pinevictus | 11 | 1.10 / 1.46 m | 4.02 / 4.02 m/s | 14773 | 0.75 / 0.76 s | drive: even a 5 A limit launches further than this robot ever did (1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.46 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage. |
-| Zenith | 12 | 0.59 / 1.05 m | 2.72 / 2.73 m/s | 11575 | 0.95 / 0.94 s | drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.05 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage. |
+| Zenith | 12 | 0.59 / 1.08 m | 2.72 / 2.73 m/s | 11575 | 0.95 / 0.94 s | drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.08 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage. |
 
 What each robot's numbers come from (measured, from CAD, fitted or assumed) is in its Setup notes and in src/nhrl_robots.js (`sources`).
 
@@ -60,11 +60,11 @@ The struck robot's velocity change and impulse per valid hit as roborcv measured
 
 | Robot | Class | Sim: struck dv, m/s | Sim: impulse, N s | Measured dv p10 / p50 / p90 / p99 | Measured impulse p10 / p50 / p90 / p99 |
 |---|---|---|---|---|---|
-| Flapjack | 3 lb | 4.86 | 6.52 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
+| Flapjack | 3 lb | 5.23 | 7.01 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
 | Buzzzz-Kill | 12 lb | 3.05 | 16.33 | 0.67 / 2.07 / 5.51 / 13.04 | 3.55 / 11.09 / 29.43 / 69.64 |
 | Maximizer | 12 lb | 4.70 | 25.20 | 0.67 / 2.07 / 5.51 / 13.04 | 3.55 / 11.09 / 29.43 / 69.64 |
-| Pinevictus | 3 lb | 4.28 | 5.74 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
-| Zenith | 3 lb | 3.84 | 5.15 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
+| Pinevictus | 3 lb | 4.54 | 6.09 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
+| Zenith | 3 lb | 5.96 | 7.99 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
 
 The rig steers at the box while the weapon spins up and while it creeps in at 35 % stick, because a horizontal blade's spin-up reaction turns the robot.
 
