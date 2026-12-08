@@ -498,7 +498,7 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (S.name || "robot").replace(/[^\w-]+/g, "_") + "_drive.csv"; a.click();
   };
   function syncButtons() {
-    $("bTarget").classList.toggle("on", env.target); if (view) $("bFollow").textContent = "Camera: " + view.mode;
+    $("bTarget").classList.toggle("on", env.target); if (view) { $("bFollow").textContent = "Camera: " + view.mode; store.set("rds.cam", view.mode); }
     $("bPause").classList.toggle("on", paused); $("bPause").textContent = paused ? "Paused" : "Pause";
   }
   // Ctrl is the weapon throttle, and Ctrl+W (close tab) cannot be blocked by a page: ask before leaving instead
@@ -637,7 +637,7 @@
 
   // ------------------------------------------------------------------ the loop
   const cv = $("cv"), ccv = $("chartCv"), cctx = ccv.getContext("2d");
-  try { view = new window.RDS.View(cv); view.onMode = () => syncButtons(); } catch (e) { console.error(e); }
+  try { view = new window.RDS.View(cv); view.onMode = () => syncButtons(); if (CAMS.includes(store.get("rds.cam", ""))) view.mode = store.get("rds.cam", ""); } catch (e) { console.error(e); }
   function resize() {
     const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     if (view) view.resize(r.width, r.height);

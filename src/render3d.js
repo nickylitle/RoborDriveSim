@@ -269,8 +269,16 @@
     camera(st, dt) {
       const c = this.cam, tgt = new T.Vector3(st.xcog, st.ycog, Math.max(st.zcog, 0.02));
       if (this.mode === "arena") {
-        const S = this.size > 0 ? this.size : 3;
-        c.position.set(-0.05 * S, -0.95 * S, 0.85 * S); c.lookAt(0, -0.05 * S, 0); return;
+        // a spectator's view: standing outside the front wall, eyes about 2 ft (0.61 m) above the cage floor, back far
+        // enough that the whole floor is in frame (the near wall fills the width), aimed midway between the near and the
+        // far edge of the floor (owner, 2026-12-08)
+        const S = this.size > 0 ? this.size : 3, h = 0.61, v = c.fov * Math.PI / 360;
+        const tH = Math.tan(v) * c.aspect;
+        let d = 1.08 * (S / 2) / Math.max(tH, 0.2);
+        const aN = () => Math.atan(h / d), aF = () => Math.atan(h / (d + S));
+        for (let i = 0; i < 30 && aN() - aF() > 1.7 * v; i++) d *= 1.1;
+        const a = 0.5 * (aN() + aF()), y0 = -S / 2 - d;
+        c.position.set(0, y0, h); c.lookAt(0, y0 + Math.cos(a), h - Math.sin(a)); return;
       }
       if (this.mode === "top") { c.position.set(tgt.x, tgt.y - 0.001, tgt.z + this.dist * 1.6); c.lookAt(tgt); return; }
       if (this.mode === "orbit") {
