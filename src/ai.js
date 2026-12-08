@@ -83,11 +83,17 @@
       const wx = W ? W.x - R.cog.x : 1, wy = W ? W.y - R.cog.y : 0;
       this.wa = Math.atan2(wy, wx); this.wdir = Math.cos(this.wa) >= 0 ? 1 : -1;
       this.reachW = W ? Math.hypot(wx, wy) + W.radius : c.reach;
-      // gyro: a spinning drum, beater or vertical disc rolls the robot as it turns, and past a yaw rate of m g b / H
-      // (b: half its wheel track, H = I w) one side lifts and it can roll over. It keeps 20 % under that while the
-      // weapon spins. A horizontal disc only pitches the robot when it turns, so it has no such limit
-      const b = Math.min(...R.wheels.map(w => Math.abs(w.y)));
-      this.gyro = W && W.type !== "horizontal" ? 0.8 * R.m * 9.81 * b / W.I : 0;   // turn limit times weapon speed
+      // gyro: a spinning drum, beater or vertical disc loads one side as the robot turns. A light stick then only walks
+      // it in a circle; full stick tips it onto its outer wheels and it turns (Pinevictus 3.8 rad/s, as in its fights).
+      // So with that weapon up it turns in full-stick bursts. Its weapon-up rate: a test spin with the weapon at speed
+      this.gyro = !!(W && W.type !== "horizontal");
+      this.rUp = this.rFull;
+      if (this.gyro) {
+        const g = new P.Sim(R, { arena: 0, ceiling: 0 }); g.reset({ x: 0, y: 0, psi: 0 }); let ru = 0;
+        for (let i = 0; i < 15000; i++) g.step({ L: 0, R: 0, W: 1 });
+        for (let i = 0; i < 5000; i++) { g.step({ L: -1, R: 1, W: 1 }); if (i >= 2000) ru += Math.abs(g.w[2]) / 3000; }
+        this.rUp = Math.max(ru, 0.5);
+      }
       if (level === "peak") Object.assign(this.k, {
         from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",
         cruise: 0.95 * this.vFull, hitSpeed: Math.max(this.k.hitSpeed, 0.6 * this.vFull), turn: this.rFull, turnMax: this.rFull,
@@ -132,8 +138,7 @@
       // steering caps from its turn rates: cruising, and its best turns when aiming
       const cap = r => Math.max(0.12, Math.min(1, r / this.rFull));
       const unit = (x, y) => { const n = Math.hypot(x, y) || 1e-9; return [x / n, y / n]; };
-      const rGyro = this.gyro && me.ww > 1 ? this.gyro / me.ww : Infinity;
-      const drive = (vx, vy, dir, turn) => { this.fol.o.smax = Math.min(cap(turn), rGyro / this.rFull); return this.fol.toward(st, vx, vy, dir); };
+      const drive = (vx, vy, dir, turn) => { this.fol.o.smax = cap(turn); return this.fol.toward(st, vx, vy, dir); };
       const face = () => drive(0.06 * toA[0] / dA, 0.06 * toA[1] / dA, this.wdir, k.turnMax);
       // off the walls: a pull toward the middle, stronger the less this robot is seen near walls
       const H = 0.5 * (me.opts.arena || 1e9), wallD = H - Math.max(Math.abs(st.xcog), Math.abs(st.ycog)) - me.c.reach;
@@ -189,6 +194,13 @@
           if (inS > 0.6) this.go("approach");
           break;
         }
+      }
+      // weapon-up turning (see the constructor): well off the lead point with a drum or beater at speed, it turns on
+      // the spot at full stick, re-deciding every 10 ms, so the turns come in bursts (upright only: that is where the
+      // test spin measured it)
+      if (this.gyro && !st.upsideDown && me.ww > 0.3 * this.wTop && Math.abs(err) > Math.max(k.aimTol, 0.35)
+        && (this.state === "approach" || this.state === "lineup" || this.state === "wait")) {
+        const s = Math.sign(err); u = { L: -s, R: s };
       }
       // stuck: driving (not striking) for 0.8 s but it has moved under 4 cm and turned under 0.4 rad (a wall, a corner,
       // the other robot, sitting on top of it). Each time, it tries the other way out.

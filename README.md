@@ -209,6 +209,11 @@ the same left / right / weapon sticks you do, so its robot obeys the same motors
 Its knobs come from how that robot drove in NHRL fights (roborcv, `src/nhrl_data.js`): its own fights where roborcv
 has them, else its class's pooled robots (Flapjack uses the 3 lb undercutters).
 
+**Turning with a drum or beater up.** The spinning weapon loads one side as the robot turns, so a light stick only
+walks it in a circle. Like a real driver, it turns these robots on the spot at full stick, in short bursts, when it is
+well off target. Each robot's weapon-up turn rate is measured at the start with a test spin (Pinevictus about 4 rad/s;
+its real fights: p90 6.0).
+
 | Knob | From |
 |---|---|
 | cruise speed | p90 of its speed while apart (`vtop`) |
