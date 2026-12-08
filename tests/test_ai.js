@@ -22,6 +22,7 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
     for (let d = 0.45; d > 0.05 && !hit; d -= 0.001) {
       m.b.reset({ x: cw[0] + out[0] / L * d, y: cw[1] + out[1] / L * d, psi: 0.4 });
       m.b.p = [m.b.p[0], m.b.p[1], m.b.p[2]]; m.b.v = [0.3, -0.2, 0]; m.b.w = [0, 0, 1.5];        // moving, to test the general case
+      m.a.lastBite = m.a.wangle - 1.5 * 2 * Math.PI / s.c.weapon.teeth * Math.sign(m.a.ww);  // mid-contact: the last tooth a period and a half ago
       M0 = M.momentum([m.a, m.b]); hit = M.toothHit(m.a, m.b, false); M1 = M.momentum([m.a, m.b]);
     }
     const dP = Math.hypot(...M0.P.map((v, k) => v - M1.P[k])), dL = Math.hypot(...M0.L.map((v, k) => v - M1.L[k]));
@@ -94,9 +95,10 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
     const s = m.a, a = -Math.PI / 4; s.q = [Math.cos(a), 0, Math.sin(a), 0]; s.p[2] = 0.2; s.v = [0, 0, 0]; s.w = [0, 0, 0];   // dropped on its tail
     let flat = null, wOff = false;
     while (m.t < 8 && flat === null) { const u = d.cmd(m.b); m.step(u, { L: 0, R: 0, W: 0 }); if (Math.abs(upZ(s)) < 0.5 && u.W === 0) wOff = true;
-      if (m.t > 2 && upZ(s) > 0.95 && Math.abs(s.v[2]) < 0.05) flat = m.t - 1.5; }
-    check(flat !== null && flat < 6 && wOff, "AI: Zenith dropped on its tail with its blade spinning gets flat and upright within 6 s (most of it braking the blade)",
-      flat !== null ? `${flat.toFixed(2)} s, weapon let go while tipped` : `still tipped, upZ ${upZ(s).toFixed(2)}`); }
+      if (m.t > 2 && Math.abs(upZ(s)) > 0.95 && Math.abs(s.v[2]) < 0.05) flat = m.t - 1.5; }
+    // which way up it lands is chance (it fights either way up)
+    check(flat !== null && flat < 6 && wOff, "AI: Zenith dropped on its tail with its blade spinning gets flat within 6 s (most of it braking the blade)",
+      flat !== null ? `${flat.toFixed(2)} s, ${upZ(s) > 0 ? "upright" : "upside down"}, weapon let go while tipped` : `still tipped, upZ ${upZ(s).toFixed(2)}`); }
   // 5d. Flapjack's weapon reaction twists it round if it drives while spinning up, so it holds the sticks centred
   { const m = new M.Match(build("flapjack"), build("pinevictus"), opts), d = new AI.Driver(m.a, RB.PRESETS.flapjack, { level: "typical" });
     const others = ["pinevictus", "zenith"].map(k => new AI.Driver(new M.Match(build(k), build("flapjack"), opts).a, RB.PRESETS[k]).twist);

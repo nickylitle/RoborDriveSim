@@ -238,9 +238,11 @@ robot's weapon-up turn rate is measured at the start with a test spin (Pinevictu
 the robot can. Only the physics holds it back.
 
 **Robot on robot** (`src/match.js`). Each robot's hull, weapon rim and wheel treads are pushed out of the other's
-solid (the outline of its body and wheels) by springs and dampers with friction. A tooth is an impulse, exactly as on
-the target box (blade inertia, both robots' effective masses, `bite_e`, the `hit_take` cap, the floor pushing back),
-and can land on the other robot's weapon too. Momentum is kept exactly. Not modelled yet: a struck weapon's own spin
+solid (the outline of its body and wheels) by springs and dampers with friction. A tooth strikes exactly as on the
+target box: where its circle came in, biting or glancing with the same seeded dice (`toothEntry`, `toothPush`), with
+the `hit_take` cap and the floor pushing back. It can land on the other robot's weapon too. Momentum is kept exactly.
+In AI fights (3 lb, typical level, 6 robot-minutes) 22 % of hits throw the other robot 8 cm or more (real: 12 %),
+p50 0.24 m (real 0.23 m), p90 0.72 m (real max 0.36 m). The old along-the-tooth impulse threw on 35 %, p50 0.40 m. Not modelled yet: a struck weapon's own spin
 in a weapon-on-weapon hit, wedges lifting, self-righting. `node tests/test_ai.js` checks momentum, the AI finding and
 hitting a still robot within 10 s, and a 60 s AI-vs-AI match without getting stuck on a wall.
 
