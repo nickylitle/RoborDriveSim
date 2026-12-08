@@ -98,6 +98,28 @@ def numbers(f, s):
     return r
 
 
+def weapon_up_turn(f, s):
+    """p90 turn rate (rad/s) while the robots are apart and robot s's weapon tone is at full speed (>= 0.85 of its
+    plateau): roborcv drive_gyro.py's 'turn ability', for one robot. None without 15 such moments or an owned tone.
+    Turn rate = |template angle change| over 0.1 s, wrapped to +-90 deg, so it reads at most 15.7 rad/s."""
+    if f["tone_info"][s] is None:
+        return None
+    t = f["t"]; n = len(t)
+    rel, look = f["rel"][:, s].astype(float), f["look"][:, s]
+    yaw = np.full(n, np.nan)
+    ok = np.isfinite(rel[1:]) & np.isfinite(rel[:-1]) & (look[1:] == look[:-1]) & (look[1:] >= 0)
+    yaw[1:][ok] = np.abs(np.angle(np.exp(2j * (rel[1:] - rel[:-1])))[ok] / 2) / 0.1
+    pos = f["pos"].astype(float)
+    dist = np.linalg.norm(pos[:, 0] - pos[:, 1], axis=1)
+    busy = np.zeros(n, bool)
+    for h in f["hits"]:
+        busy |= (t >= h["t"] - 0.5) & (t <= h["t"] + (h["contact_s"] or 0) + 1.5)
+    apart = np.isfinite(dist) & (dist > D.REACH[int(f["weight"])]) & ~f["merged"] & ~busy & (t <= f["t_end"])
+    tone = f["tone"][:, s].astype(float)
+    on = apart & np.isfinite(yaw) & np.isfinite(tone) & (tone >= 0.85)
+    return float(np.percentile(yaw[on], 90)) if on.sum() >= 15 else None
+
+
 def ghost(f):
     """Both robots' paths at 0.1 s: x, y in cm and heading in degrees (front known, else held or from motion)."""
     t, pos, vel = f["t"], f["pos"].astype(float), f["vel"].astype(float)
@@ -206,6 +228,8 @@ def main():
             Rb[k] = pct([fl(r, k) for r in S]); Rb[k + "_n"] = sum(fl(r, k) is not None for r in S)
         Rb["kind"] = S[0]["kind"] if S else ""
         Rb["tone_rpm"] = pct(rpm); Rb["tone_n"] = len(rpm)
+        wup = [v for f in F for s in range(2) if f["robots"][s] in members for v in [weapon_up_turn(f, s)] if v is not None]
+        Rb["weapon_up_turn"] = pct(wup); Rb["weapon_up_turn_n"] = len(wup)
         Rb["spinup_t90"] = pct(t90); Rb["spinup_n"] = len(t90)
         Rb["floor_m"] = float(next(f["floor_m"][0] for f in F if members[0] in f["robots"]))
         robots[rkey] = Rb

@@ -67,6 +67,8 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
     const v = Mr.v99_all.filter(x => x < 8);
     check(r.v99 >= lo(v, 25) && r.v99 <= Math.max(...v) * 1.05, `real robot: ${S.name}'s top speed lies in its fights' range`, `${r.v99.toFixed(2)} m/s in [${lo(v, 25).toFixed(2)}, ${Math.max(...v).toFixed(2)}]`);
     check(Math.abs(S.fit.got.t90 / S.fit.target.t90 - 1) < 0.1, `real robot: ${S.name}'s weapon spin-up within 10 % of the measured median`, `${S.fit.got.t90} s vs ${S.fit.target.t90} s`);
+    // a blade fitted to its own weapon-up turning (gyro) turns like it, weapon at speed
+    if (S.fit.target.turn_up) check(Math.abs(S.fit.got.turn_up / S.fit.target.turn_up - 1) < 0.1, `real robot: ${S.name} turns with its weapon at speed within 10 % of its own fights' p90`, `${S.fit.got.turn_up} vs ${S.fit.target.turn_up} rad/s`);
     // a full bite with its class's hit size lands near the class's p90 measured struck-robot dv (or the fit says why not)
     const b = Dr.bite(B.build(S), wc), dv90 = D.classes[String(wc)].hit_dv[2], hitWhy = (S.fit_limits || []).find(s => s.startsWith("hits:"));
     check(!!b && (Math.abs(b.dv / dv90 - 1) < 0.35 || !!hitWhy), `real robot: ${S.name}'s full bite lands near its class's p90 measured hit (within 35 %)`, b ? `${b.dv.toFixed(2)} m/s vs ${dv90} m/s` : "no hit");

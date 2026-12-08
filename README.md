@@ -146,6 +146,8 @@ roborcv measures NHRL fights from BrettZone video and audio. The sim uses its nu
    ratio and ESC limit, weapon gearing and blade mass are fitted so the sim, driven flat out, matches each robot's
    own fights: longest launch, top speed, weapon rpm (from its tone) and spin-up time. The blade mass is fitted at an
    assumed weapon motor and ESC limit (60 A at 3 lb, 150 A at 12 lb), so it is only as right as those guesses.
+   Pinevictus is the exception: its beater's mass is fitted to how fast it turns with the beater at speed in its own
+   fights (the gyro: more spin, slower turns), and its weapon ESC limit to its spin-up time.
    Buzzzz-Kill's layout and COG come from its CAD; the others are read off photos (about ±20 %). Maximizer's wheels
    are toed in, with its COG where their axles meet (the owner's word). Pinevictus's beater is two bars, not a disc:
    stopped, the floor can tip it flat, and upside down it rides on its rear wheels and bunny ears (the owner's word).

@@ -141,6 +141,19 @@ function spinup(S) {
   while (sim.t - t0 < 6) { sim.step({ L: 0, R: 0, W: 1 }); if (sim.ww >= 0.9 * cap) return sim.t - t0; }
   return Infinity;
 }
+// best on-the-spot turn with the weapon at speed (any of a few sticks; true yaw rate 0.5 to 1.5 s in), as drivers
+// reach it near the limit: what roborcv's p90 turn rate with the weapon at full speed measures
+function turnUp(S) {
+  let best = 0;
+  for (const u of [0.3, 0.45, 0.7, 1]) {
+    const sim = new P.Sim(B.build(S), { arena: 0, ceiling: 0 }); sim.reset({ x: 0, y: 0, psi: 0 });
+    for (let i = 0; i < 30000; i++) sim.step({ L: 0, R: 0, W: 1 });
+    let r = 0;
+    for (let i = 0; i < 15000; i++) { sim.step({ L: -u, R: u, W: 1 }); if (i >= 5000) r += Math.abs(sim.state.r) / 10000; }
+    best = Math.max(best, r);
+  }
+  return best;
+}
 // bisection on a setup knob so f(knob) hits target; f must be monotonic
 function solve(lo, hi, f, target, rising, n = 9) {
   for (let i = 0; i < n; i++) { const m = Math.sqrt(lo * hi), v = f(m); if ((v < target) === rising) lo = m; else hi = m; }
@@ -156,8 +169,7 @@ for (const RB of ROBOTS) {
   const few = M.fights < 6, floor = M.floor_m;
   const tLaunch = RB.pooled ? q(M.launch_all, 0.9) : Math.max(...M.launch_all);
   const tSpeed = q(M.v99_all.filter(v => v < 8), few ? 0.5 : 0.75);  // over 8 m/s is a tracking glitch
-  // weapon first (its spin-up is done standing still, and the blade's mass changes how the robot turns):
-  // tone sets the speed limit; the gearing gives 30 % in hand; the blade mass sets the spin-up at a typical ESC limit
+  // weapon: the tone sets the speed limit, and the gearing gives 30 % in hand
   const Dc = D.classes[String(RB.weight)];
   // no tone of its own: the nearest measured one (Maximizer for 12 lb, the pooled 3 lb undercutters), else its class's axis
   const pool3 = D.robots["undercutters-3lb"];
@@ -166,11 +178,9 @@ for (const RB of ROBOTS) {
   const t90 = M.spinup_t90 ? M.spinup_t90[1] : (RB.weight === 12 && D.robots.maximizer ? D.robots.maximizer.spinup_t90[1] : (RB.weight === 3 && pool3 && pool3.spinup_t90 ? pool3.spinup_t90[1] : 1.0));
   const wm = B.WEAPON_MOTORS[S.weapon.motor], V = S.battery.cells * 3.7;
   S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
+  // the blade: its mass spins up in the measured time at a typical ESC limit (60 A at 3 lb, 150 A at 12 lb)
   S.weapon.esc_A = RB.weight === 3 ? 60 : 150;
   S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
-  // hit size: the hit_take (percent) at which this robot's full bite lands at the class's p90 measured dv
-  const dv90 = Dc.hit_dv[2], take = solve(5, 100, t => biteDv(S, t, RB.weight), dv90, true, 8);
-  (takes[RB.weight] = takes[RB.weight] || []).push({ robot: RB.key, take, at100: biteDv(S, 100, RB.weight) });
   const run = s => Dr.drill(B.build(s), { weight: RB.weight, floor });
   const old = process.env.WEAPON_ONLY && fs.existsSync(OUTF) ? require(OUTF)[RB.key] : null;
   if (old) { S.drive.adv = old.drive.adv; S.drive.esc_A = old.drive.esc_A; }
@@ -179,15 +189,38 @@ for (const RB of ROBOTS) {
     S.drive.esc_A = +solve(5, 150, A => { const s = clone(S); s.drive.esc_A = A; return run(s).launch; }, tLaunch, true).toFixed(1);
   }
   S.drive.adv.G = +S.drive.adv.G.toFixed(2);
+  // traction-limited: even the search's 5 A floor launches further than the robot ever did, so its launches do not
+  // set its drive current. A 5 A limit would starve it everywhere else (with a weapon up it cannot break its loaded
+  // wheels loose to turn), so it gets a typical drive ESC limit instead (assumed; turning barely changes above 15 A).
+  const DRIVE_A = { 3: 20, 12: 40 };
+  const tractionLimited = S.drive.esc_A <= 5.5 && run(S).launch > tLaunch * 1.1;
+  if (tractionLimited) S.drive.esc_A = DRIVE_A[RB.weight];
+  // a horizontal-axis weapon (vertical disc, drum, beater) heard at speed in enough of its own fights: its blade's
+  // angular momentum H sets how fast it can turn with the weapon up (gyro), so the blade is fitted to that turn rate,
+  // and the weapon ESC limit to the spin-up time. (The turn rate falls as the blade gets heavier, until the robot
+  // tips onto one side in the turn; the search starts below that.)
+  const wup = M.weapon_up_turn && M.weapon_up_turn_n >= 3 && S.weapon.type !== "horizontal" ? M.weapon_up_turn[1] : null;
+  if (wup) {
+    S.weapon.esc_A = 150;                                   // spin-up never limits it here: the turn test waits 3 s
+    S.weapon.mass_g = Math.round(solve(40, Math.max(80, S.weapon.mass_g), m => { const s = clone(S); s.weapon.mass_g = m; return turnUp(s); }, wup, false, 8));
+    S.weapon.esc_A = +solve(5, 150, A => { const s = clone(S); s.weapon.esc_A = A; return spinup(s); }, t90, false).toFixed(1);
+  }
+  // hit size: the hit_take (percent) at which this robot's full bite lands at the class's p90 measured dv
+  const dv90 = Dc.hit_dv[2], take = solve(5, 100, t => biteDv(S, t, RB.weight), dv90, true, 8);
+  (takes[RB.weight] = takes[RB.weight] || []).push({ robot: RB.key, take, at100: biteDv(S, 100, RB.weight) });
   const got = run(S), bounded = [];
-  if (S.drive.esc_A <= 5.5 && got.launch > tLaunch * 1.1) bounded.push(`drive: even a 5 A limit launches further than this robot ever did (${got.launch.toFixed(2)} m against ${tLaunch.toFixed(2)} m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch ${D.classes["30"].launch[2].toFixed(2)} m at p95 in the 16 ft cage.`);
+  if (tractionLimited) bounded.push(`drive: even a 5 A limit launches further than this robot ever did (${tLaunch.toFixed(2)} m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed ${DRIVE_A[RB.weight]} A; the sim launches ${got.launch.toFixed(2)} m). Grip is not the limit: 30 lb robots launch ${D.classes["30"].launch[2].toFixed(2)} m at p95 in the 16 ft cage.`);
   if (S.drive.esc_A >= 145) bounded.push("drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones");
   S.note = (RB.pooled ? `Built from roborcv's measurements of ${M.fights} fights by 3 lb horizontal spinners and undercutters (Zenith's own are not processed yet; pulled ${D.pulled}).` :
     `Built from roborcv's measurements of ${M.fights} NHRL fights (pulled ${D.pulled}).`) +
     ` Fitted to: top speed ${tSpeed.toFixed(2)} m/s, launch ${tLaunch.toFixed(2)} m in 0.5 s, weapon ${Math.round(rpm)} rpm, spin-up ${t90.toFixed(2)} s.`;
-  S.sources = Object.assign({}, RB.sources, { blade_mass: `fitted: the mass that spins up in ${t90.toFixed(2)} s with the assumed motor at an assumed ${S.weapon.esc_A} A ESC limit` }); if (bounded.length) S.fit_limits = bounded;
-  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), rpm: Math.round(rpm), t90: +t90.toFixed(3), hit_dv: dv90 },
-            got: { v99: +got.v99.toFixed(3), launch: +got.launch.toFixed(3), t90: +spinup(S).toFixed(3), acc99: +got.acc99.toFixed(2), dec99: +got.dec99.toFixed(2), turn99: +got.turn99.toFixed(2) } };
+  S.sources = Object.assign({}, RB.sources, wup
+    ? { blade_mass: `fitted to its own turning with the weapon at speed: ${wup.toFixed(2)} rad/s p90 over ${M.weapon_up_turn_n} fights (the weapon's angular momentum resists turning)`,
+        weapon_esc: `fitted: the current limit that spins that blade up in ${t90.toFixed(2)} s with the assumed motor` }
+    : { blade_mass: `fitted: the mass that spins up in ${t90.toFixed(2)} s with the assumed motor at an assumed ${S.weapon.esc_A} A ESC limit` },
+    tractionLimited ? { drive_esc: `assumed ${DRIVE_A[RB.weight]} A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)` } : {}); if (bounded.length) S.fit_limits = bounded;
+  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), rpm: Math.round(rpm), t90: +t90.toFixed(3), ...(wup ? { turn_up: +wup.toFixed(2) } : {}), hit_dv: dv90 },
+            got: { v99: +got.v99.toFixed(3), launch: +got.launch.toFixed(3), t90: +spinup(S).toFixed(3), ...(wup ? { turn_up: +turnUp(S).toFixed(2) } : {}), acc99: +got.acc99.toFixed(2), dec99: +got.dec99.toFixed(2), turn99: +got.turn99.toFixed(2) } };
   if (Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
   out[RB.key] = S;
 }
