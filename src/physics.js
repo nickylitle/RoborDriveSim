@@ -147,9 +147,17 @@
     const pts = [];
     // the body only: the wheels make their own contacts (a big wheel's square footprint would poke through the floor)
     const ol = R.bodyOutline || R.outline;
+    // A back rounded seen from the side (backR, a half-round from the bottom face to the top face): the rearmost
+    // edge's points follow it, so its top and bottom corners sit backR in front of its middle. A flat back let a
+    // robot stand on its tail
+    const xb = Math.min(...ol.map(p => p[0])), zm = (R.z0 + R.z1) / 2, rb = R.backR ? (R.z1 - R.z0) / 2 : 0;
+    const side = (x, y) => {
+      if (!rb || x > xb + 1e-4) { pts.push(rel(x, y, R.z0), rel(x, y, R.z1)); return; }
+      for (let k = -3; k <= 3; k++) { const f = k * Math.PI / 6; pts.push(rel(x + rb * (1 - Math.cos(f)), y, zm + rb * Math.sin(f))); }
+    };
     for (let i = 0; i < ol.length; i++) {
       const a = ol[i], b = ol[(i + 1) % ol.length];
-      pts.push(rel(a[0], a[1], R.z0), rel(a[0], a[1], R.z1), rel((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, R.z0), rel((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, R.z1));
+      side(a[0], a[1]); side((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
     }
     c.hull = pts;
     // eight points round each wheel's tread, so a wheel can hit the target too

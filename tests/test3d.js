@@ -202,5 +202,15 @@ for (const k of [0, 1, 4]) {
   for (let k = 1; k <= 50000 && flat === null; k++) { s.step({ L: 0, R: 0, W: 1 }); if (k > 2000 && P.qrot(s.q, [0, 0, 1])[2] > Math.cos(10 * Math.PI / 180)) flat = k / 1e4; }
   check(flat !== null, "edge: Flapjack tipped 34 degrees onto its spinning blade falls flat within 5 s (on a thin-disc tire it rode the edge for ever)", flat === null ? "still tipped" : flat.toFixed(2) + " s");
 }
+{ // Flapjack's back is rounded top to bottom (owner): stood on its tail, it falls back onto its wheels
+  const s = new P.Sim(B.build(clone(PR.flapjack)), { arena: 0 }); s.reset({ x: 0, y: 0, psi: 0 });
+  const a = -(Math.PI / 2 - 0.05) / 2, b = 0.03;                           // nose up, 3 degrees short of vertical, leaning a little
+  const p = [Math.cos(a), 0, Math.sin(a), 0], r = [Math.cos(b), 0, 0, Math.sin(b)];
+  s.q = [p[0]*r[0]-p[1]*r[1]-p[2]*r[2]-p[3]*r[3], p[0]*r[1]+p[1]*r[0]+p[2]*r[3]-p[3]*r[2], p[0]*r[2]-p[1]*r[3]+p[2]*r[0]+p[3]*r[1], p[0]*r[3]+p[1]*r[2]-p[2]*r[1]+p[3]*r[0]];
+  s.p[2] = 0.14; s.v = [0, 0, 0]; s.w = [0, 0, 0];
+  for (let k = 0; k < 30000; k++) s.step({ L: 0, R: 0, W: 0 });
+  const up = P.qrot(s.q, [0, 0, 1])[2];
+  check(up > 0.9, "tail: Flapjack stood on its rounded back falls onto its wheels within 3 s", `top axis z ${up.toFixed(2)}`);
+}
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);
