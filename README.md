@@ -36,19 +36,14 @@ Press **Setup**. It works in three steps:
 | Stock robot | Layout |
 |---|---|
 | Flapjack | horizontal undercutter, 2WD at the back, steel skid under the weapon (Nicky's robot, still in CAD; grip measured by hand) |
-| Undercutter | the same layout with typical numbers |
-| Vertical spinner | 2WD, front forks, vertical disc |
-| Drum spinner | 2WD, front wedgelets, drum |
-| Shell spinner | 2WD in the middle, ball casters set a hair high, spinning ring |
-| Split-pod vertical | two drive pods, the disc in the slot between them, hinged front plates |
-| Hub undercutter | horizontal blade on a hubmotor out front, 2WD at the back |
-| Fork wedge | long side forks and centre forks on the floor, 2WD, no weapon |
-| Big-wheel | two huge wheels, the body hung on the axle, legs trailing to the floor, a vertical blade out front between the wheels |
-| Big-wheel coaxial | 10.5 in wheels, a 9 in uppercut blade on the wheel axle between them, trailing legs |
-| Eggbeater | short wide beater between two uprights, forks under it, 4WD |
-| 4WD pusher | four wheels chained per side, no weapon |
+| Buzzzz-Kill (12 lb) | undercutter, 2WD at the back, V wedge under a 12 in blade (layout and COG from its CAD) |
+| Maximizer (12 lb) | thagomizer: wedge box, two toed-in wheels, a Hardox key blade at the end of a long tail |
+| Pinevictus (3 lb) | beater bar: 4WD box, square beater between two uprights, corner forks |
+| Zenith (3 lb) | wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big blade at the front of a neck |
 
-Everything after Shell spinner was set up from photos or typical values: sizes and masses are estimates.
+The four real NHRL robots are built from roborcv's measurements of their fights (see below); their layouts come
+from CAD (Buzzzz-Kill) or photos (sizes about ±20 %). Zenith's own fights are not processed yet, so it is fitted to
+its class's fights for now.
 
 **Building your own:** open **Edit every number** at the bottom of Setup. It has every position, wheel, skid, motor and
 weapon field. Measure in mm from one point on your robot (the drive axle centre is handy), x forward and y left;
@@ -147,13 +142,17 @@ roborcv measures NHRL fights from BrettZone video and audio. The sim uses its nu
 
 1. **The cages.** NHRL 3 lb: 8 ft square. NHRL 12 and 30 lb: 16 ft square. Both come from roborcv's cage
    calibrations, and picking a robot picks its weight class's cage. Ceiling heights are assumed.
-2. **Real robots** as stock robots: Buzzzz-Kill and Maximizer (12 lb undercutters), Pinevictus (3 lb beater) and
-   ColdSnap (3 lb undercutter). Drive gear ratio and ESC limit, weapon gearing and blade mass are fitted so the
-   sim, driven flat out, matches each robot's own fights: longest launch, top speed, weapon rpm (from its tone) and
-   spin-up time. The blade mass is fitted at an assumed weapon motor and ESC limit (60 A at 3 lb, 150 A at 12 lb),
-   so it is only as right as those guesses. Buzzzz-Kill's layout
-   and COG come from its CAD; the others reuse a layout, marked assumed. `docs/real_robots.svg` draws them.
-3. **Ghosts.** Pick a fight from the **Ghost** menu. Both robots replay as see-through boxes from roborcv's tracked
+2. **Real robots** as stock robots: Buzzzz-Kill and Maximizer (12 lb), Pinevictus and Zenith (3 lb). Drive gear
+   ratio and ESC limit, weapon gearing and blade mass are fitted so the sim, driven flat out, matches each robot's
+   own fights: longest launch, top speed, weapon rpm (from its tone) and spin-up time. The blade mass is fitted at an
+   assumed weapon motor and ESC limit (60 A at 3 lb, 150 A at 12 lb), so it is only as right as those guesses.
+   Buzzzz-Kill's layout and COG come from its CAD; the others are read off photos (about ±20 %). Maximizer's wheels
+   are toed in, with its COG where their axles meet (the owner's word). Zenith uses its class's fights until roborcv
+   processes its own. `docs/real_robots.svg` draws them.
+3. **Hits.** One hit size per weight class (`hit_take`, the share of the blade's energy one tooth can take) is
+   fitted so a full bite by the class's real robots lands at the p90 of roborcv's measured struck-robot velocity
+   changes. Every robot in that class uses it, so a heavier or faster blade still hits harder.
+4. **Ghosts.** Pick a fight from the **Ghost** menu. Both robots replay as see-through boxes from roborcv's tracked
    paths. Pick "you are ..." to take one robot's place: you start where it started and drive against the other's
    real moves. Ghosts are not solid.
 

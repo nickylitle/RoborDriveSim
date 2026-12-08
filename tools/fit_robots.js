@@ -1,8 +1,9 @@
 /* node tools/fit_robots.js : build the real NHRL robots from what roborcv measured, write src/nhrl_robots.js.
  *
- * Each robot starts from a layout (from CAD where we have it, else an archetype, marked assumed). Then the numbers
- * nobody published are solved so the sim, driven flat out and measured the way roborcv measures fights
- * (src/drill.js + src/metrics.js), matches the robot's own fights:
+ * Each robot starts from a layout: Buzzzz-Kill's from its CAD, the others read off their photos on the NHRL wiki (sizes
+ * scaled from an assumed wheel or body width, so about +/- 20 %). Then the numbers nobody published are solved so the
+ * sim, driven flat out and measured the way roborcv measures fights (src/drill.js + src/metrics.js), matches the
+ * robot's own fights:
  *   drive gear ratio   -> its top speed: the p75 over its fights of v99 (p50 below 6 fights)
  *   drive ESC limit    -> its launch: the longest launch it made in any fight (metres in 0.5 s from rest). Its
  *                         typical best launch is how hard it was driven; the longest is evidence of what it can do.
@@ -10,8 +11,13 @@
  *   weapon speed limit -> its weapon tone (rpm, assuming one sound cycle per turn)
  *   weapon blade mass  -> its spin-up (median time to 90 % of full speed), at an assumed ESC limit a builder would
  *                         use (60 A at 3 lb, 150 A at 12 lb); the blade's mass was a guess anyway
+ *   hit size           -> one value per weight class (hit_take: the share of the blade's energy one tooth can take):
+ *                         a full square bite by the class's real robots lands at the p90 of the struck-robot velocity
+ *                         changes roborcv measured in that class. Every robot in the class then uses it, so a heavier
+ *                         or faster blade still hits harder.
+ * A robot roborcv has not processed yet (Zenith) is fitted to its class's pooled fights instead: the p90 launch and the
+ * p75 top speed of all 3 lb horizontal spinners and undercutters, marked so.
  * WEAPON_ONLY=1 keeps the drive fit already in src/nhrl_robots.js (the drive drills take minutes).
- * Its best moments, not its median, because a fight's median is how hard it was driven, not what it can do.
  * Run again after tools/export_roborcv.py (more fights). Writes only src/nhrl_robots.js.
  */
 "use strict";
@@ -19,7 +25,8 @@ const fs = require("fs"), path = require("path");
 const B = require("../src/robots.js"), P = require("../src/physics.js"), Dr = require("../src/drill.js"), D = require("../src/nhrl_data.js");
 const clone = o => JSON.parse(JSON.stringify(o));
 const q = (a, p) => { const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
-const w = (x, y, d, side) => ({ x, y, d, side, driven: true, w: 26 });
+const w = (x, y, d, side, o) => Object.assign({ x, y, d, side, driven: true, w: 26 }, o || {});
+const tan = deg => Math.tan(deg * Math.PI / 180);
 
 // Buzzzz-Kill's top view from its CAD (sent by the owner): a 12 in blade (owner's best memory) sets the scale,
 // 0.521 mm a pixel. Origin at the drive axle centre, x forward. Wheel axle y 185 px, COG (black-and-white marker)
@@ -35,21 +42,78 @@ const BUZZ = {
   weapon: { type: "horizontal", x: 142, y: 0, z: 12, d: 305, mass_g: 1100, shape: "bar", thick: 12.7, teeth: 2, dir: 1,
             motor: "m4250_600", motors: 1, ratio: 1.5, esc_A: 80 },
 };
+
+// Maximizer, a "thagomizer" (NHRL wiki photos, 2023 to 2024; scale from its box being about 240 mm across the wheels):
+// a box with a bent AR500 wedge and forks at the front, two toed-in wheels at the box's back corners, and a long
+// tapering tail with a 15 mm Hardox key (horizontal blade) at its far end. x forward = the wedge; the blade trails.
+// The owner: its COG sits where the toed-in axles meet. The wiki: toe-in puts the turning axis near the COG, and a
+// 180 degree turn from rest takes 0.3 s. Toe angle assumed 10 degrees ("slightly angled").
+const MAX_TOE = 10, MAX_TRACK = 120;
+const MAXIMIZER = {
+  name: "Maximizer", archetype: "12 lb thagomizer: wedge box with toed-in 2WD, horizontal key blade at the end of a long tail",
+  mass_g: 5361, cog: { x: +(-MAX_TRACK * tan(MAX_TOE)).toFixed(1), y: 0, h: 35 }, moi_auto: true,
+  body: { pts: [[150, 95], [150, -95], [-60, -100], [-85, -70], [-310, -32], [-310, 32], [-85, 70], [-60, 100]], z0: 10, z1: 80 },
+  wheels: [w(0, MAX_TRACK, 76, "L", { toe: MAX_TOE, w: 25 }), w(0, -MAX_TRACK, 76, "R", { toe: MAX_TOE, w: 25 })], linked: false, motors_per_side: 1,
+  // the wedge's edge rides 3 mm up (it touches when the robot pitches forward); the tail rests on a skid under the blade
+  tire: "cleats", skids: [{ x: 150, y: 70, type: "steel", gap: 3 }, { x: 150, y: -70, type: "steel", gap: 3 }, { x: -330, y: 0, type: "steel" }],
+  drive: { motor: "rep_pro_brushless_2207_1900kv", esc_A: 40, brake: true, drive_V: 0 },
+  battery: { cells: 6, mAh: 1300, R_mohm: 25 },
+  weapon: { type: "horizontal", x: -330, y: 0, z: 15, d: 190, mass_g: 800, shape: "disc", thick: 15, teeth: 2, dir: 1,
+            motor: "m4250_600", motors: 1, ratio: 1.5, esc_A: 150 },
+};
+
+// Pinevictus (NHRL wiki photo, current version; scale from a 45 mm wheel): a 4WD box, a square steel beater frame
+// spinning between two uprights at the front, a hooked fork at each front corner. Wiki: Repeat Pro 2006 drive,
+// BadAss 2315 1110 KV weapon, 6S.
+const PINE = {
+  name: "Pinevictus", archetype: "3 lb beater bar: 4WD box, square beater between two uprights at the front, corner forks",
+  mass_g: 1341, cog: { x: 10, y: 0, h: 26 }, moi_auto: true,
+  body: { pts: [[-75, 82], [-75, -82], [55, -82], [55, 82]], z0: 6, z1: 50 },
+  wheels: [w(30, 72, 45, "L", { w: 18 }), w(-50, 72, 45, "L", { w: 18 }), w(30, -72, 45, "R", { w: 18 }), w(-50, -72, 45, "R", { w: 18 })],
+  linked: false, motors_per_side: 1,
+  tire: "urethane", skids: [{ x: 110, y: 72, type: "steel" }, { x: 110, y: -72, type: "steel" }],
+  drive: { motor: "rep_pro_brushless_2006_1900kv_drive_27_1", esc_A: 12, brake: true, drive_V: 0 },
+  battery: { cells: 6, mAh: 550, R_mohm: 45 },
+  weapon: { type: "drum", x: 85, y: 0, z: 38, d: 70, mass_g: 250, shape: "tube", thick: 90, teeth: 2, dir: 1,
+            motor: "ba2315_1110", motors: 1, ratio: 1.5, esc_A: 60 },
+};
+
+// Zenith (NHRL wiki render; scale from its rear bar being about 220 mm across): a T. Two wheels at the ends of a wide
+// rear bar, a narrow neck running forward, and a big horizontal blade on a belt at the front of the neck, riding on a
+// skid under its hub. Its builder lists no parts, so motors and battery are assumed.
+const ZENITH = {
+  name: "Zenith", archetype: "3 lb wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big belt-driven blade at the front of a neck",
+  mass_g: 1341, cog: { x: 35, y: 0, h: 22 }, moi_auto: true,
+  body: { pts: [[-30, 112], [-30, -112], [28, -112], [28, -26], [150, -26], [150, 26], [28, 26], [28, 112]], z0: 6, z1: 42 },
+  wheels: [w(0, 100, 45, "L", { w: 18 }), w(0, -100, 45, "R", { w: 18 })], linked: false, motors_per_side: 1,
+  tire: "urethane", skids: [{ x: 150, y: 0, type: "steel" }],
+  drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 20, brake: true, drive_V: 0 },
+  battery: { cells: 6, mAh: 650, R_mohm: 50 },
+  weapon: { type: "horizontal", x: 150, y: 0, z: 10, d: 200, mass_g: 250, shape: "bar", thick: 6, teeth: 2, dir: 1,
+            motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
+};
+
 const ROBOTS = [
   { key: "buzzzzkill", data: "buzzzz-kill", base: BUZZ, weight: 12,
     sources: { layout: "CAD top view (owner): wheel axle, COG, blade hub, track, wheel size; scaled from a 12 in blade (owner's best memory)",
                cog_h: "assumed 40 mm", mass: "assumed 98.5 % of 12 lb (roborcv's assumption)",
                motors: "assumed (motor types not known); gear ratio and current limits fitted to its fights",
                weapon_speed: "assumed: no tone of its own yet, so Maximizer's (the only 12 lb undercutter tone)" } },
-  { key: "maximizer", base: Object.assign(clone(BUZZ), { name: "Maximizer", archetype: "12 lb undercutter (layout assumed: Buzzzz-Kill's)" }), weight: 12,
-    sources: { layout: "assumed: Buzzzz-Kill's CAD layout (no drawing of Maximizer)", mass: "assumed 98.5 % of 12 lb",
-               motors: "assumed; gear ratio and current limits fitted to its fights", weapon_speed: "measured tone", spinup: "measured" } },
-  { key: "pinevictus", base: Object.assign(clone(B.PRESETS.eggbeater), { name: "Pinevictus", archetype: "3 lb beater bar (layout assumed: the Eggbeater archetype)", mass_g: 1341 }), weight: 3,
-    sources: { layout: "assumed: the Eggbeater archetype", mass: "assumed 98.5 % of 3 lb", motors: "assumed; gear ratio and current limits fitted",
+  { key: "maximizer", base: MAXIMIZER, weight: 12,
+    sources: { layout: "NHRL wiki photos (2023 to 2024), sizes scaled from an assumed 240 mm box width (about +/- 20 %)",
+               cog: `owner: where the toed-in axles meet (${MAX_TOE} degree toe assumed, so ${(MAX_TRACK * tan(MAX_TOE)).toFixed(0)} mm behind the axle)`,
+               tire: "wiki: 30A urethane with titanium cleats", battery: "wiki: 6S 1300 mAh", mass: "assumed 98.5 % of 12 lb",
+               motors: "assumed (drive redacted on the wiki; weapon a sensored outrunner); gear ratio and current limits fitted to its fights",
                weapon_speed: "measured tone", spinup: "measured" } },
-  { key: "coldsnap", base: Object.assign(clone(B.PRESETS.undercutter), { name: "ColdSnap", archetype: "3 lb undercutter (layout assumed: the Undercutter archetype)", mass_g: 1341 }), weight: 3,
-    sources: { layout: "assumed: the Undercutter archetype", mass: "assumed 98.5 % of 3 lb", motors: "assumed; gear ratio and current limits fitted",
-               weapon_speed: "measured tone", spinup: "measured" } },
+  { key: "pinevictus", base: PINE, weight: 3,
+    sources: { layout: "NHRL wiki photo, sizes scaled from an assumed 45 mm wheel (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
+               motors: "wiki: Repeat Pro 2006 drive (KV assumed 1900), BadAss 2315 1110 KV weapon (R estimated); gear ratios and current limits fitted",
+               battery: "wiki: 6S (capacity assumed)", weapon_speed: "measured tone", spinup: "measured" } },
+  { key: "zenith", data: "undercutters-3lb", pooled: true, base: ZENITH, weight: 3,
+    sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
+               motors: "assumed (the wiki lists none)", battery: "assumed",
+               fights: "NOT its own: roborcv has not processed Zenith's fights yet, so it is fitted to all 3 lb horizontal spinners and undercutters (p90 launch, p75 top speed, median tone and spin-up)",
+               weapon_speed: "pooled class tone", spinup: "pooled class spin-up" } },
 ];
 
 // time for the weapon to reach 90 % of its speed limit from rest, robot sitting still
@@ -65,14 +129,16 @@ function solve(lo, hi, f, target, rising, n = 9) {
   for (let i = 0; i < n; i++) { const m = Math.sqrt(lo * hi), v = f(m); if ((v < target) === rising) lo = m; else hi = m; }
   return Math.sqrt(lo * hi);
 }
+const biteDv = (S, take, weight) => { const s = clone(S); s.weapon.adv = Object.assign({}, s.weapon.adv, { hit_take: take }); const b = Dr.bite(B.build(s), weight); return b ? b.dv : 0; };
 
 const OUTF = path.join(__dirname, "..", "src", "nhrl_robots.js");
-const out = {}, report = [];
+const out = {}, report = [], takes = {};
 for (const RB of ROBOTS) {
   const M = D.robots[RB.data || RB.key]; if (!M) { console.log("no data for", RB.key); continue; }
   const S = clone(RB.base); S.base = RB.key; S.nhrl = RB.data || RB.key; S.drive.adv = S.drive.adv || {};
   const few = M.fights < 6, floor = M.floor_m;
-  const tLaunch = Math.max(...M.launch_all), tSpeed = q(M.v99_all.filter(v => v < 8), few ? 0.5 : 0.75);  // over 8 m/s is a tracking glitch
+  const tLaunch = RB.pooled ? q(M.launch_all, 0.9) : Math.max(...M.launch_all);
+  const tSpeed = q(M.v99_all.filter(v => v < 8), few ? 0.5 : 0.75);  // over 8 m/s is a tracking glitch
   // weapon first (its spin-up is done standing still, and the blade's mass changes how the robot turns):
   // tone sets the speed limit; the gearing gives 30 % in hand; the blade mass sets the spin-up at a typical ESC limit
   const Dc = D.classes[String(RB.weight)];
@@ -82,6 +148,9 @@ for (const RB of ROBOTS) {
   S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
   S.weapon.esc_A = RB.weight === 3 ? 60 : 150;
   S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
+  // hit size: the hit_take (percent) at which this robot's full bite lands at the class's p90 measured dv
+  const dv90 = Dc.hit_dv[2], take = solve(5, 100, t => biteDv(S, t, RB.weight), dv90, true, 8);
+  (takes[RB.weight] = takes[RB.weight] || []).push({ robot: RB.key, take, at100: biteDv(S, 100, RB.weight) });
   const run = s => Dr.drill(B.build(s), { weight: RB.weight, floor });
   const old = process.env.WEAPON_ONLY && fs.existsSync(OUTF) ? require(OUTF)[RB.key] : null;
   if (old) { S.drive.adv = old.drive.adv; S.drive.esc_A = old.drive.esc_A; }
@@ -91,20 +160,36 @@ for (const RB of ROBOTS) {
   }
   S.drive.adv.G = +S.drive.adv.G.toFixed(2);
   const got = run(S), bounded = [];
-  if (S.drive.esc_A <= 5.5 && got.launch > tLaunch * 1.1) bounded.push("drive: even a 5 A limit launches further than this robot ever did; it was never driven flat out from rest in free space, or the floor grips less");
+  if (S.drive.esc_A <= 5.5 && got.launch > tLaunch * 1.1) bounded.push(`drive: even a 5 A limit launches further than this robot ever did (${got.launch.toFixed(2)} m against ${tLaunch.toFixed(2)} m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch ${D.classes["30"].launch[2].toFixed(2)} m at p95 in the 16 ft cage.`);
   if (S.drive.esc_A >= 145) bounded.push("drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones");
-  S.note = `Built from roborcv's measurements of ${M.fights} NHRL fights (pulled ${D.pulled}). Fitted to its best fights: top speed ${tSpeed.toFixed(2)} m/s, launch ${tLaunch.toFixed(2)} m in 0.5 s, weapon ${Math.round(rpm)} rpm, spin-up ${t90.toFixed(2)} s.`;
+  S.note = (RB.pooled ? `Built from roborcv's measurements of ${M.fights} fights by 3 lb horizontal spinners and undercutters (Zenith's own are not processed yet; pulled ${D.pulled}).` :
+    `Built from roborcv's measurements of ${M.fights} NHRL fights (pulled ${D.pulled}).`) +
+    ` Fitted to: top speed ${tSpeed.toFixed(2)} m/s, launch ${tLaunch.toFixed(2)} m in 0.5 s, weapon ${Math.round(rpm)} rpm, spin-up ${t90.toFixed(2)} s.`;
   S.sources = Object.assign({}, RB.sources, { blade_mass: `fitted: the mass that spins up in ${t90.toFixed(2)} s with the assumed motor at an assumed ${S.weapon.esc_A} A ESC limit` }); if (bounded.length) S.fit_limits = bounded;
-  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), rpm: Math.round(rpm), t90: +t90.toFixed(3) },
+  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), rpm: Math.round(rpm), t90: +t90.toFixed(3), hit_dv: dv90 },
             got: { v99: +got.v99.toFixed(3), launch: +got.launch.toFixed(3), t90: +spinup(S).toFixed(3), acc99: +got.acc99.toFixed(2), dec99: +got.dec99.toFixed(2), turn99: +got.turn99.toFixed(2) } };
   if (Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
   out[RB.key] = S;
-  report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g | ${JSON.stringify(S.fit)}`);
+}
+// one hit size per class: the median of its robots' fits, then every robot's bite at that value
+const hitTake = {};
+for (const [wc, T] of Object.entries(takes)) hitTake[wc] = +q(T.map(t => t.take), 0.5).toFixed(1);
+for (const [k, S] of Object.entries(out)) {
+  const wc = ROBOTS.find(r => r.key === k).weight;
+  S.weapon.adv = Object.assign({}, S.weapon.adv, { hit_take: hitTake[wc] });
+  S.sources.hit_take = `fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (${D.classes[String(wc)].hit_dv[2]} m/s)`;
+  const b = Dr.bite(B.build(S), wc); S.fit.got.hit_dv = b ? +b.dv.toFixed(2) : null;
+  const T = takes[wc].find(t => t.robot === k);
+  if (T.at100 < S.fit.target.hit_dv * 0.9) (S.fit_limits = S.fit_limits || []).push(`hits: even with no cap a full bite moves the target only ${T.at100.toFixed(2)} m/s, not ${S.fit.target.hit_dv}: the blade carries too little momentum`);
+  report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g hit_take ${hitTake[wc]} % (own ${T.take.toFixed(1)}) | ${JSON.stringify(S.fit)}`);
 }
 fs.writeFileSync(OUTF,
   "/* Written by tools/fit_robots.js: real NHRL robots built from roborcv's measurements. Do not edit by hand. */\n" +
   "(function (root) {\n  const robots = " + JSON.stringify(out, null, 1) + ";\n" +
+  "  // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot\n" +
+  "  Object.defineProperty(robots, \"hit_take\", { value: " + JSON.stringify(hitTake) + ", enumerable: false });\n" +
   "  if (typeof module !== \"undefined\" && module.exports) module.exports = robots;\n" +
   "  else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }\n" +
   "})(typeof window !== \"undefined\" ? window : globalThis);\n");
+console.log("hit_take by class", JSON.stringify(hitTake), JSON.stringify(takes));
 console.log(report.join("\n"));

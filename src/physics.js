@@ -146,7 +146,8 @@
     setRobot(R) { this.c = compile(R); this.R = R; this.reset(); }
     reset(pose) {
       const c = this.c, R = this.R, o = this.opts;
-      const ps = pose || { x: 0, y: -0.5 * o.arena + 0.35, psi: Math.PI / 2 };
+      // default: facing in from the near wall, far enough out that no part of it (a long tail, a blade) is in the wall
+      const ps = pose || { x: 0, y: -0.5 * o.arena + Math.max(0.35, this.c.reach + 0.03), psi: Math.PI / 2 };
       this.q = qyaw(ps.psi);
       // pose places the robot's reference point on the floor; the state carries the COG (settled on its contacts)
       const off = qrot(this.q, [R.cog.x, R.cog.y, 0]);

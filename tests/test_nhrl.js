@@ -55,7 +55,7 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
   check(M.median(err) < 0.15, "follower: keeps within 15 cm of a 1 m/s circle (median)", M.median(err).toFixed(3) + " m");
 }
 { // 6. the real robots: selectable, and driven flat out they read like their own best fights
-  for (const k of ["buzzzzkill", "maximizer", "pinevictus", "coldsnap"]) {
+  for (const k of ["buzzzzkill", "maximizer", "pinevictus", "zenith"]) {
     const S = B.PRESETS[k]; check(!!S && !!S.sources && !!S.fit, `real robot: ${k} is a stock robot with its sources and fit`);
     if (!S) continue;
     const Mr = D.robots[S.nhrl], wc = B.weightClass(S.mass_g), r = Dr.drill(B.build(S), { weight: wc, floor: Mr.floor_m });
@@ -67,6 +67,9 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
     const v = Mr.v99_all.filter(x => x < 8);
     check(r.v99 >= lo(v, 25) && r.v99 <= Math.max(...v) * 1.05, `real robot: ${S.name}'s top speed lies in its fights' range`, `${r.v99.toFixed(2)} m/s in [${lo(v, 25).toFixed(2)}, ${Math.max(...v).toFixed(2)}]`);
     check(Math.abs(S.fit.got.t90 / S.fit.target.t90 - 1) < 0.1, `real robot: ${S.name}'s weapon spin-up within 10 % of the measured median`, `${S.fit.got.t90} s vs ${S.fit.target.t90} s`);
+    // a full bite with its class's hit size lands near the class's p90 measured struck-robot dv (or the fit says why not)
+    const b = Dr.bite(B.build(S), wc), dv90 = D.classes[String(wc)].hit_dv[2], hitWhy = (S.fit_limits || []).find(s => s.startsWith("hits:"));
+    check(!!b && (Math.abs(b.dv / dv90 - 1) < 0.35 || !!hitWhy), `real robot: ${S.name}'s full bite lands near its class's p90 measured hit (within 35 %)`, b ? `${b.dv.toFixed(2)} m/s vs ${dv90} m/s` : "no hit");
   }
 }
 console.log(`\n${n - fails} of ${n} passed`);

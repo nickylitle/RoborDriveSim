@@ -41,6 +41,9 @@
     m2306_2450: { group: "Generic", label: "2306 2450 KV (estimate)", kv: 2450, R: 0.06 },
     m3536_1000: { group: "Generic", label: "3536 1000 KV (estimate)", kv: 1000, R: 0.03 },
     m4250_600:  { label: "4250 600 KV (estimate, heavier bots)", kv: 600, R: 0.02 },
+    // Pinevictus's weapon motor (NHRL wiki); R by the motor catalog's rule (tools/build_motors.py: R kv^2 inversely
+    // proportional to stator volume, from the 1806), about +/- 2x
+    ba2315_1110: { group: "NHRL robots", label: "BadAss 2315 1110 KV (R est.)", kv: 1110, R: 0.158 },
   };
   // Repeat Robotics and Just 'Cuz Robotics, from their stores (src/motors.js, written by tools/build_motors.py)
   const CAT = root.RDS && root.RDS.motors ? root.RDS.motors : (typeof require !== "undefined" ? require("./motors.js") : { drive: {}, weapon: {} });
@@ -192,7 +195,8 @@
         // drag: set so a free-spinning weapon settles a little under its no-load speed (bearings + air)
         drag: 0, drag0: wa.drag0 !== undefined ? wa.drag0 : 0.002 * I / 7.6e-4,
         bite_e: wa.bite_e !== undefined ? wa.bite_e : 0.3, flingShare: 0.35,
-        hit_take: wa.hit_take !== undefined ? wa.hit_take / 100 : 0.5,
+        // the share of its energy one tooth can take: the robot's own, else its weight class's fitted value (nhrl_robots.js)
+        hit_take: wa.hit_take !== undefined ? wa.hit_take / 100 : (NHRL && NHRL.hit_take && NHRL.hit_take[weightClass(S.mass_g)] ? NHRL.hit_take[weightClass(S.mass_g)] / 100 : 0.5),
         rpm_cap: W.rpm_cap || 0,
         // the ESC brakes the weapon when it is switched off (drag brake: the motor's phases shorted, up to this current)
         brake: W.brake !== false, brake_A: W.brake_A || W.esc_A || 40,

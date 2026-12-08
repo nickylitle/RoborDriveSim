@@ -31,7 +31,9 @@ import drive_common as D
 HERE = Path(__file__).resolve().parent.parent
 OUT = HERE / "src" / "nhrl_data.js"
 DB = "file:" + str(Path.home() / "roborcv_work" / "data" / "roborcv.sqlite").replace("\\", "/") + "?mode=ro"
-ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus", "ColdSnap"]     # the stock robots built from this data
+ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus"]     # the stock robots built from their own fights
+# robots built from their class's fights until roborcv processes their own (Zenith, a 3 lb wheeled undercutter)
+POOLS = {"undercutters-3lb": (3, "vertical", "3 lb horizontal spinners and undercutters (pooled)")}
 GHOSTS_PER_ROBOT = 6
 FREE_M = {3: 0.4, 12: 0.6, 30: 0.8}
 # roborcv's coarse archetype codes -> spin axis of the weapon
@@ -171,17 +173,24 @@ def main():
         style.setdefault(r["robot"], []).append(r)
     con = sqlite3.connect(DB, uri=True)
     robots = {}
-    for name in ROBOTS:
-        R = [r for r in rows if r["robot"] == name]
+    # each chosen robot alone, plus pools for robots roborcv has not processed yet (their class and weapon axis)
+    targets = [(name, key(name), [name]) for name in ROBOTS]
+    for k, (w, ax, label) in POOLS.items():
+        members = sorted({r["robot"] for r in rows if r["weight"] == w and r["axis"] == ax})
+        targets.append((label, k, members))
+    for name, rkey, members in targets:
+        R = [r for r in rows if r["robot"] in members]
         if not R:
             continue
-        S = style.get(name, [])
+        S = [s for m in members for s in style.get(m, [])]
         fl = lambda r, k: float(r[k]) if r.get(k) not in (None, "", "nan") else None
-        rpm = [round(v * 60) for (v,) in con.execute(
-            "select w.plateau_hz from weapons w join weapon_owners o using(fight_id, label) where o.robot=? and o.p>=0.8", (key(name),))]
-        t90 = [v for (v,) in con.execute(
-            "select s.t90_p50 from spinups s join weapon_owners o using(fight_id, label) where o.robot=? and o.p>=0.8", (key(name),))]
+        rpm = [round(v * 60) for m in members for (v,) in con.execute(
+            "select w.plateau_hz from weapons w join weapon_owners o using(fight_id, label) where o.robot=? and o.p>=0.8", (key(m),))]
+        t90 = [v for m in members for (v,) in con.execute(
+            "select s.t90_p50 from spinups s join weapon_owners o using(fight_id, label) where o.robot=? and o.p>=0.8", (key(m),))]
         Rb = {"name": name, "weight": R[0]["weight"], "axis": R[0]["axis"], "fights": len(R)}
+        if len(members) > 1:
+            Rb["pooled"] = members
         for n in names:
             v = [r.get(n) for r in R]
             Rb[n] = pct(v); Rb[n + "_n"] = sum(x is not None for x in v)
@@ -193,8 +202,8 @@ def main():
         Rb["kind"] = S[0]["kind"] if S else ""
         Rb["tone_rpm"] = pct(rpm); Rb["tone_n"] = len(rpm)
         Rb["spinup_t90"] = pct(t90); Rb["spinup_n"] = len(t90)
-        Rb["floor_m"] = float(next(f["floor_m"][0] for f in F if name in f["robots"]))
-        robots[key(name)] = Rb
+        Rb["floor_m"] = float(next(f["floor_m"][0] for f in F if members[0] in f["robots"]))
+        robots[rkey] = Rb
     # ghosts: each chosen robot's best-tracked fights
     ghosts, seen = [], set()
     for name in ROBOTS:

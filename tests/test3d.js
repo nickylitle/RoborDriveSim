@@ -104,7 +104,8 @@ for (const k of ["flapjack", "undercutter"]) for (const ang of [0, 20, -30]) {
     if (t0 !== null) z = Math.max(z, s.state.zcog);
   }
   const lift = (z - R.cog.h) * 1000;
-  check(t0 !== null && lift < 25 && Ek > 0.45 * E0, `${k} hits a box at ${ang} deg: stays down, blade keeps speed`, `lifts ${lift.toFixed(0)} mm in 30 ms, first tooth leaves the blade ${(100 * Ek / E0).toFixed(0)} % of its energy`);
+  // the first tooth takes no more than the hit size allows (hit_take, fitted per weight class to the measured hits)
+  check(t0 !== null && lift < 25 && Ek > 0.97 * (1 - R.weapon.hit_take) * E0, `${k} hits a box at ${ang} deg: stays down, the first tooth takes no more than its hit size`, `lifts ${lift.toFixed(0)} mm in 30 ms, first tooth leaves the blade ${(100 * Ek / E0).toFixed(0)} % of its energy (hit size ${(100 * R.weapon.hit_take).toFixed(0)} %)`);
 }
 // the ESC brake: switched off, the blade slows far faster than coasting
 {

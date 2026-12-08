@@ -59,37 +59,28 @@ const WU = D.weapon_up_turn;
 md.push(`## 3. Gyro: turning on the spot, weapon off and at speed`, ``,
   `Measured (same robot, same fight, robots apart): robots with a horizontal-axis weapon (verticals, drums, beaters) turn at ${WU.horizontal.on} rad/s p90 with the weapon at speed against ${WU.horizontal.off} with it off. Paired within each robot-fight the drop is ${WU.horizontal.drop[1]} rad/s [${WU.horizontal.drop[0]}, ${WU.horizontal.drop[2]}] (${WU.horizontal.n} robot-fights), about ${Math.round(100 * WU.horizontal.drop[1] / WU.horizontal.off)} % of ${WU.horizontal.off}. Vertical-axis weapons (undercutters, horizontals) show none: ${WU.vertical.on} on against ${WU.vertical.off} off (${WU.vertical.n} robot-fights).`, ``,
   `The sim is set to the stick that turns at ${WU.horizontal.off} rad/s with the weapon off (how drivers actually turn), then the weapon is spun up and the same stick held. Full stick is shown too. True yaw rate, 0.5 to 1.5 s into the turn.`, ``,
-  `| Robot | Weapon axis | Stick for ${WU.horizontal.off} rad/s | Same stick, weapon at speed, rad/s | Change (measured about −${Math.round(100 * WU.horizontal.drop[1] / WU.horizontal.off)} %) | Full stick: off / on, rad/s | A wheel off the floor (same stick, weapon on) |`, `|---|---|---|---|---|---|---|`);
-for (const k of ["vertical", "drum", "eggbeater", "splitpod", "pinevictus", "undercutter", "flapjack", "buzzzzkill"]) {
-  const S = B.PRESETS[k]; if (!S) continue;
+  `| Robot | Weapon axis | Stick for ${WU.horizontal.off} rad/s | Same stick, weapon at speed, rad/s | Change (measured about −${Math.round(100 * WU.horizontal.drop[1] / WU.horizontal.off)} %) | Full stick: off / on, rad/s | Best turn with the weapon up, any stick (measured p90 ${WU.horizontal.on} for horizontal axis) | A wheel off the floor (same stick, weapon on) |`, `|---|---|---|---|---|---|---|---|`);
+const best = S => Math.max(...[0.04, 0.06, 0.08, 0.1, 0.13, 0.17, 0.22, 0.3, 0.45, 0.7, 1].map(u => spin(S, 1, u).r));
+for (const [k, S] of Object.entries(B.PRESETS)) {
+  if (!S.weapon || S.weapon.type === "none") continue;
   const ax = S.weapon.type === "horizontal" ? "vertical (no gyro in a turn)" : "horizontal";
   const u = stickFor(S, WU.horizontal.off), off = spin(S, 0, u), on = spin(S, 1, u), fo = spin(S, 0), fn = spin(S, 1);
-  md.push(`| ${S.name} | ${ax} | ${Math.round(100 * u)} % | ${f2(on.r)} | ${Math.round(100 * (on.r / off.r - 1))} % | ${f2(fo.r)} / ${f2(fn.r)} | ${Math.round(100 * on.lift)} % of the time |`);
+  md.push(`| ${S.name} | ${ax} | ${Math.round(100 * u)} % | ${f2(on.r)} | ${Math.round(100 * (on.r / off.r - 1))} % | ${f2(fo.r)} / ${f2(fn.r)} | ${ax === "horizontal" ? f2(best(S)) : "-"} | ${Math.round(100 * on.lift)} % of the time |`);
 }
-md.push(``, `**The sim's horizontal-axis robots lose far more turning than real ones.** Possible causes, none tuned away: (1) the tone may count two sound cycles a turn (two teeth), so the real weapons spin at half the assumed rpm and carry half the angular momentum; (2) drivers push the stick further with the weapon up to keep their turn rate, so the measured drop understates the physics; (3) the assumed weapon masses and diameters. The precession itself is plain physics (torque = ω × H): a spinning weapon resists being turned, and the sim lifts a wheel the same way real verticals hop when they turn hard.`, ``);
+// the hand check: the turn rate at which the weapon's precession torque (H x turn rate) equals gravity's hold on the
+// inner wheels (m g x half the track) is the fastest a robot can turn on the spot without lifting a wheel
+const limits = Object.values(B.PRESETS).filter(S => S.weapon && (S.weapon.type === "vertical" || S.weapon.type === "drum")).map(S => {
+  const R = B.build(S), H = R.weapon.I * R.weapon.rpm_cap * Math.PI / 30, ht = Math.min(...R.wheels.filter(q => q.y > 0).map(q => q.y)), lim = R.m * 9.81 * ht / H;
+  return `${S.name}: ${f2(lim)} rad/s (H ${H.toFixed(3)} N m s), so matching ${WU.horizontal.on} rad/s takes ${Math.round(100 * (1 - lim / WU.horizontal.on))} % less H`; });
+md.push(``, `**Hand check.** A spinning weapon pushes back on a turn with a torque H × turn rate (H, its angular momentum). A robot turns flat only while gravity on its inner wheels (m g × half the track) can hold that. ${limits.join("; ")}. The measured ${WU.horizontal.on} rad/s is the p90 of all horizontal-axis robots with the weapon up, so it is what drivers reach, easing off the stick, near their robots' limits. Past the limit the inner side unloads: the lighter-loaded wheel lifts first, that side loses traction, and the turn slows, which is why the sim's same-stick drop is bigger than the measured one. **H is the soft number:** a real robot's blade mass is fitted from its spin-up at an assumed weapon ESC limit, and H scales with that guess. Pinevictus's own weapon-up turning, once roborcv reports it per robot, would pin H down directly.`, ``);
 
 // ---- 4. hits
-function bite(S, w) {
-  const mass = { 3: 1.341, 12: 5.361, 30: 13.4 }[w], a = { 3: 0.15, 12: 0.25, 30: 0.35 }[w];
-  const R = B.build(S), tg = { x: 0.45, y: 0, psi: 0, m: mass, a, b: a, c: 0.06, mu: 0.3 };
-  const sim = new P.Sim(R, { arena: 0, ceiling: 0, target: tg }); sim.reset({ x: -0.2, y: 0, psi: 0 });
-  // point at the box while the weapon spins up (its reaction turns the robot), then creep in, still steering at it
-  const aim = thr => { const st = sim.state, e = Math.atan2(sim.tg.p[1] - st.y, sim.tg.p[0] - st.x) - st.psi;
-    const s = Math.max(-0.5, Math.min(0.5, 2 * Math.atan2(Math.sin(e), Math.cos(e)) - 0.1 * st.r)); return { L: thr - s, R: thr + s, W: 1 }; };
-  for (let i = 0; i < 30000; i++) sim.step(aim(0));
-  for (let i = 0; i < 20000 && !sim.hits.length; i++) sim.step(aim(0.35));
-  if (!sim.hits.length) return null;
-  const h = sim.hits[0], t1 = h.t;
-  while (sim.t < t1 + 0.05) sim.step({ L: 0, R: 0, W: 0 });                         // let the teeth of one hit land
-  const J = sim.hits.filter(x => x.t - t1 < 0.05).reduce((s, x) => s + x.J, 0);
-  return { J, dv: J / mass, E: sim.hits.filter(x => x.t - t1 < 0.05).reduce((s, x) => s + x.dE, 0) };
-}
 md.push(`## 4. Hits: one full bite against the measured hits`, ``,
   `The struck robot's velocity change and impulse per valid hit as roborcv measured them from video (unresolved hits left out, so these lean high). Most real hits are glances (roborcv: 66 to 82 % of carefully measured hits cost the weapon under 3 % of its speed). A full bite should land in the upper part of the measured range, not the middle.`, ``,
   `| Robot | Class | Sim: struck dv, m/s | Sim: impulse, N s | Measured dv p10 / p50 / p90 / p99 | Measured impulse p10 / p50 / p90 / p99 |`, `|---|---|---|---|---|---|`);
 for (const [k, S] of Object.entries(B.PRESETS)) {
   if (!S.weapon || S.weapon.type === "none") continue;
-  const w = B.weightClass(S.mass_g), b = bite(S, w), C = D.classes[String(w)];
+  const w = B.weightClass(S.mass_g), b = Dr.bite(B.build(S), w), C = D.classes[String(w)];
   md.push(`| ${S.name} | ${w} lb | ${b ? f2(b.dv) : "no hit (did not reach the box in 2 s)"} | ${b ? f2(b.J) : "-"} | ${C.hit_dv.map(f2).join(" / ")} | ${C.hit_impulse.map(f2).join(" / ")} |`);
 }
 md.push(``, `The rig steers at the box while the weapon spins up and while it creeps in at 35 % stick, because a horizontal blade's spin-up reaction turns the robot.`, ``);

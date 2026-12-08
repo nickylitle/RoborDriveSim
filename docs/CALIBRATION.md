@@ -16,22 +16,11 @@ Written by `node tools/compare.js` from roborcv's measurements of 533 processed 
 |---|---|---|---|---|---|---|
 | **Real 3 lb robots** (376 robot-fights) | 3 lb | 0.48 [0.02, 1.08] | 2.81 [1.31, 7.40] | 6.53 [1.87, 32.81] | 7.49 [2.43, 30.99] | 8.94 [3.60, 14.11] |
 | Flapjack | 3 lb | 0.99 | 4.28 | 8.81 | 10.51 | 11.61 |
-| Undercutter | 3 lb | 1.29 | 3.89 | 11.99 | 12.24 | 12.42 |
-| Vertical spinner | 3 lb | 1.35 | 3.91 | 12.87 | 12.88 | 10.53 |
-| Drum spinner | 3 lb | 1.02 | 3.95 | 9.92 | 9.53 | 12.73 |
-| Shell spinner | 3 lb | 1.08 | 3.15 | 9.60 | 9.29 | 9.73 |
-| Split-pod vertical | 3 lb | 1.43 | 3.93 | 11.74 | 12.04 | 15.50 |
-| Hub undercutter | 3 lb | 1.36 | 3.53 | 11.76 | 11.49 | 10.77 |
-| Fork wedge | 3 lb | 1.35 | 4.89 | 10.75 | 11.44 | 12.24 |
-| Big-wheel | 3 lb | 0.69 | 4.70 | 5.25 | 6.43 | 14.10 |
-| Big-wheel coaxial | 3 lb | 0.71 | 3.91 | 4.93 | 7.41 | 13.71 |
-| Eggbeater | 3 lb | 1.59 | 4.27 | 14.14 | 14.30 | 10.20 |
-| 4WD pusher | 3 lb | 0.91 | 2.02 | 9.36 | 8.82 | 12.45 |
-| Pinevictus (real, fitted) | 3 lb | 1.47 | 4.27 | 13.58 | 14.24 | 10.25 |
-| ColdSnap (real, fitted) | 3 lb | 1.17 | 3.33 | 10.15 | 12.61 | 13.62 |
+| Pinevictus (real, fitted) | 3 lb | 1.45 | 4.28 | 12.32 | 14.98 | 13.56 |
+| Zenith (real, fitted) | 3 lb | 1.12 | 2.96 | 9.27 | 10.97 | 11.43 |
 | **Real 12 lb robots** (434 robot-fights) | 12 lb | 0.63 [0.07, 1.43] | 3.32 [1.38, 9.51] | 7.15 [2.75, 38.92] | 7.09 [3.13, 37.11] | 7.99 [2.82, 13.80] |
 | Buzzzz-Kill (real, fitted) | 12 lb | 0.89 | 3.35 | 6.38 | 10.06 | 15.64 |
-| Maximizer (real, fitted) | 12 lb | 1.18 | 3.98 | 9.70 | 13.47 | 14.24 |
+| Maximizer (real, fitted) | 12 lb | 1.19 | 3.99 | 8.45 | 14.00 | 12.42 |
 | **Real 30 lb robots** (256 robot-fights) | 30 lb | 0.66 [0.13, 2.13] | 3.66 [2.14, 11.64] | 7.55 [3.87, 53.08] | 8.24 [3.92, 53.70] | 7.33 [4.20, 11.41] |
 
 - The p95 ends of accel, braking and top speed are tracking glitches (a robot does not reach 30 m/s²); the launch is the trustworthy one.
@@ -42,10 +31,10 @@ Written by `node tools/compare.js` from roborcv's measurements of 533 processed 
 
 | Robot | Fights | Launch: fitted to / sim | Top speed v99: fitted to / sim | Weapon rpm (tone) | Spin-up t90: measured / sim | Limits of the fit |
 |---|---|---|---|---|---|---|
-| Buzzzz-Kill | 14 | 0.90 / 0.89 m | 3.36 / 3.35 m/s | 7276 | 0.82 / 0.82 s | none |
-| Maximizer | 16 | 1.18 / 1.18 m | 3.98 / 3.98 m/s | 7276 | 0.82 / 0.82 s | none |
-| Pinevictus | 9 | 1.10 / 1.47 m | 4.26 / 4.27 m/s | 14773 | 0.75 / 0.76 s | drive: even a 5 A limit launches further than this robot ever did; it was never driven flat out from rest in free space, or the floor grips less |
-| ColdSnap | 4 | 1.15 / 1.17 m | 3.32 / 3.33 m/s | 13247 | 0.95 / 0.95 s | none |
+| Buzzzz-Kill | 14 | 0.90 / 0.89 m | 3.36 / 3.35 m/s | 7276 | 0.82 / 0.82 s | hits: even with no cap a full bite moves the target only 3.30 m/s, not 5.46: the blade carries too little momentum |
+| Maximizer | 16 | 1.18 / 1.19 m | 3.98 / 3.99 m/s | 7276 | 0.82 / 0.83 s | hits: even with no cap a full bite moves the target only 4.70 m/s, not 5.46: the blade carries too little momentum |
+| Pinevictus | 9 | 1.10 / 1.45 m | 4.26 / 4.28 m/s | 14773 | 0.75 / 0.76 s | drive: even a 5 A limit launches further than this robot ever did (1.45 m against 1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch 2.13 m at p95 in the 16 ft cage. |
+| Zenith | 38 | 0.72 / 1.12 m | 2.96 / 2.96 m/s | 11575 | 0.95 / 0.94 s | drive: even a 5 A limit launches further than this robot ever did (1.12 m against 0.72 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs. Grip is not the limit: 30 lb robots launch 2.13 m at p95 in the 16 ft cage. |
 
 What each robot's numbers come from (measured, from CAD, fitted or assumed) is in its Setup notes and in src/nhrl_robots.js (`sources`).
 
@@ -55,18 +44,15 @@ Measured (same robot, same fight, robots apart): robots with a horizontal-axis w
 
 The sim is set to the stick that turns at 5.3 rad/s with the weapon off (how drivers actually turn), then the weapon is spun up and the same stick held. Full stick is shown too. True yaw rate, 0.5 to 1.5 s into the turn.
 
-| Robot | Weapon axis | Stick for 5.3 rad/s | Same stick, weapon at speed, rad/s | Change (measured about −25 %) | Full stick: off / on, rad/s | A wheel off the floor (same stick, weapon on) |
-|---|---|---|---|---|---|---|
-| Vertical spinner | horizontal | 9 % | 0.77 | -85 % | 28.49 / 1.68 | 32 % of the time |
-| Drum spinner | horizontal | 10 % | 1.19 | -78 % | 44.13 / 3.47 | 100 % of the time |
-| Eggbeater | horizontal | 11 % | 0.96 | -82 % | 41.53 / 1.16 | 100 % of the time |
-| Split-pod vertical | horizontal | 9 % | 1.48 | -72 % | 47.33 / 2.12 | 90 % of the time |
-| Pinevictus | horizontal | 11 % | 1.80 | -66 % | 41.58 / 1.25 | 100 % of the time |
-| Undercutter | vertical (no gyro in a turn) | 12 % | 5.26 | -1 % | 30.20 / 29.86 | 0 % of the time |
-| Flapjack | vertical (no gyro in a turn) | 11 % | 5.30 | 0 % | 29.48 / 29.41 | 0 % of the time |
-| Buzzzz-Kill | vertical (no gyro in a turn) | 23 % | 5.28 | 0 % | 15.04 / 15.06 | 0 % of the time |
+| Robot | Weapon axis | Stick for 5.3 rad/s | Same stick, weapon at speed, rad/s | Change (measured about −25 %) | Full stick: off / on, rad/s | Best turn with the weapon up, any stick (measured p90 3.1 for horizontal axis) | A wheel off the floor (same stick, weapon on) |
+|---|---|---|---|---|---|---|---|
+| Flapjack | vertical (no gyro in a turn) | 11 % | 5.30 | 0 % | 29.48 / 29.41 | - | 0 % of the time |
+| Buzzzz-Kill | vertical (no gyro in a turn) | 23 % | 5.28 | 0 % | 15.04 / 15.06 | - | 0 % of the time |
+| Maximizer | vertical (no gyro in a turn) | 16 % | 5.28 | 0 % | 32.45 / 32.34 | - | 0 % of the time |
+| Pinevictus | horizontal | 10 % | 1.55 | -71 % | 40.58 / 2.23 | 2.23 | 100 % of the time |
+| Zenith | vertical (no gyro in a turn) | 18 % | 5.29 | 0 % | 23.96 / 24.01 | - | 0 % of the time |
 
-**The sim's horizontal-axis robots lose far more turning than real ones.** Possible causes, none tuned away: (1) the tone may count two sound cycles a turn (two teeth), so the real weapons spin at half the assumed rpm and carry half the angular momentum; (2) drivers push the stick further with the weapon up to keep their turn rate, so the measured drop understates the physics; (3) the assumed weapon masses and diameters. The precession itself is plain physics (torque = ω × H): a spinning weapon resists being turned, and the sim lifts a wheel the same way real verticals hop when they turn hard.
+**Hand check.** A spinning weapon pushes back on a turn with a torque H × turn rate (H, its angular momentum). A robot turns flat only while gravity on its inner wheels (m g × half the track) can hold that. Pinevictus: 2.12 rad/s (H 0.447 N m s), so matching 3.1 rad/s takes 32 % less H. The measured 3.1 rad/s is the p90 of all horizontal-axis robots with the weapon up, so it is what drivers reach, easing off the stick, near their robots' limits. Past the limit the inner side unloads: the lighter-loaded wheel lifts first, that side loses traction, and the turn slows, which is why the sim's same-stick drop is bigger than the measured one. **H is the soft number:** a real robot's blade mass is fitted from its spin-up at an assumed weapon ESC limit, and H scales with that guess. Pinevictus's own weapon-up turning, once roborcv reports it per robot, would pin H down directly.
 
 ## 4. Hits: one full bite against the measured hits
 
@@ -74,20 +60,11 @@ The struck robot's velocity change and impulse per valid hit as roborcv measured
 
 | Robot | Class | Sim: struck dv, m/s | Sim: impulse, N s | Measured dv p10 / p50 / p90 / p99 | Measured impulse p10 / p50 / p90 / p99 |
 |---|---|---|---|---|---|
-| Flapjack | 3 lb | 3.71 | 4.97 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Undercutter | 3 lb | 3.64 | 4.88 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Vertical spinner | 3 lb | 5.45 | 7.31 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Drum spinner | 3 lb | 7.22 | 9.68 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Shell spinner | 3 lb | no hit (did not reach the box in 2 s) | - | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Split-pod vertical | 3 lb | 5.49 | 7.37 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Hub undercutter | 3 lb | 4.20 | 5.64 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Big-wheel | 3 lb | 3.58 | 4.80 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Big-wheel coaxial | 3 lb | 4.32 | 5.79 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Eggbeater | 3 lb | 6.18 | 8.29 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| Buzzzz-Kill | 12 lb | 2.47 | 13.24 | 0.63 / 1.87 / 5.48 / 13.07 | 3.37 / 9.98 / 29.27 / 69.81 |
-| Maximizer | 12 lb | 2.47 | 13.26 | 0.63 / 1.87 / 5.48 / 13.07 | 3.37 / 9.98 / 29.27 / 69.81 |
-| Pinevictus | 3 lb | 4.18 | 5.61 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
-| ColdSnap | 3 lb | 2.43 | 3.26 | 0.64 / 2.14 / 5.24 / 11.50 | 0.86 / 2.86 / 7.01 / 15.37 |
+| Flapjack | 3 lb | 5.86 | 7.86 | 0.71 / 2.18 / 5.19 / 11.16 | 0.95 / 2.92 / 6.92 / 14.92 |
+| Buzzzz-Kill | 12 lb | 3.05 | 16.33 | 0.63 / 1.87 / 5.46 / 13.07 | 3.37 / 9.99 / 29.22 / 69.79 |
+| Maximizer | 12 lb | 4.70 | 25.20 | 0.63 / 1.87 / 5.46 / 13.07 | 3.37 / 9.99 / 29.22 / 69.79 |
+| Pinevictus | 3 lb | 4.90 | 6.57 | 0.71 / 2.18 / 5.19 / 11.16 | 0.95 / 2.92 / 6.92 / 14.92 |
+| Zenith | 3 lb | 4.55 | 6.10 | 0.71 / 2.18 / 5.19 / 11.16 | 0.95 / 2.92 / 6.92 / 14.92 |
 
 The rig steers at the box while the weapon spins up and while it creeps in at 35 % stick, because a horizontal blade's spin-up reaction turns the robot.
 
