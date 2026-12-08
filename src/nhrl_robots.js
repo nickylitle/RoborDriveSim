@@ -511,27 +511,27 @@
   "body": {
    "pts": [
     [
-     -10,
+     -5,
      112
     ],
     [
-     -24,
+     -17,
      106
     ],
     [
-     -30,
-     92
+     -21,
+     94
     ],
     [
-     -30,
-     -92
+     -21,
+     -94
     ],
     [
-     -24,
+     -17,
      -106
     ],
     [
-     -10,
+     -5,
      -112
     ],
     [
@@ -655,7 +655,7 @@
    "hit_take": "fitted per weight class: a full bite by the class's real robots lands at the p90 of measured struck-robot dv (5.15 m/s)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.08 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.10 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
   ],
   "fit": {
    "target": {
@@ -666,12 +666,12 @@
     "hit_dv": 5.15
    },
    "got": {
-    "v99": 2.732,
-    "launch": 1.076,
+    "v99": 2.762,
+    "launch": 1.099,
     "t90": 0.942,
-    "acc99": 10.43,
-    "dec99": 10.08,
-    "turn99": 12.96,
+    "acc99": 10.94,
+    "dec99": 10.86,
+    "turn99": 12.14,
     "hit_dv": 5.96
    }
   }

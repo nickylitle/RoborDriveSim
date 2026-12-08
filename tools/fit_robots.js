@@ -93,11 +93,13 @@ const PINE = {
 // rear bar, inside rounded TPU end caps; a narrow neck running forward, and a horizontal blade on a belt at the front
 // of the neck, riding on a skid under its hub. The blade spans about 0.65 of the bar in the render (it is nearer the
 // camera), so about 140 mm. The rounded caps matter: with square bar ends and a blade nearly as wide as the bar, it
-// stood on its side on the bar end and the blade's rim. Its builder lists no parts, so motors and battery are assumed.
+// stood on its side on the bar end and the blade's rim. The wheels show through the caps front and back, so their
+// treads reach the back of the bar (1.5 mm proud): on its end it rests on its round wheels and falls off, as the real one
+// gets off its end. Its builder lists no parts, so motors and battery are assumed.
 const ZENITH = {
   name: "Zenith", archetype: "3 lb wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big belt-driven blade at the front of a neck",
   mass_g: 1341, cog: { x: 35, y: 0, h: 22 }, moi_auto: true,
-  body: { pts: [[-10, 112], [-24, 106], [-30, 92], [-30, -92], [-24, -106], [-10, -112], [8, -112], [22, -106], [28, -92], [28, -26],
+  body: { pts: [[-5, 112], [-17, 106], [-21, 94], [-21, -94], [-17, -106], [-5, -112], [8, -112], [22, -106], [28, -92], [28, -26],
                [150, -26], [150, 26], [28, 26], [28, 92], [22, 106], [8, 112]], z0: 6, z1: 42 },
   wheels: [w(0, 100, 45, "L", { w: 18 }), w(0, -100, 45, "R", { w: 18 })], linked: false, motors_per_side: 1,
   tire: "urethane", skids: [{ x: 150, y: 0, type: "steel" }],
