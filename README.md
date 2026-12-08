@@ -211,7 +211,7 @@ has them, else its class's pooled robots (Flapjack uses the 3 lb undercutters).
 
 **Turning with a drum or beater up.** The spinning weapon loads one side as the robot turns, so a light stick only
 walks it in a circle. Like a real driver, it turns these robots on the spot at full stick, in short bursts, when it is
-well off target. Each robot's weapon-up turn rate is measured at the start with a test spin (Pinevictus about 4 rad/s;
+over 20 deg off target. That gives Pinevictus its real turning (3.4 against 3.3 rad/s p90) and wall time. Each robot's weapon-up turn rate is measured at the start with a test spin (Pinevictus about 4 rad/s;
 its real fights: p90 6.0).
 
 | Knob | From |

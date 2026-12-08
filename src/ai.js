@@ -195,10 +195,11 @@
           break;
         }
       }
-      // weapon-up turning (see the constructor): well off the lead point with a drum or beater at speed, it turns on
-      // the spot at full stick, re-deciding every 10 ms, so the turns come in bursts (upright only: that is where the
-      // test spin measured it)
-      if (this.gyro && !st.upsideDown && me.ww > 0.3 * this.wTop && Math.abs(err) > Math.max(k.aimTol, 0.35)
+      // weapon-up turning (see the constructor): over 20 deg off the lead point with a drum or beater at speed, it turns
+      // on the spot at full stick, re-deciding every 10 ms, so the turns come in bursts (upright only: that is where the
+      // test spin measured it). 20 deg gives Pinevictus its real fights' turning (p90 3.4 rad/s against 3.3) and wall
+      // time (24-30 % against 28 %); 10 deg overshoots its p99 (12 against 7); its 32 deg aim gave 1.8 rad/s
+      if (this.gyro && !st.upsideDown && me.ww > 0.3 * this.wTop && Math.abs(err) > (k.burst !== undefined ? k.burst : 0.35)
         && (this.state === "approach" || this.state === "lineup" || this.state === "wait")) {
         const s = Math.sign(err); u = { L: -s, R: s };
       }
