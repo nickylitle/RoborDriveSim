@@ -94,6 +94,17 @@
         for (let i = 0; i < 5000; i++) { g.step({ L: -1, R: 1, W: 1 }); if (i >= 2000) ru += Math.abs(g.w[2]) / 3000; }
         this.rUp = Math.max(ru, 0.5);
       }
+      // spin-up twist: the weapon motor's reaction turns the robot, and driving uses up the tires' grip. A robot with
+      // little grip on yaw (Flapjack: 65 % of its weight on a mu 0.2 skid) spins round several times if it spins up
+      // while moving, and only about 20 deg with the sticks centred, so it holds the sticks centred while the weapon
+      // speeds up. Test: spin the weapon up while driving straight at half stick; over 1 rad of yaw means it twists
+      this.twist = false;
+      if (W) {
+        const g = new P.Sim(R, { arena: 0, ceiling: 0 }); g.reset({ x: 0, y: 0, psi: 0 }); let yaw = 0;
+        for (let i = 0; i < 3000; i++) g.step({ L: 0.5, R: 0.5, W: 0 });
+        for (let i = 0; i < 5000; i++) { g.step({ L: 0.5, R: 0.5, W: 1 }); yaw += g.w[2] * 1e-4; }
+        this.twist = Math.abs(yaw) > 1;
+      }
       if (level === "peak") Object.assign(this.k, {
         from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",
         cruise: 0.95 * this.vFull, hitSpeed: Math.max(this.k.hitSpeed, 0.6 * this.vFull), turn: this.rFull, turnMax: this.rFull,
@@ -104,7 +115,7 @@
     }
     reset() {
       this.state = "spinup"; this.t0 = this.sim.t; this.tState = this.sim.t; this.tCmd = -1;
-      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null;
+      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined;
     }
     go(s) { this.state = s; this.tState = this.sim.t; this.stuck = 0; }
 
@@ -129,9 +140,12 @@
       // the weapon: on after the reaction. A hit's energy goes with rpm squared, so it is ready once it holds enough of
       // its top energy: 80 % for a peak driver, less for an eager real one (about 60 % at typical aggression). After a
       // hit or a stop it is useless for about its spin-up time (t90), and it holds off meanwhile
+      // Upside down, a drum or beater on a reversible ESC runs backwards (wsg -1), so its teeth still strike up and
+      // away rather than down into a floor-backed opponent, which threw the attacker over (as the app does for you)
       const W = me.c.weapon, eFrac = k.level === "peak" ? 0.8 : 0.8 - 0.3 * k.aggression;
-      const ready = !W || !this.o.weapon || me.ww >= Math.sqrt(eFrac) * this.wTop
-        || (this.wOn !== null && t - this.wOn > 2 * k.spinup && me.ww > 0.4 * this.wTop);
+      const wsg = st.upsideDown && me.c.wrev && W && W.type !== "horizontal" ? -1 : 1, wNow = me.ww * wsg;
+      const ready = !W || !this.o.weapon || wNow >= Math.sqrt(eFrac) * this.wTop
+        || (this.wOn !== null && t - this.wOn > 2 * k.spinup && wNow > 0.4 * this.wTop);
       const hitNow = me.hits.length && me.hits[me.hits.length - 1].t > this.lastHit ? me.hits[me.hits.length - 1].t : null;
       if (hitNow) this.lastHit = hitNow;
       const inS = t - this.tState;
@@ -199,10 +213,16 @@
       // on the spot at full stick, re-deciding every 10 ms, so the turns come in bursts (upright only: that is where the
       // test spin measured it). 20 deg gives Pinevictus its real fights' turning (p90 3.4 rad/s against 3.3) and wall
       // time (24-30 % against 28 %); 10 deg overshoots its p99 (12 against 7); its 32 deg aim gave 1.8 rad/s
-      if (this.gyro && !st.upsideDown && me.ww > 0.3 * this.wTop && Math.abs(err) > (k.burst !== undefined ? k.burst : 0.35)
+      if (this.gyro && !st.upsideDown && wNow > 0.3 * this.wTop && Math.abs(err) > (k.burst !== undefined ? k.burst : 0.35)
         && (this.state === "approach" || this.state === "lineup" || this.state === "wait")) {
         const s = Math.sign(err); u = { L: -s, R: s };
       }
+      // spin-up twist (see the constructor): sticks centred while the weapon is still speeding up (under 90 % of top
+      // and gaining over 20 % of top a second), except when striking or getting unstuck
+      const wAbs = Math.abs(me.ww), gain = this.wPrev === undefined ? 0 : (wAbs - this.wPrev) / 0.01;
+      this.wPrev = wAbs;
+      if (this.twist && this.wOn !== null && this.o.weapon && wAbs < 0.9 * this.wTop && gain > 0.2 * this.wTop
+        && this.state !== "strike" && this.state !== "unstick") u = { L: 0, R: 0 };
       // stuck: driving (not striking) for 0.8 s but it has moved under 4 cm and turned under 0.4 rad (a wall, a corner,
       // the other robot, sitting on top of it). Each time, it tries the other way out.
       const pushing = Math.abs(u.L) + Math.abs(u.R) > 0.5, free = this.state !== "strike" && this.state !== "spinup" && this.state !== "unstick";
@@ -216,7 +236,7 @@
       // sides swap AND its throttle reverses, as the app's auto invert does for a person. Checked in the sim: full
       // forward on a flipped Flapjack drives it backward, so swapping the sides alone would send it the wrong way
       if (st.upsideDown) u = { L: -u.R, R: -u.L };
-      this.u = { L: u.L, R: u.R, W: this.wOn !== null && this.o.weapon ? 1 : 0 };
+      this.u = { L: u.L, R: u.R, W: this.wOn !== null && this.o.weapon ? wsg : 0 };
       return this.u;
     }
   }

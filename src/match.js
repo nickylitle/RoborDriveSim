@@ -104,9 +104,10 @@
   // back during the hit (as weaponHit does); off only in the momentum test
   function toothHit(A, B, floor = true) {
     const c = A.c, W = c.weapon;
-    if (!W || A.ww < 5) return null;
+    const sg = A.ww < 0 ? -1 : 1, ws = Math.abs(A.ww);       // spin sense (a reversed weapon runs backwards) and speed
+    if (!W || ws < 5) return null;
     const period = 2 * Math.PI / Math.max(W.teeth, 1);
-    if (A.wangle - A.lastBite < period) return null;
+    if (Math.abs(A.wangle - A.lastBite) < period) return null;
     const q = A.q, cw = add(A.p, qrot(q, c.wc)), a = qrot(q, c.waxis);
     // B's points nearest the blade's centre, in its own frame: on its solid, and on its weapon (a blade or drum that
     // sticks out is hit first: it is fixed to B through its bearing, so B takes the impulse; its spin is not changed)
@@ -126,26 +127,26 @@
     }
     if (!best) return null;
     const { rad, rr } = best;
-    const tdir = mul(cross(a, rad), 1 / rr);             // where the tooth is going
+    const tdir = mul(cross(a, rad), sg / rr);            // where the tooth is going
     // the impulse acts at the tooth, in the blade's plane: then the blade's lost spin, the kick at the bearing and the
     // struck robot's gain add up to no change in angular momentum (exactly)
     const tp = add(cw, rad), rA = sub(tp, A.p), rB = sub(tp, B.p), rc = sub(cw, A.p);
     const vA = add(A.v, cross(qrot(q, A.w), rA)), vB = add(B.v, cross(qrot(B.q, B.w), rB));
-    const vrel = A.ww * rr + dot(sub(vA, vB), tdir);
+    const vrel = ws * rr + dot(sub(vA, vB), tdir);
     if (vrel <= 0) return null;
     // effective masses along the tooth: the struck robot, the blade (I / r^2), the attacker behind the bearing
     const invI = (I, Iq, r) => { const b = qrot(qconj(Iq), cross(r, tdir)); return b[0] * b[0] / I[0] + b[1] * b[1] / I[1] + b[2] * b[2] / I[2]; };
     const kB = 1 / B.R.m + invI(B.c.I, B.q, rB), kW = rr * rr / W.I, kA = 1 / A.R.m + invI(c.I, q, rc);
     let J = (1 + W.bite_e) * vrel / (kB + kW + kA);
     const take = W.hit_take !== undefined ? W.hit_take : 0.5;          // the share of its energy one tooth can take
-    const Jmax = W.I * A.ww * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
+    const Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
     if (J > Jmax) J = Jmax;
     const Jv = mul(tdir, J), E0 = 0.5 * W.I * A.ww * A.ww;
     // the struck robot, at the tooth
     B.v = add(B.v, mul(Jv, 1 / B.R.m));
     const dB = qrot(qconj(B.q), cross(rB, Jv)); B.w = [B.w[0] + dB[0] / B.c.I[0], B.w[1] + dB[1] / B.c.I[1], B.w[2] + dB[2] / B.c.I[2]];
     // the blade slows; the attacker is kicked back at the bearing
-    A.ww = Math.max(0, A.ww - J * rr / W.I);
+    A.ww = sg * Math.max(0, ws - J * rr / W.I);
     A.v = sub(A.v, mul(Jv, 1 / A.R.m));
     const dA = qrot(qconj(q), cross(rc, Jv)); A.w = [A.w[0] - dA[0] / c.I[0], A.w[1] - dA[1] / c.I[1], A.w[2] - dA[2] / c.I[2]];
     if (floor) {                                        // the floor pushes back during the hit (see weaponHit)
@@ -153,7 +154,7 @@
       B.floorReact(B.v, B.w, B.q, B.R.m, B.c.I, B.groundPoints());
     }
     A.lastBite = A.wangle;
-    const hit = { t: A.t, J, dE: E0 - 0.5 * W.I * A.ww * A.ww, x: tp[0], y: tp[1], z: tp[2], vtip: A.ww * rr, dv: J / B.R.m };
+    const hit = { t: A.t, J, dE: E0 - 0.5 * W.I * A.ww * A.ww, x: tp[0], y: tp[1], z: tp[2], vtip: ws * rr, dv: J / B.R.m };
     A.hits.push(hit); if (A.hits.length > 50) A.hits.shift();
     return hit;
   }
