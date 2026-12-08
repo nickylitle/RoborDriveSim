@@ -84,6 +84,7 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
     m.reset({ x: 0, y: -0.6, psi: Math.PI / 2 }, { x: 0, y: 0.6, psi: -Math.PI / 2 });
     while (m.t < 2) m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 });               // spin up, facing it
     m.b.reset({ x: m.a.p[0] - 0.9 * Math.sin(m.a.state.psi), y: m.a.p[1] + 0.9 * Math.cos(m.a.state.psi), psi: 0 });  // now 90 deg to its left
+    d.go("approach");      // a peak driver may have reached it and be striking: start the turn from closing in
     let u = null; for (let i = 0; i < 300; i++) { m.step(u = d.cmd(m.b), { L: 0, R: 0, W: 0 }); }
     check(d.gyro && d.rUp > 2 && d.rUp < 8 && u.L === -1 && u.R === 1, "AI: a beater at speed turns toward a robot 90 deg off in a full-stick burst",
       `weapon-up turn ${d.rUp.toFixed(2)} rad/s (off ${d.rFull.toFixed(1)}); sticks ${u.L}, ${u.R}`); }

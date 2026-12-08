@@ -63,12 +63,12 @@ Each robot drives its weapon, at full speed, into the real robots of its class 4
 
 | Robot | Class | Sim dv p10 / p50 / p90, m/s | Measured dv p10 / p50 / p90 / p99 | Sim: struck robot's spin p50 / p90, rad/s | Measured spin p50 / p90 (n) | Sim: its hits that throw | Sim: thrown when struck | Measured: launches per hit | Sim throw height p90, m | Measured throw height p50 / p90 (n) | Sim: teeth that glance | Measured glances |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Flapjack | 3 lb | 1.63 / 3.37 / 5.01 | 0.77 / 2.20 / 5.15 / 11.16 | 10.5 / 25.6 | 10.7 / 31.0 (278) | 4 % | 3 % | 12.2 % | 0.20 | 0.33 / 0.35 (2) | 59 % | 66 to 82 % |
-| Pinevictus | 3 lb | 1.58 / 3.25 / 4.42 | 0.77 / 2.20 / 5.15 / 11.16 | 4.8 / 26.7 | 10.7 / 31.0 (278) | 13 % | 15 % | 12.2 % | 0.15 | 0.33 / 0.35 (2) | 61 % | 66 to 82 % |
-| Zenith | 3 lb | 1.36 / 2.56 / 3.81 | 0.77 / 2.20 / 5.15 / 11.16 | 8.8 / 18.8 | 10.7 / 31.0 (278) | 2 % | 2 % | 12.2 % | 0.16 | 0.33 / 0.35 (2) | 66 % | 66 to 82 % |
-| :3 | 3 lb | 1.64 / 2.98 / 4.08 | 0.77 / 2.20 / 5.15 / 11.16 | 12.4 / 26.1 | 10.7 / 31.0 (278) | 5 % | 3 % | 12.2 % | 0.13 | 0.33 / 0.35 (2) | 49 % | 66 to 82 % |
-| Buzzzz-Kill | 12 lb | 2.15 / 3.69 / 5.20 | 0.67 / 2.07 / 5.51 / 13.04 | 5.6 / 19.7 | 7.2 / 25.3 (271) | 5 % | 7 % | 16.4 % | 0.54 | 0.33 / 1.13 (73) | 57 % | 66 to 82 % |
-| Maximizer | 12 lb | 2.89 / 4.74 / 6.38 | 0.67 / 2.07 / 5.51 / 13.04 | 8.7 / 26.9 | 7.2 / 25.3 (271) | 11 % | 9 % | 16.4 % | 0.42 | 0.33 / 1.13 (73) | 60 % | 66 to 82 % |
+| Flapjack | 3 lb | 1.68 / 3.70 / 4.98 | 0.77 / 2.20 / 5.15 / 11.16 | 11.5 / 30.6 | 10.7 / 31.0 (278) | 4 % | 0 % | 12.2 % | 0.19 | 0.33 / 0.35 (2) | 57 % | 66 to 82 % |
+| Pinevictus | 3 lb | 1.60 / 3.27 / 4.70 | 0.77 / 2.20 / 5.15 / 11.16 | 4.9 / 26.9 | 10.7 / 31.0 (278) | 15 % | 23 % | 12.2 % | 1.60 | 0.33 / 0.35 (2) | 53 % | 66 to 82 % |
+| Zenith | 3 lb | 1.22 / 2.59 / 3.84 | 0.77 / 2.20 / 5.15 / 11.16 | 9.7 / 22.1 | 10.7 / 31.0 (278) | 5 % | 2 % | 12.2 % | 0.15 | 0.33 / 0.35 (2) | 61 % | 66 to 82 % |
+| :3 | 3 lb | 1.31 / 3.26 / 4.41 | 0.77 / 2.20 / 5.15 / 11.16 | 15.3 / 31.4 | 10.7 / 31.0 (278) | 7 % | 2 % | 12.2 % | 0.16 | 0.33 / 0.35 (2) | 50 % | 66 to 82 % |
+| Buzzzz-Kill | 12 lb | 1.86 / 3.45 / 4.59 | 0.67 / 2.07 / 5.51 / 13.04 | 6.2 / 21.0 | 7.2 / 25.3 (271) | 7 % | 7 % | 16.4 % | 0.56 | 0.33 / 1.13 (73) | 56 % | 66 to 82 % |
+| Maximizer | 12 lb | 2.58 / 4.59 / 5.89 | 0.67 / 2.07 / 5.51 / 13.04 | 9.1 / 30.0 | 7.2 / 25.3 (271) | 9 % | 9 % | 16.4 % | 0.26 | 0.33 / 1.13 (73) | 62 % | 66 to 82 % |
 
 The launches per hit include every weapon type in the class (wedges and flippers throw too), and a throw roborcv saw only once is still one launch, so the share is rough. The throw heights come from few fights at 3 lb. **Robots with a drum or beater at speed are the ones thrown:** a hit that spins one turns, through its weapon's gyro, into a roll that can lift it, so Pinevictus is thrown far more often than the others (real Pinevictus: about 12 % of the hits on it). With the bare tooth point as the lever, struck 3 lb robots spun at about twice the measured rate and Pinevictus was thrown on 55 to 70 % of hits. Horizontal spinners mostly knock each other sideways, so the 12 lb robots cannot be thrown as often as real 12 lb hits launch a robot and take the 3 lb grip.
 

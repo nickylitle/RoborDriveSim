@@ -113,9 +113,9 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 70,
-    "catch_mu": 0.138,
-    "hit_lever": 0.838
+    "hit_take": 63.7,
+    "catch_mu": 0.069,
+    "hit_lever": 0.993
    }
   },
   "base": "buzzzzkill",
@@ -152,12 +152,12 @@
     "dec99": 10.06,
     "turn99": 15.64,
     "hit": {
-     "dv90": 5.54,
-     "dyaw50": 7.3,
-     "dyaw90": 20.5,
+     "dv90": 5.51,
+     "dyaw50": 7,
+     "dyaw90": 22.6,
      "thrown": 0.077,
-     "rise90": 0.48,
-     "glance": 0.6
+     "rise90": 0.38,
+     "glance": 0.59
     }
    }
   },
@@ -286,9 +286,9 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 70,
-    "catch_mu": 0.138,
-    "hit_lever": 0.838
+    "hit_take": 63.7,
+    "catch_mu": 0.069,
+    "hit_lever": 0.993
    }
   },
   "base": "maximizer",
@@ -332,12 +332,12 @@
     "dec99": 13.85,
     "turn99": 12.85,
     "hit": {
-     "dv90": 5.54,
-     "dyaw50": 7.3,
-     "dyaw90": 20.5,
+     "dv90": 5.51,
+     "dyaw50": 7,
+     "dyaw90": 22.6,
      "thrown": 0.077,
-     "rise90": 0.48,
-     "glance": 0.6
+     "rise90": 0.38,
+     "glance": 0.59
     }
    }
   }
@@ -487,8 +487,8 @@
    "rpm_cap": 14773,
    "adv": {
     "hit_take": 32.7,
-    "catch_mu": 0.138,
-    "hit_lever": 0.505
+    "catch_mu": 0.069,
+    "hit_lever": 0.585
    }
   },
   "base": "pinevictus",
@@ -535,12 +535,12 @@
     "dec99": 13.8,
     "turn99": 13.49,
     "hit": {
-     "dv90": 4.76,
-     "dyaw50": 9.4,
-     "dyaw90": 22.8,
-     "thrown": 0.121,
-     "rise90": 0.19,
-     "glance": 0.57
+     "dv90": 4.66,
+     "dyaw50": 9.9,
+     "dyaw90": 27,
+     "thrown": 0.12,
+     "rise90": 0.17,
+     "glance": 0.51
     }
    }
   }
@@ -685,8 +685,8 @@
    "rpm_cap": 11575,
    "adv": {
     "hit_take": 32.7,
-    "catch_mu": 0.138,
-    "hit_lever": 0.505
+    "catch_mu": 0.069,
+    "hit_lever": 0.585
    }
   },
   "base": "zenith",
@@ -728,12 +728,12 @@
     "dec99": 9.8,
     "turn99": 14.75,
     "hit": {
-     "dv90": 4.76,
-     "dyaw50": 9.4,
-     "dyaw90": 22.8,
-     "thrown": 0.121,
-     "rise90": 0.19,
-     "glance": 0.57
+     "dv90": 4.66,
+     "dyaw50": 9.9,
+     "dyaw90": 27,
+     "thrown": 0.12,
+     "rise90": 0.17,
+     "glance": 0.51
     }
    }
   }
@@ -874,8 +874,8 @@
    "rpm_cap": 11575,
    "adv": {
     "hit_take": 32.7,
-    "catch_mu": 0.138,
-    "hit_lever": 0.505
+    "catch_mu": 0.069,
+    "hit_lever": 0.585
    }
   },
   "base": "three",
@@ -917,23 +917,23 @@
     "dec99": 7.07,
     "turn99": 12.81,
     "hit": {
-     "dv90": 4.76,
-     "dyaw50": 9.4,
-     "dyaw90": 22.8,
-     "thrown": 0.121,
-     "rise90": 0.19,
-     "glance": 0.57
+     "dv90": 4.66,
+     "dyaw50": 9.9,
+     "dyaw90": 27,
+     "thrown": 0.12,
+     "rise90": 0.17,
+     "glance": 0.51
     }
    }
   }
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":32.7,"12":70}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":32.7,"12":63.7}, enumerable: false });
   // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot
-  Object.defineProperty(robots, "catch_mu", { value: {"3":0.138,"12":0.138}, enumerable: false });
+  Object.defineProperty(robots, "catch_mu", { value: {"3":0.069,"12":0.069}, enumerable: false });
   // the share of a tooth's sideways offset from the struck robot's COG that turns it, fitted for each weight class
-  Object.defineProperty(robots, "hit_lever", { value: {"3":0.505,"12":0.838}, enumerable: false });
+  Object.defineProperty(robots, "hit_lever", { value: {"3":0.585,"12":0.993}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

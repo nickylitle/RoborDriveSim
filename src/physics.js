@@ -535,7 +535,11 @@
       // effective mass): the box, the blade (it only turns: what the push does about its axle), the robot behind the bearing
       const vrel = sub(add(mul(tdir, ws * rr), vR), vT);
       const invI = (Ib, Iq, r, e) => { const rb = qrot(qconj(Iq), cross(r, e)); return rb[0] * rb[0] / Ib[0] + rb[1] * rb[1] / Ib[1] + rb[2] * rb[2] / Ib[2]; };
-      const rc0 = sub(cw, this.p), kOf = e => 1 / T.m + invI(T.I, T.q, rT, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / R.m + invI(c.I, q, rc0, e);
+      // the robot: the push at the bearing and the moment the blade does not take (moOf, as applied below), and how fast
+      // they move the tooth along e (the bearing's lever alone read it several times too stiff to a push along the axle: match.js)
+      const rc0 = sub(cw, this.p), moOf = e => { const mt = cross(sub(qp, cw), e); return add(cross(rc0, e), sub(mt, mul(a, dot(mt, a)))); };
+      const kR = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rR, e)); return Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]); };
+      const kOf = e => 1 / T.m + invI(T.I, T.q, rT, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / R.m + kR(e);
       // a rigid point impulse stops the blade dead on a solid hit (its tip is far lighter than the target), but real
       // armour crushes and the tooth bites only a few mm, so a blade keeps part of its speed: cap the energy one hit
       // can take (hit_take, a fraction, fitted per class), as the most the impulse may push back along the tooth
@@ -553,7 +557,7 @@
       this.v = sub(this.v, mul(Jv, 1 / R.m));
       // the robot takes the rest of the angular impulse: at the bearing, and the part of the tooth's moment that is not
       // about the blade's axle (the blade can only spin, so that part goes into the chassis)
-      const rc = sub(cw, this.p), mt = cross(sub(qp, cw), Jv), mo = add(cross(rc, Jv), sub(mt, mul(a, dot(mt, a))));
+      const mo = moOf(Jv);
       const mb = qrot(qconj(q), mo); this.w = [this.w[0] - mb[0] / c.I[0], this.w[1] - mb[1] / c.I[1], this.w[2] - mb[2] / c.I[2]];
       // the floor pushes back during the hit, not after it: without this the impulse rolled the robot (and the
       // box) straight into its soft tire springs, which threw it into the air on the rebound

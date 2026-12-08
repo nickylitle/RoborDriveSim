@@ -184,9 +184,14 @@
     const vA = add(A.v, cross(qrot(q, A.w), rA)), vB = add(B.v, cross(qrot(B.q, B.w), rB));
     const vrel = sub(add(mul(tdir, ws * rr), vA), vB);  // the tooth against B there
     // how hard each body resists a push along e (inverse effective mass): B at the tooth, the blade (it only turns),
-    // A behind the bearing
+    // and A, which takes the push at the bearing and the moment the blade does not (moOf, as applied below): how fast
+    // that moves the tooth along e (the chassis' turn included). With the bearing's lever alone, a push along the
+    // axle (a tilted blade's tooth coming down on a flat face) read A several times too stiff and came out too big:
+    // in Flapjack-Zenith fights its biggest such push on its own hits fell from 6.2 to 4.4 N s
     const invI = (I, Iq, r, e) => { const b = qrot(qconj(Iq), cross(r, e)); return b[0] * b[0] / I[0] + b[1] * b[1] / I[1] + b[2] * b[2] / I[2]; };
-    const kOf = e => 1 / B.R.m + invI(B.c.I, B.q, rB, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + invI(c.I, q, rc, e);
+    const moOf = e => { const mt = cross(sub(tp, cw), e); return add(cross(rc, e), sub(mt, mul(a, dot(mt, a)))); };
+    const kA = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rA, e)); return Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]); };
+    const kOf = e => 1 / B.R.m + invI(B.c.I, B.q, rB, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + kA(e);
     const take = W.hit_take !== undefined ? W.hit_take : 0.5;          // the share of its energy one tooth can take
     const Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
     const { Jv, caught } = P.toothPush(W, vrel, n, kOf, tdir, Jmax, best.r0, sub(A.v, B.v), period / ws, A.opts.catchAll ? 0 : A.rand());
@@ -200,7 +205,7 @@
     // the axle included (the entry point can sit off the blade's mid-plane): then angular momentum is kept exactly
     A.ww = sg * Math.max(0, ws - Jt * rr / W.I);
     A.v = sub(A.v, mul(Jv, 1 / A.R.m));
-    const mt = cross(sub(tp, cw), Jv), mo = add(cross(rc, Jv), sub(mt, mul(a, dot(mt, a))));
+    const mo = moOf(Jv);
     const dA = qrot(qconj(q), mo); A.w = [A.w[0] - dA[0] / c.I[0], A.w[1] - dA[1] / c.I[1], A.w[2] - dA[2] / c.I[2]];
     if (floor) {                                        // the floor pushes back during the hit (see weaponHit)
       A.floorReact(A.v, A.w, A.q, A.R.m, c.I, A.groundPoints());
