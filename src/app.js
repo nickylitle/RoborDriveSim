@@ -601,6 +601,12 @@
       else { m.right = pos(r.a, r.arev); m.left = neg(r.a, r.arev); m.fwd = pos(r.b, r.brev); m.back = neg(r.b, r.brev); }
       if (r.w) m.weapon = { a: r.w - 1, rest: r.wrev ? 1 : -1, full: r.wrev ? -1 : 1 };
       input.padmap = m; input.learning = null; savePad();
+      // the radio shapes its own sticks (rates, expo): the sim passes both channels straight through, the same for each.
+      // The keyboard defaults (steering at 60 % rate with 30 % expo) stacked on the radio's made steering far softer
+      // than throttle (owner, 2026-12-08)
+      const straight = ch => Object.assign({}, ch, { rate: 100, expo: 0, deadband: 3 });
+      S.controls.thr = straight(S.controls.thr); S.controls.steer = straight(S.controls.steer);
+      S.controls.steer_at_speed = 100; S.controls.invert_reverse = false;
       S.controls.mix = r.mode; changed(); renderSetup(); if ($("padSec")) $("padSec").open = true;
       flash("Radio in use", r.mode === "tank" ? `CH${r.a} left, CH${r.b} right` + (r.w ? `, CH${r.w} weapon` : "") : `CH${r.a} steering, CH${r.b} throttle` + (r.w ? `, CH${r.w} weapon` : ""));
     };
