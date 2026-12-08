@@ -36,6 +36,15 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
     check(m.nHits[0] > 0 && ok, `AI (${level}): ${RB.PRESETS[ka].name} reaches and hits a still ${RB.PRESETS[kb].name} within 10 s in the ${AR.size.toFixed(2)} m cage`, m.nHits[0] ? `first tooth at ${m.t.toFixed(2)} s, ${m.a.hits[0].dv.toFixed(2)} m/s` : "no hit");
   }
 }
+{ // 2b. upside down it keeps fighting: a flipped Flapjack (its wheels stand proud of its lid) still drives to a still
+  // robot. Its sides swap and its throttle reverses; swapping the sides alone would drive it away
+  const AR = cage("flapjack", "pinevictus"), m = new M.Match(build("flapjack"), build("pinevictus"), { arena: AR.size, ceiling: AR.ceiling });
+  m.a.q = [0, 1, 0, 0]; m.a.p = [m.a.p[0], m.a.p[1], 0.05];                       // rolled over onto its lid
+  const d = new AI.Driver(m.a, RB.PRESETS.flapjack, { level: "typical" });
+  const gap = () => Math.hypot(m.a.p[0] - m.b.p[0], m.a.p[1] - m.b.p[1]), g0 = gap(); let best = g0;
+  while (m.t < 10 && best > 0.35) { m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 }); if (m.a.state.upsideDown) best = Math.min(best, gap()); }   // only while inverted (a hit can flip it back)
+  check(best < 0.35, "AI: upside down, it still drives to a still robot (Flapjack on its lid)", `within ${best.toFixed(2)} m (from ${g0.toFixed(2)} m) at ${m.t.toFixed(2)} s while inverted`);
+}
 { // 3. a 60 s AI-vs-AI match: neither is stuck on a wall (upright, within 5 cm of it and under 0.1 m/s) for over 3 s
   // at a stretch, and nothing goes NaN. A robot thrown onto its back that cannot drive upside down is not the AI's fault.
   const ka = "pinevictus", kb = "flapjack", AR = cage(ka, kb), H = AR.size / 2;

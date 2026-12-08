@@ -115,8 +115,11 @@
       // ranges: the weapon touches at `contact`; it holds off and lines up at `standoff`
       const So = opp._solid || null, oppR = So ? Math.max(...So.poly.map(p => Math.hypot(p[0], p[1]))) * 0.8 : 0.1;
       const contact = this.reachW + oppR, standoff = contact + k.apart * Math.max(0.5, k.backoff);
-      // the weapon: on after the reaction; ready once near its top speed (an eager driver goes in a little sooner)
-      const W = me.c.weapon, ready = !W || !this.o.weapon || me.ww >= (0.9 - 0.3 * k.aggression) * this.wTop
+      // the weapon: on after the reaction. A hit's energy goes with rpm squared, so it is ready once it holds enough of
+      // its top energy: 80 % for a peak driver, less for an eager real one (about 60 % at typical aggression). After a
+      // hit or a stop it is useless for about its spin-up time (t90), and it holds off meanwhile
+      const W = me.c.weapon, eFrac = k.level === "peak" ? 0.8 : 0.8 - 0.3 * k.aggression;
+      const ready = !W || !this.o.weapon || me.ww >= Math.sqrt(eFrac) * this.wTop
         || (this.wOn !== null && t - this.wOn > 2 * k.spinup && me.ww > 0.4 * this.wTop);
       const hitNow = me.hits.length && me.hits[me.hits.length - 1].t > this.lastHit ? me.hits[me.hits.length - 1].t : null;
       if (hitNow) this.lastHit = hitNow;
@@ -190,7 +193,9 @@
         this.flip = -(this.flip || -1);
         this.unstickDir = this.flip * (Math.sign(u.L + u.R) || this.wdir); this.trail = []; this.go("unstick");
       }
-      // upside down: as the app does for a person (auto invert), its sides and throttle swap
+      // upside down it keeps fighting (a robot that can drive inverted, like Pinevictus on its ears, still can): its
+      // sides swap AND its throttle reverses, as the app's auto invert does for a person. Checked in the sim: full
+      // forward on a flipped Flapjack drives it backward, so swapping the sides alone would send it the wrong way
       if (st.upsideDown) u = { L: -u.R, R: -u.L };
       this.u = { L: u.L, R: u.R, W: this.wOn !== null && this.o.weapon ? 1 : 0 };
       return this.u;
