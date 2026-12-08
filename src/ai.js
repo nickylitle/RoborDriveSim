@@ -83,6 +83,11 @@
       const wx = W ? W.x - R.cog.x : 1, wy = W ? W.y - R.cog.y : 0;
       this.wa = Math.atan2(wy, wx); this.wdir = Math.cos(this.wa) >= 0 ? 1 : -1;
       this.reachW = W ? Math.hypot(wx, wy) + W.radius : c.reach;
+      // gyro: a spinning drum, beater or vertical disc rolls the robot as it turns, and past a yaw rate of m g b / H
+      // (b: half its wheel track, H = I w) one side lifts and it can roll over. It keeps 20 % under that while the
+      // weapon spins. A horizontal disc only pitches the robot when it turns, so it has no such limit
+      const b = Math.min(...R.wheels.map(w => Math.abs(w.y)));
+      this.gyro = W && W.type !== "horizontal" ? 0.8 * R.m * 9.81 * b / W.I : 0;   // turn limit times weapon speed
       if (level === "peak") Object.assign(this.k, {
         from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",
         cruise: 0.95 * this.vFull, hitSpeed: Math.max(this.k.hitSpeed, 0.6 * this.vFull), turn: this.rFull, turnMax: this.rFull,
@@ -127,7 +132,8 @@
       // steering caps from its turn rates: cruising, and its best turns when aiming
       const cap = r => Math.max(0.12, Math.min(1, r / this.rFull));
       const unit = (x, y) => { const n = Math.hypot(x, y) || 1e-9; return [x / n, y / n]; };
-      const drive = (vx, vy, dir, turn) => { this.fol.o.smax = cap(turn); return this.fol.toward(st, vx, vy, dir); };
+      const rGyro = this.gyro && me.ww > 1 ? this.gyro / me.ww : Infinity;
+      const drive = (vx, vy, dir, turn) => { this.fol.o.smax = Math.min(cap(turn), rGyro / this.rFull); return this.fol.toward(st, vx, vy, dir); };
       const face = () => drive(0.06 * toA[0] / dA, 0.06 * toA[1] / dA, this.wdir, k.turnMax);
       // off the walls: a pull toward the middle, stronger the less this robot is seen near walls
       const H = 0.5 * (me.opts.arena || 1e9), wallD = H - Math.max(Math.abs(st.xcog), Math.abs(st.ycog)) - me.c.reach;
