@@ -27,8 +27,9 @@
   const weightClass = m => (m <= 1.5 ? 3 : (m <= 6 ? 12 : 30));
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
-  // level "typical": the median fight. "best": its best fights (p95 for speeds, turns and going first, p5 for how far
-  // off its front it lets the opponent be), to see what the robot can do when driven well
+  // level "typical": the median fight. "best": its best fights (p95 for speeds, turns, going first and driving in, p5 for
+  // backing off), to see what the robot can do when driven well. Both aim as its median hit does: holding out for its
+  // tightest hits (p5, 10 deg for Pinevictus) left the best driver lining up instead of hitting (owner, 2026-12-08)
   function styleFor(S, R, D, level) {
     D = D || D0();
     const wc = weightClass(R.m), robots = (D && D.robots) || {};
@@ -41,7 +42,7 @@
     const best = level === "best", hi = best ? 2 : 1, lo = best ? 0 : 1;
     const pick = (r, k, i, d) => (r && r[k] && r[k][i] !== null && r[k][i] !== undefined ? r[k][i] : d);
     const mid = (r, k, d) => pick(r, k, 1, d), up = (r, k, d) => pick(r, k, hi, d);
-    const closing = mid(src, "closing_share", 0.3), retreat = mid(src, "retreat_share", 0.2);
+    const closing = up(src, "closing_share", 0.3), retreat = pick(src, "retreat_share", lo, 0.2);
     return {
       from: (src ? src.name + (pooled ? " (its class: not its own fights)" : "") : wc + " lb class") + (best ? ", best fights" : ", typical fight"),
       level: best ? "best" : "typical",
@@ -52,7 +53,7 @@
       aggression: closing / (closing + retreat),                 // share of its to-and-fro that is toward the opponent
       backoff: retreat / closing,                                // how far it backs off for each bit it drives in
       initiative: up(src, "initiated_share", 0.5),               // share of hits it drove in: how soon it goes again
-      aimTol: pick(src, "off_front_p50", lo, 35) * Math.PI / 180,  // the opponent's median angle off its front at a hit
+      aimTol: mid(src, "off_front_p50", 35) * Math.PI / 180,      // the opponent's median angle off its front at a hit
       wallShare: mid(src, "wall_share", 0.15),                   // time within 0.3 m of a wall: how much it avoids them
       spinup: mid(src, "spinup_t90", 1.0),                       // s to 90 % weapon speed (its videos)
       apart: FREE_M[wc],

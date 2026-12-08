@@ -269,15 +269,19 @@
     camera(st, dt) {
       const c = this.cam, tgt = new T.Vector3(st.xcog, st.ycog, Math.max(st.zcog, 0.02));
       if (this.mode === "arena") {
-        // a spectator's view: standing outside the front wall, eyes about 2 ft (0.61 m) above the cage floor, back far
-        // enough that the whole floor is in frame (the near wall fills the width), aimed midway between the near and the
-        // far edge of the floor (owner, 2026-12-08)
-        const S = this.size > 0 ? this.size : 3, h = 0.61, v = c.fov * Math.PI / 360;
-        const tH = Math.tan(v) * c.aspect;
-        let d = 1.08 * (S / 2) / Math.max(tH, 0.2);
-        const aN = () => Math.atan(h / d), aF = () => Math.atan(h / (d + S));
-        for (let i = 0; i < 30 && aN() - aF() > 1.7 * v; i++) d *= 1.1;
-        const a = 0.5 * (aN() + aF()), y0 = -S / 2 - d;
+        // a spectator's view: standing just outside the front wall, eyes about 3.5 ft (1.07 m) above the cage floor,
+        // as close as the whole floor allows: the four floor corners are fitted to the frame (owner, 2026-12-08)
+        const S = this.size > 0 ? this.size : 3, h = 1.07, key = S + "|" + c.aspect.toFixed(3) + "|" + c.fov;
+        if (this.arenaKey !== key) {
+          const P = new T.Vector3(), pose = d => {
+            const y0 = -S / 2 - d, aN = Math.atan2(h, d), aF = Math.atan2(h, d + S), a = 0.5 * (aN + aF);
+            c.position.set(0, y0, h); c.lookAt(0, y0 + Math.cos(a), h - Math.sin(a)); c.updateMatrixWorld(); return [y0, a];
+          };
+          const fits = d => { pose(d); return [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([i, j]) => { P.set(i * S / 2, j * S / 2, 0).project(c); return Math.abs(P.x) < 0.97 && Math.abs(P.y) < 0.97 && P.z < 1; }); };
+          let d = 0.05; for (let i = 0; i < 80 && !fits(d); i++) d *= 1.08;
+          this.arenaKey = key; this.arenaPose = pose(d);
+        }
+        const [y0, a] = this.arenaPose;
         c.position.set(0, y0, h); c.lookAt(0, y0 + Math.cos(a), h - Math.sin(a)); return;
       }
       if (this.mode === "top") { c.position.set(tgt.x, tgt.y - 0.001, tgt.z + this.dist * 1.6); c.lookAt(tgt); return; }
