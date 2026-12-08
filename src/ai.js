@@ -115,7 +115,7 @@
     }
     reset() {
       this.state = "spinup"; this.t0 = this.sim.t; this.tState = this.sim.t; this.tCmd = -1;
-      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined;
+      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined; this.tEnd = undefined;
     }
     go(s) { this.state = s; this.tState = this.sim.t; this.stuck = 0; }
 
@@ -231,6 +231,18 @@
       if (free && t - p0[0] > 0.79 && this.trail.every(p => p[4]) && Math.hypot(st.xcog - p0[1], st.ycog - p0[2]) < 0.04 && Math.abs(wrap(st.psi - p0[3])) < 0.4) {
         this.flip = -(this.flip || -1);
         this.unstickDir = this.flip * (Math.sign(u.L + u.R) || this.wdir); this.trail = []; this.go("unstick");
+      }
+      // on its end or side (tipped over 45 deg) for 0.3 s: a spinning weapon's gyro holds it there (Zenith even drives
+      // about tipped 60 deg on its blade and an end cap), so it lets the weapon go (the ESC brakes it) and spins on the
+      // spot, changing direction every 1.5 s, until it is flat again (within 25 deg, either way up). Checked in the
+      // sim: Zenith on its tail comes down flat and upright this way (4.7 s, most of it the blade braking; 1.4 s off its
+      // nose), and not at all with its weapon on; driving straight brings it down upside down
+      const upZ = 1 - 2 * (st.q[1] * st.q[1] + st.q[2] * st.q[2]);
+      if (Math.abs(upZ) > 0.9) this.tEnd = undefined;
+      else if (Math.abs(upZ) < 0.7 && this.tEnd === undefined) this.tEnd = t;
+      if (this.tEnd !== undefined && t - this.tEnd > 0.3) {
+        const s = Math.floor((t - this.tEnd - 0.3) / 1.5) % 2 ? -1 : 1;
+        this.trail = []; this.u = { L: s, R: -s, W: 0 }; return this.u;
       }
       // upside down it keeps fighting (a robot that can drive inverted, like Pinevictus on its ears, still can): its
       // sides swap AND its throttle reverses, as the app's auto invert does for a person. Checked in the sim: full
