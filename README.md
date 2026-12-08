@@ -213,8 +213,8 @@ has them, else its class's pooled robots (Flapjack uses the 3 lb undercutters).
 walks it in a circle. Like a real driver, it turns these robots on the spot at full stick, in short bursts, when it is
 over 20 deg off target. Each robot's weapon-up turn rate is measured at the start with a test spin (Pinevictus
 2.85 rad/s, its blade fitted to 2.77 over 0.5 s windows of its fights). In AI fights Pinevictus turns at 2.6 rad/s p90
-by roborcv's turn measure against 3.3 in its real fights, with its real wall time (28 %). The AI is already at full
-stick, so the rest of the gap is the robot model, not the driver.
+by roborcv's turn measure against 3.3 in its real fights, and spends 28 to 47 % of the time at a wall (real 28 %).
+The AI is already at full stick, so the rest of the gap is the robot model, not the driver.
 
 **Its robot's other quirks**, each found with a short test at the start or a check while it drives:
 
