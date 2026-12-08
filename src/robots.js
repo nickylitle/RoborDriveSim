@@ -201,6 +201,8 @@
       R.outline.push([mm(q.x - r), mm(q.y + side * wd / 2)], [mm(q.x + r), mm(q.y + side * wd / 2)]);
     }
     R.outline = hull(R.outline);
+    R.pockets = pockets(S.body.pts.map(p => [mm(p[0]), mm(p[1])]), R.outline, S.wheels.map(q => { const r = mm(q.d / 2), hw = mm((q.w || 16) / 2);
+      return [[mm(q.x) - r, mm(q.y) - hw], [mm(q.x) + r, mm(q.y) - hw], [mm(q.x) + r, mm(q.y) + hw], [mm(q.x) - r, mm(q.y) + hw]]; }));
     const W = S.weapon || { type: "none" };
     if (W.type && W.type !== "none") {
       const wm = WEAPON_MOTORS[W.motor] || WEAPON_MOTORS.m2807_1350, wa = W.adv || {};
@@ -252,6 +254,41 @@
     for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
     for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
     return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+
+  // the body's open pockets (a beater's slot, the room beside a T's neck or a blade's pod): where its outline turns in
+  // from its convex hull. The other robot meets the hull with these cut out (match.js), so a low blade can run into a
+  // beater's slot. Each is the body's own edges inside the hull, closed across its mouth (the hull edge it opens onto);
+  // kept if it is convex and still open once the wheels are in: its mouth on the whole outline's edge, no wheel in it.
+  // Returns [{ pts (counter-clockwise, m), mouth: [p, q] }]
+  function pockets(body, outline, wheels) {
+    let B = body.map(p => p.slice());
+    const area = B.reduce((a, p, i) => { const q = B[(i + 1) % B.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+    if (area < 0) B.reverse();
+    const n = B.length, H = hull(B), at = p => B.findIndex(q => Math.abs(q[0] - p[0]) < 1e-9 && Math.abs(q[1] - p[1]) < 1e-9);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const onSeg = (p, a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-12;
+      return Math.abs(cr(a, b, p)) / L < 2e-4 && (p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1]) >= -1e-9 * L
+        && (p[0] - b[0]) * (a[0] - b[0]) + (p[1] - b[1]) * (a[1] - b[1]) >= -1e-9 * L; };
+    const onOutline = p => outline.some((a, i) => onSeg(p, a, outline[(i + 1) % outline.length]));
+    const out = [];
+    for (let k = 0; k < H.length; k++) {
+      const ia = at(H[k]), ib = at(H[(k + 1) % H.length]);
+      if (ia < 0 || ib < 0 || (ib - ia + n) % n < 2) continue;
+      let ch = []; for (let i = ia; i !== ib; i = (i + 1) % n) ch.push(B[i]); ch.push(B[ib]);
+      const a = ch[0], b = ch[ch.length - 1];
+      while (ch.length > 2 && onSeg(ch[1], a, b)) ch.shift();                    // the body's edge runs on along the mouth
+      while (ch.length > 2 && onSeg(ch[ch.length - 2], a, b)) ch.pop();
+      if (ch.length < 3) continue;
+      const P = ch.slice().reverse();                                          // the body walks it clockwise
+      if (P.some((p, i) => cr(p, P[(i + 1) % P.length], P[(i + 2) % P.length]) < -1e-9)) continue;     // not convex
+      const mouth = [P[P.length - 1], P[0]];
+      if (!onOutline(mouth[0]) || !onOutline(mouth[1])) continue;              // a wheel stands across its mouth
+      const inside = p => P.every((q, i) => cr(q, P[(i + 1) % P.length], p) > 1e-9);
+      if (wheels.some(w => w.some(inside))) continue;
+      out.push({ pts: P, mouth });
+    }
+    return out;
   }
 
   // quick numbers a person can check the setup against

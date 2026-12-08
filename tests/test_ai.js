@@ -35,10 +35,10 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
       `momentum: ${A.name}'s tooth on ${B.name} keeps ${what}`, hit ? `J ${hit.J.toFixed(2)} N s, dP ${dP.toExponential(1)}, dL ${dL.toExponential(1)}` : "no hit");
   }
 }
-{ // 2. the AI finds and hits a still robot within 10 s in the 3 lb cage (weapon off on the still one). Pinevictus hits
-  // another Pinevictus: head on, a beater cannot reach an undercutter's blade 3 mm off the floor, as the other robot
-  // sees its body as a solid prism (its open beater slot filled in: no ground game yet)
-  for (const [ka, kb, level] of [["flapjack", "pinevictus", "typical"], ["pinevictus", "pinevictus", "typical"], ["zenith", "pinevictus", "peak"]]) {
+{ // 2. the AI finds and hits a still robot within 10 s in the 3 lb cage (weapon off on the still one). Pinevictus's
+  // beater reaches Flapjack's blade, 3 mm off the floor, only because the blade can run into its open slot (robots.js
+  // pockets): with the slot filled in, it never could
+  for (const [ka, kb, level] of [["flapjack", "pinevictus", "typical"], ["pinevictus", "flapjack", "typical"], ["zenith", "pinevictus", "peak"]]) {
     const AR = cage(ka, kb), m = new M.Match(build(ka), build(kb), { arena: AR.size, ceiling: AR.ceiling });
     const d = new AI.Driver(m.a, RB.PRESETS[ka], { level }); let ok = true;
     while (m.t < 10 && !m.nHits[0]) { m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 }); if (m.a.t % 0.1 < 1e-4) ok = ok && finite(m.a) && finite(m.b); }

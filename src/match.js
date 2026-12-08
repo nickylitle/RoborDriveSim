@@ -27,7 +27,9 @@
   const norm = a => Math.sqrt(dot(a, a));
 
   // a robot's solid for the other robot, in its body frame about its COG: the convex outline of body and wheels
-  // (robots.js puts both in R.outline), from the floor (wedges, skids and wheels reach it) to its top
+  // (robots.js puts both in R.outline), from the floor (wedges, skids and wheels reach it) to its top, less its open
+  // pockets (R.pockets: a beater's slot), floor to top. segs: its edges as the other robot's teeth see them (the hull's,
+  // less each pocket's mouth, and the pockets' walls)
   function solidOf(sim) {
     if (sim._solid && sim._solid.c === sim.c) return sim._solid;
     const R = sim.R, C = R.cog;
@@ -36,7 +38,21 @@
     // its points that can touch the other robot: hull, weapon rim, wheel treads (as the target box sees them)
     const pts = sim.c.hull.concat(sim.c.wrim || [], sim.c.wrimPts);
     const nHull = sim.c.hull.length, nRim = (sim.c.wrim || []).length;
-    sim._solid = { c: sim.c, poly, zfloor: -C.h - 0.02, zbody: R.z0 - C.h, zhi: top - C.h, pts, nHull, nRim, size: Math.max(...poly.map(p => Math.hypot(p[0], p[1]))) + top };
+    const holes = (R.pockets || []).map(k => ({ pts: k.pts.map(p => [p[0] - C.x, p[1] - C.y]), mouth: k.mouth.map(p => [p[0] - C.x, p[1] - C.y]) }));
+    const segs = [], same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-9;
+    poly.forEach((a, i) => {                                                    // hull edges, less the mouths on them
+      const b = poly[(i + 1) % poly.length], ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * ex + ey * ey || 1e-24;
+      const cuts = [];
+      for (const h of holes) {
+        const t = h.mouth.map(p => ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / L2), off = h.mouth.map(p => Math.abs((p[0] - a[0]) * ey - (p[1] - a[1]) * ex) / Math.sqrt(L2));
+        if (off[0] < 2e-4 && off[1] < 2e-4) cuts.push([Math.max(0, Math.min(...t)), Math.min(1, Math.max(...t))]);
+      }
+      cuts.sort((u, v) => u[0] - v[0]); let t0 = 0;
+      for (const [c0, c1] of cuts.concat([[1, 1]])) { if (c0 > t0 + 1e-9) segs.push([[a[0] + t0 * ex, a[1] + t0 * ey], [a[0] + c0 * ex, a[1] + c0 * ey]]); t0 = Math.max(t0, c1); }
+    });
+    for (const h of holes) h.pts.forEach((a, i) => { const b = h.pts[(i + 1) % h.pts.length];   // pocket walls, not its mouth
+      if (!(same(a, h.mouth[0]) && same(b, h.mouth[1]))) segs.push([a, b]); });
+    sim._solid = { c: sim.c, poly, holes, segs, zfloor: -C.h - 0.02, zbody: R.z0 - C.h, zhi: top - C.h, pts, nHull, nRim, size: Math.max(...poly.map(p => Math.hypot(p[0], p[1]))) + top };
     return sim._solid;
   }
   // its solid's bottom now: down to (just under) the floor while it stands on it; its body's own bottom once it is up
@@ -61,6 +77,12 @@
       if (d > 0) return null;
       if (-d < best) { best = -d; n = [nx, ny, 0]; }
     }
+    // in a pocket is outside; near one, the way out may be into it
+    for (const h of S.holes || []) {
+      const p = nearestInPoly(l[0], l[1], h.pts), dx = p[0] - l[0], dy = p[1] - l[1], d = Math.hypot(dx, dy);
+      if (d < 1e-12) return null;
+      if (d < best) { best = d; n = [dx / d, dy / d, 0]; }
+    }
     // out through the top (a robot riding up onto the other). Out through the bottom only when this robot is off the
     // floor (on top of the other one): on the floor, pushing a tread or a low corner out the bottom drives it into the floor
     const dhi = S.zhi - l[2], dlo = l[2] - S.zlo;
@@ -68,6 +90,18 @@
     if (!(ban && Math.abs(ban[2]) > 0.7) && dhi < best) { best = dhi; n = [0, 0, 1]; }
     if (S.lifted && dlo < best) { best = dlo; n = [0, 0, -1]; }
     return n ? [best, n] : null;
+  }
+  // the point of a robot's solid (as solidOf) nearest (x, y): the point itself if inside, else the nearest on its edges
+  function nearestInSolid(x, y, S) {
+    if (!(S.holes && S.holes.length)) return nearestInPoly(x, y, S.poly);
+    if (nearestInPoly(x, y, S.poly)[0] === x && !S.holes.some(h => { const p = nearestInPoly(x, y, h.pts); return p[0] === x && p[1] === y; })) return [x, y];
+    let best = Infinity, bp = null;
+    for (const [a, b] of S.segs) {
+      const ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * ex + ey * ey || 1e-24;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / L2)), px = a[0] + t * ex, py = a[1] + t * ey, d = Math.hypot(x - px, y - py);
+      if (d < best) { best = d; bp = [px, py]; }
+    }
+    return bp;
   }
   // the point of a convex polygon nearest (x, y): the point itself if inside
   function nearestInPoly(x, y, Q) {
@@ -115,7 +149,7 @@
     // first: it is fixed to B through its bearing, so B takes the impulse; its spin is not changed). Each gives the
     // point nearest a point l (l itself if inside)
     const S = liftSolid(B), qBc = qconj(B.q);
-    const parts = [l => { const xy = nearestInPoly(l[0], l[1], S.poly); return [xy[0], xy[1], Math.max(S.zlo, Math.min(S.zhi, l[2]))]; }];
+    const parts = [l => { const xy = nearestInSolid(l[0], l[1], S); return [xy[0], xy[1], Math.max(S.zlo, Math.min(S.zhi, l[2]))]; }];
     if (B.c.weapon) {
       const bW = B.c.weapon, n = B.c.waxis;
       parts.push(l => { const e = sub(l, B.c.wc), inP = sub(e, mul(n, dot(e, n))), r = norm(inP);
