@@ -105,7 +105,9 @@ def numbers(f, s):
 def weapon_up_turn(f, s):
     """p90 turn rate (rad/s) while the robots are apart and robot s's weapon tone is at full speed (>= 0.85 of its
     plateau): roborcv drive_gyro.py's 'turn ability', for one robot. None without 15 such moments or an owned tone.
-    Turn rate = |template angle change| over 0.1 s, wrapped to +-90 deg, so it reads at most 15.7 rad/s."""
+    Turn rate = the net heading change over 0.5 s (five 0.1 s steps, each wrapped to +-90 deg, summed), all of it
+    apart and at full speed. Over 0.1 s, heading noise read as turning: Pinevictus's p90 was 3.8 rad/s on 0.1 s
+    steps, 2.8 on 0.5 s windows (checked frame by frame); the sim's turn test holds a steady turn, as 0.5 s does."""
     if f["tone_info"][s] is None:
         return None
     t = f["t"]; n = len(t)
@@ -121,7 +123,11 @@ def weapon_up_turn(f, s):
     apart = np.isfinite(dist) & (dist > D.REACH[int(f["weight"])]) & ~f["merged"] & ~busy & (t <= f["t_end"])
     tone = f["tone"][:, s].astype(float)
     on = apart & np.isfinite(yaw) & np.isfinite(tone) & (tone >= 0.85)
-    return float(np.percentile(yaw[on], 90)) if on.sum() >= 15 else None
+    step = np.full(n, np.nan)                             # signed heading steps where the 0.1 s rate was usable
+    step[1:][ok] = np.angle(np.exp(2j * (rel[1:] - rel[:-1])))[ok] / 2
+    k = 5
+    win = [abs(step[i - k + 1:i + 1].sum()) / (0.1 * k) for i in range(k, n) if on[i - k + 1:i + 1].all()]
+    return float(np.percentile(win, 90)) if len(win) >= 15 else None
 
 
 def ghost(f):

@@ -114,7 +114,7 @@
    "rpm_cap": 7276,
    "adv": {
     "hit_take": 62.3,
-    "catch_mu": 0.463
+    "catch_mu": 0.257
    }
   },
   "base": "buzzzzkill",
@@ -152,7 +152,7 @@
      "dv90": 5.53,
      "thrown": 0,
      "rise90": 0,
-     "glance": 0.51
+     "glance": 0.52
     }
    }
   },
@@ -282,7 +282,7 @@
    "rpm_cap": 7276,
    "adv": {
     "hit_take": 62.3,
-    "catch_mu": 0.463
+    "catch_mu": 0.257
    }
   },
   "base": "maximizer",
@@ -327,7 +327,7 @@
      "dv90": 5.53,
      "thrown": 0,
      "rise90": 0,
-     "glance": 0.51
+     "glance": 0.52
     }
    }
   }
@@ -463,7 +463,7 @@
    "y": 0,
    "z": 40,
    "d": 76,
-   "mass_g": 250,
+   "mass_g": 331,
    "shape": "beater",
    "thick": 80,
    "teeth": 2,
@@ -472,11 +472,11 @@
    "motor": "ba2315_1110",
    "motors": 1,
    "ratio": 1.283,
-   "esc_A": 40.9,
+   "esc_A": 59.8,
    "rpm_cap": 14773,
    "adv": {
-    "hit_take": 35.9,
-    "catch_mu": 0.463
+    "hit_take": 35.5,
+    "catch_mu": 0.257
    }
   },
   "base": "pinevictus",
@@ -490,7 +490,7 @@
    "spinup": "measured",
    "weapon_reverse": "assumed: a bidirectional weapon ESC, run backwards upside down (not seen in its fights yet)",
    "weapon_speed": "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)",
-   "blade_mass": "fitted to its own turning with the weapon at speed: 3.77 rad/s p90 over 4 fights (the weapon's angular momentum resists turning)",
+   "blade_mass": "fitted to its own turning with the weapon at speed: 2.77 rad/s p90 over 3 fights (the weapon's angular momentum resists turning)",
    "weapon_esc": "fitted: the current limit that spins that blade up in 0.75 s with the assumed motor",
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
    "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.15 m/s)",
@@ -505,7 +505,7 @@
     "launch": 1.105,
     "rpm": 14773,
     "t90": 0.753,
-    "turn_up": 3.77,
+    "turn_up": 2.77,
     "hit": {
      "dv90": 5.15,
      "thrown": 0.122
@@ -514,16 +514,16 @@
    "got": {
     "v99": 4.018,
     "launch": 1.462,
-    "t90": 0.755,
-    "turn_up": 3.77,
+    "t90": 0.752,
+    "turn_up": 3,
     "acc99": 15.39,
     "dec99": 13.8,
-    "turn99": 13.61,
+    "turn99": 13.49,
     "hit": {
-     "dv90": 5.12,
+     "dv90": 5.16,
      "thrown": 0.125,
-     "rise90": 0.32,
-     "glance": 0.67
+     "rise90": 0.21,
+     "glance": 0.69
     }
    }
   }
@@ -667,8 +667,8 @@
    "esc_A": 60,
    "rpm_cap": 11575,
    "adv": {
-    "hit_take": 35.9,
-    "catch_mu": 0.463
+    "hit_take": 35.5,
+    "catch_mu": 0.257
    }
   },
   "base": "zenith",
@@ -708,19 +708,19 @@
     "dec99": 10.86,
     "turn99": 12.14,
     "hit": {
-     "dv90": 5.12,
+     "dv90": 5.16,
      "thrown": 0.125,
-     "rise90": 0.32,
-     "glance": 0.67
+     "rise90": 0.21,
+     "glance": 0.69
     }
    }
   }
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":35.9,"12":62.3}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":35.5,"12":62.3}, enumerable: false });
   // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot
-  Object.defineProperty(robots, "catch_mu", { value: {"3":0.463,"12":0.463}, enumerable: false });
+  Object.defineProperty(robots, "catch_mu", { value: {"3":0.257,"12":0.257}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -16,7 +16,7 @@ Written by `node tools/compare.js` from roborcv's measurements of 614 processed 
 |---|---|---|---|---|---|---|
 | **Real 3 lb robots** (496 robot-fights) | 3 lb | 0.46 [0.03, 1.00] | 2.68 [1.30, 7.32] | 6.30 [2.03, 30.69] | 7.08 [2.80, 29.90] | 9.27 [3.78, 14.17] |
 | Flapjack | 3 lb | 0.99 | 4.28 | 8.81 | 10.51 | 11.61 |
-| Pinevictus (real, fitted) | 3 lb | 1.46 | 4.02 | 15.39 | 13.80 | 13.61 |
+| Pinevictus (real, fitted) | 3 lb | 1.46 | 4.02 | 15.39 | 13.80 | 13.49 |
 | Zenith (real, fitted) | 3 lb | 1.10 | 2.76 | 10.94 | 10.86 | 12.14 |
 | **Real 12 lb robots** (458 robot-fights) | 12 lb | 0.63 [0.11, 1.48] | 3.31 [1.39, 9.47] | 7.16 [2.81, 36.98] | 7.10 [3.23, 36.32] | 8.03 [2.82, 13.82] |
 | Buzzzz-Kill (real, fitted) | 12 lb | 0.89 | 3.35 | 6.38 | 10.06 | 15.64 |
@@ -33,7 +33,7 @@ Written by `node tools/compare.js` from roborcv's measurements of 614 processed 
 |---|---|---|---|---|---|---|
 | Buzzzz-Kill | 14 | 0.90 / 0.89 m | 3.36 / 3.35 m/s | 7276 | 0.82 / 0.82 s | hits: these robots cannot throw a box as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers |
 | Maximizer | 23 | 1.95 / 1.45 m | 3.96 / 3.96 m/s | 7276 | 0.82 / 0.83 s | drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones; hits: these robots cannot throw a box as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers |
-| Pinevictus | 11 | 1.10 / 1.46 m | 4.02 / 4.02 m/s | 14773 | 0.75 / 0.76 s | drive: even a 5 A limit launches further than this robot ever did (1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.46 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage. |
+| Pinevictus | 11 | 1.10 / 1.46 m | 4.02 / 4.02 m/s | 14773 | 0.75 / 0.75 s | drive: even a 5 A limit launches further than this robot ever did (1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.46 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage. |
 | Zenith | 12 | 0.59 / 1.10 m | 2.72 / 2.76 m/s | 11575 | 0.95 / 0.94 s | drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.10 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage. |
 
 What each robot's numbers come from (measured, from CAD, fitted or assumed) is in its Setup notes and in src/nhrl_robots.js (`sources`).
@@ -49,10 +49,10 @@ The sim is set to the stick that turns at 5.3 rad/s with the weapon off (how dri
 | Flapjack | vertical (no gyro in a turn) | 11 % | 5.30 | 0 % | 29.48 / 29.41 | - | 0 % of the time |
 | Buzzzz-Kill | vertical (no gyro in a turn) | 23 % | 5.28 | 0 % | 15.04 / 15.06 | - | 0 % of the time |
 | Maximizer | vertical (no gyro in a turn) | 16 % | 5.28 | 0 % | 33.00 / 32.93 | - | 0 % of the time |
-| Pinevictus | horizontal | 24 % | 0.75 | -86 % | 22.54 / 3.77 | 3.77 (own 3.77) | 0 % of the time |
+| Pinevictus | horizontal | 24 % | 0.63 | -88 % | 22.54 / 3.00 | 3.00 (own 2.77) | 0 % of the time |
 | Zenith | vertical (no gyro in a turn) | 20 % | 5.29 | 0 % | 21.55 / 21.62 | - | 0 % of the time |
 
-**Hand check.** A spinning weapon pushes back on a turn with a torque H × turn rate (H, its angular momentum). A robot turns flat only while gravity on its inner wheels (m g × half the track) can hold that. Pinevictus: 2.83 rad/s (H 0.335 N m s), so matching 3.1 rad/s takes 9 % less H. The measured 3.1 rad/s is the p90 of all horizontal-axis robots with the weapon up, so it is what drivers reach, easing off the stick, near their robots' limits. Past the limit the inner side unloads: the lighter-loaded wheel lifts first, that side loses traction, and the turn slows, which is why the sim's same-stick drop is bigger than the measured one. **H is the soft number:** a real robot's blade mass is fitted from its spin-up at an assumed weapon ESC limit, and H scales with that guess. Where a robot's own weapon-up turning is measured in three or more fights (Pinevictus), its blade is fitted to that turn rate, which pins H down, and its weapon ESC limit to the spin-up time.
+**Hand check.** A spinning weapon pushes back on a turn with a torque H × turn rate (H, its angular momentum). A robot turns flat only while gravity on its inner wheels (m g × half the track) can hold that. Pinevictus: 2.13 rad/s (H 0.444 N m s), so matching 3.1 rad/s takes 31 % less H. The measured 3.1 rad/s is the p90 of all horizontal-axis robots with the weapon up, so it is what drivers reach, easing off the stick, near their robots' limits. Past the limit the inner side unloads: the lighter-loaded wheel lifts first, that side loses traction, and the turn slows, which is why the sim's same-stick drop is bigger than the measured one. **H is the soft number:** a real robot's blade mass is fitted from its spin-up at an assumed weapon ESC limit, and H scales with that guess. Where a robot's own weapon-up turning is measured in three or more fights (Pinevictus), its blade is fitted to that turn rate, which pins H down, and its weapon ESC limit to the spin-up time.
 
 ## 4. Hits: many random hits against the measured hits
 
@@ -60,11 +60,11 @@ Each robot drives its weapon, at full speed, into a box of its class's mass 48 t
 
 | Robot | Class | Sim dv p10 / p50 / p90, m/s | Measured dv p10 / p50 / p90 / p99 | Sim: hits that throw | Measured: launches per hit | Sim throw height p90, m | Measured throw height p50 / p90 (n) | Sim: teeth that glance | Measured glances |
 |---|---|---|---|---|---|---|---|---|---|
-| Flapjack | 3 lb | 2.00 / 3.06 / 5.46 | 0.77 / 2.20 / 5.15 / 11.16 | 0 % | 12.2 % | - | 0.33 / 0.35 (2) | 38 % | 66 to 82 % |
-| Buzzzz-Kill | 12 lb | 1.60 / 2.27 / 4.61 | 0.67 / 2.07 / 5.51 / 13.04 | 0 % | 16.4 % | - | 0.33 / 1.13 (73) | 39 % | 66 to 82 % |
-| Maximizer | 12 lb | 2.21 / 3.94 / 5.68 | 0.67 / 2.07 / 5.51 / 13.04 | 0 % | 16.4 % | - | 0.33 / 1.13 (73) | 59 % | 66 to 82 % |
-| Pinevictus | 3 lb | 1.62 / 2.42 / 4.10 | 0.77 / 2.20 / 5.15 / 11.16 | 25 % | 12.2 % | 0.33 | 0.33 / 0.35 (2) | 65 % | 66 to 82 % |
-| Zenith | 3 lb | 2.06 / 2.79 / 5.90 | 0.77 / 2.20 / 5.15 / 11.16 | 0 % | 12.2 % | - | 0.33 / 0.35 (2) | 53 % | 66 to 82 % |
+| Flapjack | 3 lb | 2.18 / 3.19 / 5.46 | 0.77 / 2.20 / 5.15 / 11.16 | 0 % | 12.2 % | - | 0.33 / 0.35 (2) | 39 % | 66 to 82 % |
+| Buzzzz-Kill | 12 lb | 1.78 / 2.84 / 4.61 | 0.67 / 2.07 / 5.51 / 13.04 | 0 % | 16.4 % | - | 0.33 / 1.13 (73) | 42 % | 66 to 82 % |
+| Maximizer | 12 lb | 2.49 / 4.22 / 5.68 | 0.67 / 2.07 / 5.51 / 13.04 | 0 % | 16.4 % | - | 0.33 / 1.13 (73) | 59 % | 66 to 82 % |
+| Pinevictus | 3 lb | 1.75 / 3.43 / 4.82 | 0.77 / 2.20 / 5.15 / 11.16 | 25 % | 12.2 % | 0.21 | 0.33 / 0.35 (2) | 68 % | 66 to 82 % |
+| Zenith | 3 lb | 2.06 / 3.45 / 5.86 | 0.77 / 2.20 / 5.15 / 11.16 | 0 % | 12.2 % | - | 0.33 / 0.35 (2) | 55 % | 66 to 82 % |
 
 The launches per hit include every weapon type in the class (wedges and flippers throw too), and a throw roborcv saw only once is still one launch, so the share is rough. The throw heights come from few fights at 3 lb. **Only verticals throw here:** a horizontal blade knocks the box sideways, so Flapjack, Zenith and both 12 lb robots throw nothing. The 3 lb grip is fitted on Pinevictus and Zenith together, so Pinevictus throws at about twice the class's rate. The 12 lb robots cannot be fitted at all and take the 3 lb grip.
 

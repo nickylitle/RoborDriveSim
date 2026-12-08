@@ -533,7 +533,7 @@
       this.v = sub(this.v, mul(Jv, 1 / R.m));
       // the robot takes the rest of the angular impulse: at the bearing, and the part of the tooth's moment that is not
       // about the blade's axle (the blade can only spin, so that part goes into the chassis)
-      const rc = sub(cw, this.p), mt = cross(rad, Jv), mo = add(cross(rc, Jv), sub(mt, mul(a, dot(mt, a))));
+      const rc = sub(cw, this.p), mt = cross(sub(qp, cw), Jv), mo = add(cross(rc, Jv), sub(mt, mul(a, dot(mt, a))));
       const mb = qrot(qconj(q), mo); this.w = [this.w[0] - mb[0] / c.I[0], this.w[1] - mb[1] / c.I[1], this.w[2] - mb[2] / c.I[2]];
       // the floor pushes back during the hit, not after it: without this the impulse rolled the robot (and the
       // box) straight into its soft tire springs, which threw it into the air on the rebound
