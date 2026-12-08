@@ -61,6 +61,7 @@
   // normal n there set the hit: a face deep inside the circle is struck nearly head-on, one near its edge only
   // glancingly. outN(p): the outward normal at a point p outside the target, null inside. If the tip at angle 0 is
   // already outside (or never is), the nearest point stands, with n back toward the blade's centre
+  const SIN4 = Math.sin(4 * Math.PI / 180);           // the tilt over which a tire's contact moves to its tread edge
   function toothEntry(W, cw, a, rad0, r0, sg, ax, wangle, outN) {
     const u = mul(rad0, 1 / r0), v = mul(cross(a, u), sg), base = add(cw, mul(a, ax));
     const at = ph => add(base, add(mul(u, W.radius * Math.cos(ph)), mul(v, W.radius * Math.sin(ph))));
@@ -137,7 +138,7 @@
     // each wheel's axle (ax) and rolling direction (f) in body axes: along y, turned by its toe (front in: positive)
     c.wheels = R.wheels.map(w => {
       const t = w.toe || 0, s = w.y < 0 ? -1 : 1, ax = [s * Math.sin(t), Math.cos(t), 0];
-      return { c: rel(w.x, w.y, w.z), r: w.r, ax, f: [ax[1], -ax[0], 0] };
+      return { c: rel(w.x, w.y, w.z), r: w.r, w: w.w || 0, ax, f: [ax[1], -ax[0], 0] };
     });
     // a group's spin axis: its wheels' axles together (one side's wheels share a toe)
     for (const g of groups) { const s = g.wheels.reduce((a, i) => add(a, c.wheels[i].ax), v3()); g.ax = mul(s, 1 / norm(s)); }
@@ -255,12 +256,16 @@
       let ground = 0;
       for (let i = 0; i < c.wheels.length; i++) {
         const wh = c.wheels[i], k = c.wheelGroup[i], cw = qrot(q, wh.c), center = add(p, cw), axle = qrot(q, wh.ax);
-        // the lowest point of the disc
+        // the lowest point of the tire. It is a cylinder, not a thin disc: tipped over, it stands on its tread's lower
+        // edge, half its width out from the middle. The contact moves out to that edge over the first 4 degrees of
+        // tilt (the tire squashes across its width). On the middle, a robot tipped onto its spinning blade rode one
+        // wheel and the rim like a powered top for ever: the wheel's grip held it up from too far in
         let d = [-axle[0] * -axle[2], -axle[1] * -axle[2], -1 + axle[2] * axle[2]];   // -z minus its part along the axle
         const dn = norm(d); let N = 0, slip = 0, mu = 0;
         if (dn > 0.05) {
           d = mul(d, 1 / dn);
-          const s = add(center, mul(d, wh.r)), pen = -s[2];
+          const edge = -(wh.w / 2) * Math.max(-1, Math.min(1, axle[2] / SIN4));
+          const s = add(add(center, mul(d, wh.r)), mul(axle, edge)), pen = -s[2];
           if (pen > 0) {
             const r = sub(s, p), vs = velAt(r), rim = cross(mul(axle, this.wg[k]), sub(s, center)), vc = add(vs, rim);
             N = o.k_tire * pen - o.c_tire * vs[2]; if (N < 0) N = 0;

@@ -281,6 +281,10 @@ round; its big wheels are gyros, so the yaw rolls it onto one wheel. Spin up fir
 
 - A flat, rigid floor and walls. Contacts are springs and dampers (tires 20 kN/m, metal 200 kN/m). A hit is an
   impulse at one tooth, not a deformation.
+- A horizontal spinner tipped past about 45° onto its spinning blade can ride it like a powered top for seconds:
+  the floor's support and the wheel's grip hold it up against the rim's friction, which alone would lay it flat.
+  Below that it falls flat in a few seconds. Real robots do not ride their blade for long; what the sim lacks there
+  is not found yet. Switch the weapon off to drop it.
 - The archetypes' numbers and the parts marked "estimate" are typical values, not measurements: replace them with
   yours. Flapjack is still in CAD: its weight, COG split, track, axle-to-skid and wheel size come from the CAD, and its
 tire and skid grip from hand tests on painted wood (a wide error bar).

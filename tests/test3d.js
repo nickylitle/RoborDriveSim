@@ -192,5 +192,15 @@ for (const k of [0, 1, 4]) {
   const h = Dr.hits(R(), 3, 24, 1);
   check(h.caught > 0.15 && h.caught < 0.45, "hits: most teeth glance (roborcv: 66 to 82 % of hits barely slow the blade)", `${(100 * (1 - h.caught)).toFixed(0)} % glance`);
 }
+{ // tipped onto its spinning blade, a robot falls flat: its tire stands on the tread's lower edge, not its middle
+  const s = new P.Sim(B.build(clone(PR.flapjack)), { arena: 0 }); s.reset({ x: 0, y: 0, psi: 0 });
+  for (let k = 0; k < 30000; k++) s.step({ L: 0, R: 0, W: 1 });            // the blade up to speed
+  const t = 0.6, a = [Math.cos(t / 2), Math.sin(t / 2), 0, 0], q = s.q;     // roll it 34 degrees and drop it
+  s.q = [a[0]*q[0]-a[1]*q[1]-a[2]*q[2]-a[3]*q[3], a[0]*q[1]+a[1]*q[0]+a[2]*q[3]-a[3]*q[2], a[0]*q[2]-a[1]*q[3]+a[2]*q[0]+a[3]*q[1], a[0]*q[3]+a[1]*q[2]-a[2]*q[1]+a[3]*q[0]];
+  s.p[2] += 0.07; s.v = [0, 0, 0]; s.w = [0, 0, 0];
+  let flat = null;
+  for (let k = 1; k <= 50000 && flat === null; k++) { s.step({ L: 0, R: 0, W: 1 }); if (k > 2000 && P.qrot(s.q, [0, 0, 1])[2] > Math.cos(10 * Math.PI / 180)) flat = k / 1e4; }
+  check(flat !== null, "edge: Flapjack tipped 34 degrees onto its spinning blade falls flat within 5 s (on a thin-disc tire it rode the edge for ever)", flat === null ? "still tipped" : flat.toFixed(2) + " s");
+}
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);
