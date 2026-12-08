@@ -106,10 +106,10 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
     let yaw = 0; while (m.t < 4 && Math.abs(m.a.ww) < 0.9 * d.wTop) { m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 }); yaw += Math.abs(m.a.w[2]) * 1e-4; }
     check(d.twist && !others.some(Boolean) && yaw < 0.5, "AI: Flapjack (twists on spin-up) holds still while its blade spins up; Pinevictus and Zenith don't need to",
       `turned ${(yaw * 57.3).toFixed(0)} deg in its first spin-up`); }
-  // 5e. up on its edge, each robot does what brings it down best: Flapjack lets the weapon go and pulls full reverse
-  // (upright 11 of 12 in the sim test), Zenith lets go and centres its sticks (upright 11 of 11)
+  // 5e. up on its edge, each robot does what brings it down best: Buzzzz-Kill lets the weapon go and pulls full
+  // reverse (0.90 s, upright 11 of 11 in the sim test), Flapjack lets go and centres its sticks (upright 11 of 12)
   { const got = [];
-    for (const k of ["flapjack", "zenith"]) {
+    for (const k of ["buzzzzkill", "flapjack"]) {
       const m = new M.Match(build(k), build("pinevictus"), opts), d = new AI.Driver(m.a, RB.PRESETS[k], { level: "best" });
       m.reset({ x: 0, y: -0.6, psi: Math.PI / 2 }, { x: 0.9, y: 0.9, psi: 0 });
       while (m.t < 1.5) m.step({ L: 0, R: 0, W: 1 }, { L: 0, R: 0, W: 0 });
@@ -117,7 +117,7 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
       let u = null; while (m.t < 1.9) m.step(u = d.cmd(m.b), { L: 0, R: 0, W: 0 });
       got.push(u); }
     check(got[0].W === 0 && got[0].L === -1 && got[0].R === -1 && got[1].W === 0 && got[1].L === 0 && got[1].R === 0,
-      "AI: up on its edge, Flapjack lets the weapon go and reverses, Zenith lets go and centres its sticks",
+      "AI: up on its edge, Buzzzz-Kill lets the weapon go and reverses, Flapjack lets go and centres its sticks",
       got.map(u => `L ${u.L} R ${u.R} W ${u.W}`).join("; ")); }
 }
 { // a robot can drive like another real robot (ai_style): Flapjack, with no fights of its own, driving like Zenith

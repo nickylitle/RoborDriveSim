@@ -222,7 +222,7 @@ sometimes spin it faster than it steers (6.9 rad/s p90 against a typical Zenith)
 |---|---|
 | upside down with a reversible drum or beater | runs the weapon backwards, so its teeth still strike up and away (as the app does for you) |
 | the weapon's spin-up twists the robot round (Flapjack: 65 % of its weight on a skid) | holds the sticks centred while the weapon speeds up |
-| tipped over 25 deg for 0.3 s (a spinning weapon's gyro holds it up on its edge) | lets the weapon brake and does what brings that robot down best in a sim test: full reverse for Flapjack and Buzzzz-Kill, sticks centred for the rest. Still up after 2 s, it spins on the spot |
+| tipped over 25 deg for 0.3 s (a spinning weapon's gyro holds it up on its edge) | lets the weapon brake and does what brings that robot down best in a sim test: full reverse for Buzzzz-Kill, sticks centred for the rest. Still up after 2 s, it spins on the spot |
 
 | Knob | From |
 |---|---|

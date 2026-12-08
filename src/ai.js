@@ -29,12 +29,13 @@
   // deg onto a side, its nose or its tail (12 ways), riding 0.5 s, then one method. Weapon left on: it stays up nearly
   // every time. Weapon off, then (time to flat, median; how many land upright):
   //   Zenith       sticks centred 0.84 s, 11/11   full reverse 0.81 s, 9/11    spin in place 1.06 s, 9/11
-  //   Flapjack     full reverse   1.06 s, 11/12   sticks centred 1.28 s, 8/12  spin in place 1.38 s, 9/12
+  //   Flapjack     sticks centred 1.23 s, 11/12   full reverse 1.16 s, 7/12    spin in place 1.20 s, 7/12
+  //                (its CAD numbers, b6563fd; on the earlier estimate full reverse was best)
   //   Buzzzz-Kill  full reverse   0.90 s, 11/11   sticks centred 1.00 s, 11/11
   //   Maximizer    sticks centred 0.94 s, 10/10   full reverse 1.36 s, 8/10    spin in place 1.66 s, 9/10
-  //   Pinevictus   none: on its side it balances on its flat side with or without the beater (4 of 6 never come down)
-  // Any other robot holds its sticks centred (the best over all four: 40 of 44 upright)
-  const OFF_EDGE = { Flapjack: "reverse", "Buzzzz-Kill": "reverse" };
+  //   Pinevictus   its sides are rounded on top (b6563fd), so it rolls off them by itself
+  // Any other robot holds its sticks centred (the best over the four: 43 of 44 upright)
+  const OFF_EDGE = { "Buzzzz-Kill": "reverse" };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
   // level "typical": the median fight. "best": its best fights (p95 for speeds, turns and going first, p5 for how far
