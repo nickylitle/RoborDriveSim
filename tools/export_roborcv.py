@@ -43,6 +43,10 @@ GHOSTS_PER_ROBOT = 6
 FREE_M = {3: 0.4, 12: 0.6, 30: 0.8}
 # roborcv's coarse archetype codes -> spin axis of the weapon
 AXIS = {"V": "horizontal", "DB": "horizontal", "E": "horizontal", "H": "vertical", "U": "vertical"}
+# the owner's corrections to roborcv's wiki archetypes: (spin axis, kind). Zenith is an undercutter, not the vertical
+# spinner its wiki entry says (being fixed in roborcv too; this keeps the export right either way)
+OWNER_ARCH = {"Zenith": ("vertical", "undercutter")}
+axis_for = lambda name, coarse: OWNER_ARCH[name][0] if name in OWNER_ARCH else AXIS.get(coarse, "other")
 key = lambda n: n.lower().replace(" ", "")
 
 
@@ -160,7 +164,7 @@ def main():
             continue
         for s in range(2):
             r = numbers(f, s)
-            r.update(fight_id=f["fight_id"], weight=int(f["weight"]), robot=f["robots"][s], axis=AXIS.get(f["coarse"][s], "other"))
+            r.update(fight_id=f["fight_id"], weight=int(f["weight"]), robot=f["robots"][s], axis=axis_for(f["robots"][s], f["coarse"][s]))
             rows.append(r)
     names = ("vtop", "vsprint", "acc", "dec", "punch", "turn", "v99", "acc99", "dec99", "turn99", "launch")
     classes = {}
@@ -226,7 +230,7 @@ def main():
         for k in ("closing_speed_p50", "closing_share", "retreat_share", "wall_share", "centre_share", "facing_share",
                   "off_front_p50", "initiated_share", "hit_speed_p50"):
             Rb[k] = pct([fl(r, k) for r in S]); Rb[k + "_n"] = sum(fl(r, k) is not None for r in S)
-        Rb["kind"] = S[0]["kind"] if S else ""
+        Rb["kind"] = OWNER_ARCH[name][1] if name in OWNER_ARCH else (S[0]["kind"] if S else "")
         Rb["tone_rpm"] = pct(rpm); Rb["tone_n"] = len(rpm)
         wup = [v for f in F for s in range(2) if f["robots"][s] in members for v in [weapon_up_turn(f, s)] if v is not None]
         Rb["weapon_up_turn"] = pct(wup); Rb["weapon_up_turn_n"] = len(wup)

@@ -61,8 +61,8 @@ The struck robot's velocity change and impulse per valid hit as roborcv measured
 | Robot | Class | Sim: struck dv, m/s | Sim: impulse, N s | Measured dv p10 / p50 / p90 / p99 | Measured impulse p10 / p50 / p90 / p99 |
 |---|---|---|---|---|---|
 | Flapjack | 3 lb | 4.86 | 6.52 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
-| Buzzzz-Kill | 12 lb | 3.05 | 16.33 | 0.65 / 2.02 / 5.46 / 13.11 | 3.49 / 10.78 / 29.21 / 70.00 |
-| Maximizer | 12 lb | 4.70 | 25.20 | 0.65 / 2.02 / 5.46 / 13.11 | 3.49 / 10.78 / 29.21 / 70.00 |
+| Buzzzz-Kill | 12 lb | 3.05 | 16.33 | 0.67 / 2.07 / 5.51 / 13.04 | 3.55 / 11.09 / 29.43 / 69.64 |
+| Maximizer | 12 lb | 4.70 | 25.20 | 0.67 / 2.07 / 5.51 / 13.04 | 3.55 / 11.09 / 29.43 / 69.64 |
 | Pinevictus | 3 lb | 4.28 | 5.74 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
 | Zenith | 3 lb | 3.84 | 5.15 | 0.77 / 2.20 / 5.15 / 11.16 | 1.03 / 2.94 / 6.88 / 14.92 |
 
