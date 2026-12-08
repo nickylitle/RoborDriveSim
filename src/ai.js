@@ -25,6 +25,16 @@
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const FREE_M = { 3: 0.4, 12: 0.6, 30: 0.8 };            // roborcv's "apart" distance per class (metrics.js)
   const weightClass = m => (m <= 1.5 ? 3 : (m <= 6 ? 12 : 30));
+  // how each robot gets off its edge once its weapon is let go, from a sim test: blade at full speed, tipped 45 to 80
+  // deg onto a side, its nose or its tail (12 ways), riding 0.5 s, then one method. Weapon left on: it stays up nearly
+  // every time. Weapon off, then (time to flat, median; how many land upright):
+  //   Zenith       sticks centred 0.84 s, 11/11   full reverse 0.81 s, 9/11    spin in place 1.06 s, 9/11
+  //   Flapjack     full reverse   1.06 s, 11/12   sticks centred 1.28 s, 8/12  spin in place 1.38 s, 9/12
+  //   Buzzzz-Kill  full reverse   0.90 s, 11/11   sticks centred 1.00 s, 11/11
+  //   Maximizer    sticks centred 0.94 s, 10/10   full reverse 1.36 s, 8/10    spin in place 1.66 s, 9/10
+  //   Pinevictus   none: on its side it balances on its flat side with or without the beater (4 of 6 never come down)
+  // Any other robot holds its sticks centred (the best over all four: 40 of 44 upright)
+  const OFF_EDGE = { Flapjack: "reverse", "Buzzzz-Kill": "reverse" };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
   // level "typical": the median fight. "best": its best fights (p95 for speeds, turns and going first, p5 for how far
@@ -105,6 +115,7 @@
         for (let i = 0; i < 5000; i++) { g.step({ L: 0.5, R: 0.5, W: 1 }); yaw += g.w[2] * 1e-4; }
         this.twist = Math.abs(yaw) > 1;
       }
+      this.offEdge = OFF_EDGE[S && S.name] || "still";
       if (level === "peak") Object.assign(this.k, {
         from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",
         cruise: 0.95 * this.vFull, hitSpeed: Math.max(this.k.hitSpeed, 0.6 * this.vFull), turn: this.rFull, turnMax: this.rFull,
@@ -232,17 +243,20 @@
         this.flip = -(this.flip || -1);
         this.unstickDir = this.flip * (Math.sign(u.L + u.R) || this.wdir); this.trail = []; this.go("unstick");
       }
-      // on its end or side (tipped over 45 deg) for 0.3 s: a spinning weapon's gyro holds it there (Zenith even drives
-      // about tipped 60 deg on its blade and an end cap), so it lets the weapon go (the ESC brakes it) and spins on the
-      // spot, changing direction every 1.5 s, until it is flat again (within 25 deg, either way up). Checked in the
-      // sim: Zenith on its tail comes down flat and upright this way (4.7 s, most of it the blade braking; 1.4 s off its
-      // nose), and not at all with its weapon on; driving straight brings it down upside down
+      // up on its edge (tipped over 25 deg, either way up) for 0.3 s: a spinning weapon's gyro holds it there (Zenith
+      // drives about tipped 40 deg on its blade), so it lets the weapon go (the ESC brakes it) and does what brings this
+      // robot down best (OFF_EDGE: sticks centred, or full reverse) until it is flat again. If it is still up 2 s later
+      // (against a wall, on the other robot), it spins on the spot, changing direction every 1.5 s. In AI fights (6
+      // seeds, best) this, against waiting for 45 deg and spinning: riding the blade about the same (Zenith 139 vs
+      // 136 s, Flapjack 168 vs 180 s), 17 % more teeth landed
       const upZ = 1 - 2 * (st.q[1] * st.q[1] + st.q[2] * st.q[2]);
       if (Math.abs(upZ) > 0.9) this.tEnd = undefined;
-      else if (Math.abs(upZ) < 0.7 && this.tEnd === undefined) this.tEnd = t;
+      else if (this.tEnd === undefined) this.tEnd = t;
       if (this.tEnd !== undefined && t - this.tEnd > 0.3) {
-        const s = Math.floor((t - this.tEnd - 0.3) / 1.5) % 2 ? -1 : 1;
-        this.trail = []; this.u = { L: s, R: -s, W: 0 }; return this.u;
+        const dt = t - this.tEnd - 0.3, s = Math.floor((dt - 2) / 1.5) % 2 ? -1 : 1;
+        this.trail = [];
+        this.u = dt < 2 ? (this.offEdge === "reverse" ? { L: -1, R: -1, W: 0 } : { L: 0, R: 0, W: 0 }) : { L: s, R: -s, W: 0 };
+        return this.u;
       }
       // upside down it keeps fighting (a robot that can drive inverted, like Pinevictus on its ears, still can): its
       // sides swap AND its throttle reverses, as the app's auto invert does for a person. Checked in the sim: full
