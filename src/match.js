@@ -162,7 +162,7 @@
     for (const near of parts) {
       const qp = add(B.p, qrot(B.q, near(lc))), d = sub(qp, cw), ax = dot(d, a), rad0 = sub(d, mul(a, ax)), r0 = norm(rad0);
       if (Math.abs(ax) > W.thick / 2 + 0.004 || r0 > W.radius || r0 < 0.25 * W.radius) continue;
-      if (!best || r0 < best.r0) best = { near, ax, rad0, r0 };
+      if (!best || r0 < best.r0) best = { near, ax, rad0, r0, pi: parts.indexOf(near) };
     }
     if (!best) return null;
     // a fresh contact: the first tooth arrives at a random point of its sweep (as weaponHit)
@@ -191,7 +191,9 @@
     const invI = (I, Iq, r, e) => { const b = qrot(qconj(Iq), cross(r, e)); return b[0] * b[0] / I[0] + b[1] * b[1] / I[1] + b[2] * b[2] / I[2]; };
     const moOf = e => { const mt = cross(sub(tp, cw), e); return add(cross(rc, e), sub(mt, mul(a, dot(mt, a)))); };
     const kA = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rA, e)); return Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]); };
-    const kOf = e => 1 / B.R.m + invI(B.c.I, B.q, rB, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + kA(e);
+    // both blades bend out of their planes (physics.js tipFlex): the striker's, and B's if its blade face is struck
+    const flexB = best.pi === 1 ? (e => P.tipFlex(B.c.weapon, qrot(B.q, B.c.waxis), e)) : (() => 0);
+    const kOf = e => 1 / B.R.m + invI(B.c.I, B.q, rB, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + kA(e) + P.tipFlex(W, a, e) + flexB(e);
     const take = W.hit_take !== undefined ? W.hit_take : 0.5;          // the share of its energy one tooth can take
     const Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
     const { Jv, caught } = P.toothPush(W, vrel, n, kOf, tdir, Jmax, best.r0, sub(A.v, B.v), period / ws, A.opts.catchAll ? 0 : A.rand());

@@ -127,11 +127,16 @@ Full 3D: the chassis is a rigid body that pitches, rolls, wheelies, tips, flips 
     or a drum pitches it;
   - turning a robot with a spinning vertical disc or drum tilts it up (the gyro);
   - the drive's own rotors are gyros too.
-- **Skids, the body and the weapon's rim** touch the floor, walls and ceiling with friction. A blade tipped onto the
-  floor or clipping a wall drags at its real tooth speed: it slows the blade and kicks the robot.
+- **Skids, the body and the weapon's rim** touch the floor, walls and ceiling with friction. A blade clipping a wall
+  drags at its real tooth speed: it slows the blade and kicks the robot. A spinning blade tipped onto the floor does
+  not rest on it as a smooth ring (that drove the robot like a powered wheel): each tooth strikes the floor once per
+  pass, as a tooth strikes armour, with only the tooth's tip moving (steel on steel is over long before the bar bends)
+  and at most the energy one hit may take.
+- **Blade flex.** A blade is stiff in its plane but bends out of it, so a tooth coming down on the other robot's blade
+  face pushes through the tip's own mass, not the whole robot (rigid, these pushes threw strikers up to 1.4 m).
 - **Hits.** The floor pushes back during a hit (with friction), not after it, so a low blade's recoil slides and spins
   the robot instead of launching it. A rigid impulse would stop the blade dead on a solid hit; real armour crushes, so
-  one tooth takes at most half the blade's energy (Setup, advanced: tune it from slow-motion video).
+  one tooth takes at most a fitted share of the blade's energy (Setup, advanced: tune it from slow-motion video).
 - **The target box** is its own 3D body. A tooth hitting it is an impulse set by the blade's inertia, the target and
   your robot. It throws the target (a vertical sends it into the air), slows the blade and kicks your robot back,
   once per tooth.
@@ -287,10 +292,11 @@ round; its big wheels are gyros, so the yaw rolls it onto one wheel. Spin up fir
 
 - A flat, rigid floor and walls. Contacts are springs and dampers (tires 20 kN/m, metal 200 kN/m). A hit is an
   impulse at one tooth, not a deformation.
-- A horizontal spinner tipped past about 45° onto its spinning blade can ride it like a powered top for seconds:
-  the floor's support and the wheel's grip hold it up against the rim's friction, which alone would lay it flat.
-  Below that it falls flat in a few seconds. Real robots do not ride their blade for long; what the sim lacks there
-  is not found yet. Switch the weapon off to drop it.
+- Tipped landings with the blade spinning settle too slowly. Dropped 20 to 40 cm onto an edge, the sim's 3 lb
+  horizontal spinners are flat again after a median 1.2 to 1.9 s, and about one in five still rides an edge at 3 s.
+  The video of 23 real throws (roborcv) gives a median 0.4 s and 1.0 s at worst. Riding on one wheel, the robot is a
+  spinning top on a sticking point, and the sim loses too little there; tyre twist, contact damping and blade speed
+  were each tried and are not it. In AI fights Flapjack rides tipped 5 to 8 % of the time (was 37 to 55 %); Pinevictus and Zenith 20 to 27 %.
 - The archetypes' numbers and the parts marked "estimate" are typical values, not measurements: replace them with
   yours. Flapjack is still in CAD: its weight, COG split, track, axle-to-skid and wheel size come from the CAD, and its
 tire and skid grip from hand tests on painted wood (a wide error bar).

@@ -97,6 +97,14 @@
     return { Jv, caught };
   }
 
+  // a blade is stiff in its own plane but bends out of it: a push along its axle (a tilted tooth coming down on a face)
+  // is over before the bar has bent, and reverses only the tooth's own tip, a cantilever's first mode:
+  // about 0.24 of the half blade, a bar's mass being 3 I / r^2 (Flapjack 30 g). The robot behind feels it through the
+  // bending blade, so the tip's mass is in series with everything else: inverse mass (e . axle)^2 / m_tip. Rigid,
+  // these pushes came out nearly vertical at up to 5 N s, past the hit size (which bounds only the push along the
+  // tooth), and threw strikers up to 1.4 m on their own hits
+  function tipFlex(W, axle, e) { const ea = dot(e, axle); return ea * ea * W.radius * W.radius / (0.36 * W.I); }
+
   function motorCurrent(u, wm, vbus, mo) {
     if (!mo.brake && Math.abs(u) < 0.02) return 0.0;
     const v = mo.vmax > 0 ? Math.min(vbus, mo.vmax) : vbus;
@@ -361,6 +369,8 @@
           const vt = sub(vs, mul(n, dot(vs, n))), vm = norm(vt), f = add(mul(n, N), vm > 1e-9 ? mul(vt, -0.3 * N / Math.sqrt(vm * vm + 2.5e-5)) : v3());
           apply(f, r); wtau += dot(cross(sub(r, cwW), f), sw); bodyHit++;
         };
+        // spinning, its teeth strike the floor one by one (floorTeeth, after the step); the ring stands only for walls
+        const spinning = Math.abs(this.ww) >= 60;
         for (const r0 of (c.wbeater && Math.abs(this.ww) < 60 ? this.beaterBars() : c.wrim)) {
           const z0 = zOf(r0);
           if (z0 > 0) {
@@ -369,7 +379,7 @@
             if (Math.abs(sx) < H && Math.abs(sy) < H) continue;
           }
           const r = qrot(q, r0), sp = add(p, r);
-          if (sp[2] < 0 && lowEnough) rim(r, sp, -sp[2], [0, 0, 1]);
+          if (sp[2] < 0 && lowEnough && !spinning) rim(r, sp, -sp[2], [0, 0, 1]);
           if (near) for (let ax = 0; ax < 2; ax++) for (const sg of [1, -1]) { const pen = sg * sp[ax] - H; if (pen > 0) { const n = [0, 0, 0]; n[ax] = -sg; rim(r, sp, pen, n); } }
         }
       }
@@ -500,9 +510,57 @@
       this.q = qint(this.q, this.w, h);
       for (let k = 0; k < c.ng; k++) this.wg[k] += h * f.Tg[k] / c.groups[k].J;
       if (c.weapon) { this.ww += h * f.wdot; if (!c.wrev) this.ww = Math.max(0, this.ww); this.wangle += this.ww * h; }
+      if (c.weapon) this.floorTeeth(h);
       if (this.tg) { this.targetStep(h, f.tgF); if (c.weapon) this.weaponHit(); }
       this.charge += f.Ib * h; this.t += h;
       this.dg = f;
+    }
+
+    // a spinning weapon's teeth on the floor. A tilted blade's circle dips below the floor near its lowest point, and
+    // each tooth reaches the floor there moving down (tip speed x the tilt): it strikes, once per pass, an impulse as a
+    // tooth on a face (toothPush's rules: restitution bite_e, sliding grip tooth_mu, steel on steel; the floor does not
+    // move). The blade slows by the strike's push along the tooth; the chassis takes the rest (as a hit). Before, the
+    // spinning circle rested on the floor as a smooth ring whose friction drove the robot like a powered wheel: with the
+    // weapon on, an undercutter landing tipped rode its blade for seconds, where real ones are flat in 0.4 s (p50,
+    // roborcv video, 23 throws of 3 lb horizontal-blade robots)
+    floorTeeth(h) {
+      const c = this.c, W = c.weapon, ws = Math.abs(this.ww);
+      if (ws < 60 || this.p[2] > c.reach) return;
+      const sg = this.ww < 0 ? -1 : 1, q = this.q, a = qrot(q, c.waxis), as = mul(a, sg), cw = add(this.p, qrot(q, c.wc));
+      const dn = [a[0] * a[2], a[1] * a[2], -1 + a[2] * a[2]], st = norm(dn);   // down, in the blade's plane; |dn| = sin tilt
+      if (st < 0.02) return;                               // lying flat: the blade's face, not its teeth (rim points)
+      const dl = mul(dn, 1 / st), r = W.radius, low = cw[2] - r * st - (W.thick / 2) * Math.abs(a[2]);
+      if (low >= 0) return;
+      const ph0 = Math.acos(Math.max(-1, 1 + low / (r * st)));            // where a tooth comes into the floor
+      const tl = cross(as, dl);                                           // a tooth's way at the lowest point
+      const e1 = qrot(q, [1, 0, 0]), e2 = cross(a, e1), n = Math.max(W.teeth, 1);
+      for (let k = 0; k < n; k++) {
+        const al = this.wangle + 2 * Math.PI * k / n, u = add(mul(e1, Math.cos(al)), mul(e2, Math.sin(al)));
+        const ph = Math.atan2(dot(cross(dl, u), as), dot(dl, u));          // the tooth's angle past the lowest point
+        if (!(ph >= -ph0 && ph - ws * h < -ph0)) continue;                // it reaches the floor this step
+        const tp = add(cw, add(mul(dl, r * Math.cos(ph0)), mul(tl, -r * Math.sin(ph0))));
+        const rad = sub(tp, cw), rr = norm(rad), tdir = mul(cross(as, rad), 1 / rr);
+        const rA = sub(tp, this.p), vt = add(add(this.v, cross(qrot(q, this.w), rA)), mul(tdir, ws * rr));
+        const rc = sub(cw, this.p), moOf = e => { const mt = cross(sub(tp, cw), e); return add(cross(rc, e), sub(mt, mul(a, dot(mt, a)))); };
+        // the tooth's tip strikes alone: steel on the steel floor is over in tens of microseconds, well inside even the
+        // bar's stiff in-plane bending period (a 95 mm, 25 mm deep steel bar: about 2.3 kHz, 0.44 ms), so the tip's
+        // mass (tipFlex's m_tip) is in series with the robot in every direction, not only along the axle as against
+        // armour, which crushes over about a millisecond. Rigid, a 3 lb bar's tip struck the floor hard enough to throw
+        // the robot over a metre
+        const mTip = 0.36 * W.I / (r * r);
+        const kOf = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rA, e));
+          return 1 / mTip + 1 / this.R.m + Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]) + (rr * dot(e, tdir)) ** 2 / W.I; };
+        // and a tooth takes no more of the blade's energy off the floor than off armour (hit_take, as weaponHit): uncapped, a
+        // tooth on a blade upended by a landing struck like a vertical spinner and threw the robot at 5 to 7 m/s
+        const take = W.hit_take !== undefined ? W.hit_take : 0.5, Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
+        const { Jv } = toothPush(Object.assign({}, W, { catch_k: 1e9 }), vt, [0, 0, 1], kOf, tdir, Jmax, r, v3(), 1, 1);
+        if (!Jv) continue;
+        this.ww = sg * Math.max(0, ws - dot(Jv, tdir) * rr / W.I);
+        this.v = sub(this.v, mul(Jv, 1 / this.R.m));
+        const dA = qrot(qconj(q), moOf(Jv)); this.w = [this.w[0] - dA[0] / c.I[0], this.w[1] - dA[1] / c.I[1], this.w[2] - dA[2] / c.I[2]];
+        this.floorReact(this.v, this.w, q, this.R.m, c.I, this.groundPoints());
+        this.floorStrikes = (this.floorStrikes || 0) + 1;
+      }
     }
 
     // a tooth on the target: an impulse along the tooth's motion, once per tooth
@@ -539,7 +597,7 @@
       // they move the tooth along e (the bearing's lever alone read it several times too stiff to a push along the axle: match.js)
       const rc0 = sub(cw, this.p), moOf = e => { const mt = cross(sub(qp, cw), e); return add(cross(rc0, e), sub(mt, mul(a, dot(mt, a)))); };
       const kR = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rR, e)); return Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]); };
-      const kOf = e => 1 / T.m + invI(T.I, T.q, rT, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / R.m + kR(e);
+      const kOf = e => 1 / T.m + invI(T.I, T.q, rT, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / R.m + kR(e) + tipFlex(W, a, e);
       // a rigid point impulse stops the blade dead on a solid hit (its tip is far lighter than the target), but real
       // armour crushes and the tooth bites only a few mm, so a blade keeps part of its speed: cap the energy one hit
       // can take (hit_take, a fraction, fitted per class), as the most the impulse may push back along the tooth
@@ -663,7 +721,7 @@
     return [best, bn[0], bn[1]];
   }
 
-  const api = { toothEntry, toothPush, Sim, compile, tireMu, motorCurrent, qrot, qmul, qconj, qyaw };
+  const api = { toothEntry, toothPush, tipFlex, Sim, compile, tireMu, motorCurrent, qrot, qmul, qconj, qyaw };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.RDS = root.RDS || {}; root.RDS.physics = api; }
 })(typeof window !== "undefined" ? window : globalThis);
