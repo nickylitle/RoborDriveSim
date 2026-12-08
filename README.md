@@ -90,11 +90,8 @@ right already mixed on the radio), the weapon channel (-100 % off, +100 % full),
 backwards, and press "Use the radio". Set the sim's rates to 100 % and expo to 0 % so the radio's own curves aren't
 applied twice.
 
-**After a hit:** by default the weapon lets go after each hit, as drivers do, and the weapon ESC's drag brake slows the
-blade. Kept spinning back up, the motor's reaction twists the chassis while the hit has it on one wheel, and the blade's
-gyro turns that twist into tilt: the robot wobbles on its edge for seconds. Let go and braked, it is flat again in 0.15 to
-0.35 s. Both are switches in Setup ("Let go of the weapon after each hit", "ESC brakes the weapon when off"); press the
-weapon again to spin back up.
+**After a hit:** the weapon stays where you leave it: a hit does not switch it off. Switch it off yourself (Space, or
+your weapon channel) and, with "ESC brakes the weapon when off" in Setup, the ESC's drag brake slows the blade.
 
 **Mouse as a joystick:** press **M** (or the **Mouse** button). The mouse is captured and moves a stick (shown bottom
 left): up / down is throttle, left / right steering, and it stays where you leave it like a held stick (Setup → Driving

@@ -170,7 +170,6 @@
         ${fNum("Weapon throttle on Shift / Ctrl: 0 to full in", "controls.weapon_key_ramp", "s", { ph: 1, hint: "hold Shift to spin up, Ctrl to spin down; it stays where you let go. Space switches it off." })}
         ${fSel("Weapon button", "controls.weapon_mode", [["toggle", "Toggle on / off"], ["hold", "Hold to spin"]])}
         ${fNum("Weapon throttle when on", "controls.weapon_level", "%")}
-        ${fChk("Let go of the weapon after each hit", "controls.weapon_off_after_hit", { def: true, hint: "as drivers do: the blade stops pulling the robot round and the gyro calms down. Press the weapon again to spin back up" })}
       </div></details>
       <details id="padSec"><summary>Analog keyboard / controller map <span class="q">which key or stick is which</span></summary><div class="sec" id="padBody"></div></details>
       <details><summary>Arena and target <span class="q">where it drives</span></summary><div class="sec">
@@ -679,7 +678,6 @@
         const L = lastHits[k];
         if (L && hh.t >= L.tEnd && hh.t - L.tEnd <= HIT_GAP) { L.dE += hh.dE; L.J += hh.J; L.dv += hh.dv || 0; L.n++; L.tEnd = hh.t; L.born = performance.now(); }
         else { lastHits[k] = { ...hh, dv: hh.dv || 0, n: 1, tEnd: hh.t, born: performance.now(), who: k }; hitLabels.push(lastHits[k]); hitCount[k]++; }
-        if (k === 0 && S.controls.weapon_off_after_hit !== false) input.cutWeapon();
       }
       if (!chart.length || sim.t - chart[chart.length - 1][0] > 0.02) {
         chart.push([sim.t, st.speed, st.ww * 30 / Math.PI, st.vbus || R.battery.V, st.Ib || 0]); if (chart.length > 400) chart.shift();
@@ -779,9 +777,9 @@
   }
   let keysMix = "";
   function keysHelp() {
-    const C = S.controls; if (keysMix === C.mix + C.weapon_mode + C.weapon_off_after_hit) return; keysMix = C.mix + C.weapon_mode + C.weapon_off_after_hit;
+    const C = S.controls; if (keysMix === C.mix + C.weapon_mode) return; keysMix = C.mix + C.weapon_mode;
     const drive = C.mix === "tank" ? `<b>W / S</b> left side<br><b>↑ / ↓</b> right side` : `<b>W / S ↑ ↓</b> throttle<br><b>A / D ← →</b> steer`;
-    $("keys").innerHTML = `${drive}<br><b>Shift / Ctrl</b> weapon throttle up / down<br><b>Space</b> weapon ${C.weapon_mode === "toggle" ? "on / off" : "(hold)"}${C.weapon_off_after_hit !== false ? " (lets go after a hit)" : ""} · <b>Q</b> precision<br><b>R</b> reset · <b>P</b> pause<br><b>T</b> target · <b>C</b> camera<br><b>M</b> mouse as a joystick (Esc lets go)<br><b>drag</b> orbit · <b>wheel</b> zoom<br><b>[ ]</b> slow motion · <b>H</b> help`;
+    $("keys").innerHTML = `${drive}<br><b>Shift / Ctrl</b> weapon throttle up / down<br><b>Space</b> weapon ${C.weapon_mode === "toggle" ? "on / off" : "(hold)"} · <b>Q</b> precision<br><b>R</b> reset · <b>P</b> pause<br><b>T</b> target · <b>C</b> camera<br><b>M</b> mouse as a joystick (Esc lets go)<br><b>drag</b> orbit · <b>wheel</b> zoom<br><b>[ ]</b> slow motion · <b>H</b> help`;
   }
 
   $("helpBox").innerHTML = `<h2 style="margin-top:0">RoborDriveSim</h2>
