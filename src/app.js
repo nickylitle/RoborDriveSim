@@ -19,6 +19,8 @@
   const env = Object.assign({ arena: "nhrl3", target: false, tmass_g: 1361, tsize: 120, theight: 60, tmu: 0.3 }, store.get("rds.env", {}));
   let R = null, sim = null, paused = false, timeScale = 1, carry = 0, last = 0;
   const CAMS = ["chase", "top", "arena", "orbit"];
+  // a real fight replayed as ghosts: the replay, which robot you replace (-1: none), and the sim time it started at
+  let ghost = null, ghostSlot = -1, ghostT0 = 0;
   let trail = [], chart = [], tele = [], topSpeed = 0, matchT0 = 0, errorText = "";
   const input = new IN.Input(window);
   input.attachMouse(document.getElementById("cv"));
@@ -44,6 +46,7 @@
     R._wg = Array.from(sim.c.wheelGroup);
     input.C = S.controls;
     if (view) { view.arena(AR.size, AR.ceiling || 0); view.robot(S, R); view.target(sim.tg); }
+    ghostStart();
     trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0;
   }
 
@@ -281,6 +284,7 @@
   function pickPreset(k) {
     const C0 = S.controls;
     S = clone(RB.PRESETS[k]); S.base = k; S.controls = C0 || clone(IN.DEFAULT_CONTROLS);
+    env.arena = RB.arenaFor(S.mass_g); store.set("rds.env", env);     // the NHRL cage for its weight class
     store.set("rds.last", S.name); input.weaponOn = false; input.wthr = 0;
     rebuild(); renderSetup(); fillRobotSel();
   }
@@ -472,7 +476,31 @@
   }
   // Ctrl is the weapon throttle, and Ctrl+W (close tab) cannot be blocked by a page: ask before leaving instead
   window.addEventListener("beforeunload", e => { e.preventDefault(); e.returnValue = ""; });
-  function doReset() { if (sim) sim.reset(); if (view) { view.camYaw = null; view.target(sim.tg); } trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0; lastHit = null; input.weaponOn = false; input.wthr = 0; }
+  // ------------------------------------------------------------------ ghosts
+  function fillGhostSel() {
+    const sel = $("ghostSel"), items = window.RDS.ghost.menu(window.RDS.nhrl);
+    sel.innerHTML = `<option value="">Ghost: none</option>` + items.map(g => `<option value="${g.i}">${g.label}</option>`).join("");
+    sel.onchange = () => {
+      const v = sel.value; ghost = v === "" ? null : new window.RDS.ghost.Replay(window.RDS.nhrl.ghosts[+v]);
+      $("ghostYou").hidden = !ghost;
+      if (ghost) {
+        const G = ghost.G, yo = $("ghostYou");
+        yo.options[1].textContent = "you are " + G.robots[0].name; yo.options[2].textContent = "you are " + G.robots[1].name;
+        ghostSlot = +yo.value;
+        env.arena = G.floor_m[0] < 3 ? "nhrl3" : "nhrl12"; store.set("rds.env", env);     // the fight's own cage
+        rebuild(); drawSetup();
+      } else if (view) view.ghosts([], 3);
+    };
+    $("ghostYou").onchange = () => { ghostSlot = +$("ghostYou").value; ghostStart(); };
+  }
+  // (re)start the replay: you, if you replace a robot, start where it started, facing its way
+  function ghostStart() {
+    if (!ghost || !sim) return;
+    if (ghostSlot >= 0) { const p = ghost.start(ghostSlot); sim.reset({ x: p.x, y: p.y, psi: p.psi }); }
+    ghostT0 = sim.t;
+    if (view) view.ghosts(ghost.G.robots.map((r, i) => (i === ghostSlot ? null : r.name)), ghost.G.weight);
+  }
+  function doReset() { if (sim) sim.reset(); ghostStart(); if (view) { view.camYaw = null; view.target(sim.tg); } trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0; lastHit = null; input.weaponOn = false; input.wthr = 0; }
   function togglePause() { paused = !paused; syncButtons(); }
   let flashT = 0;
   function flash(t, sub) { const m = $("msg"); m.innerHTML = t + (sub ? `<small>${sub}</small>` : ""); m.hidden = false; flashT = performance.now() + 2200; }
@@ -629,6 +657,7 @@
     const st = sim.state;
     view.update(st, R, paused ? 0 : simDt, dt || 0.016); simDt = 0;
     view.target(sim.tg); view.path(trail, Math.max(topSpeed, 1));
+    if (ghost) view.ghostPoses(ghost.at(sim.t - ghostT0).map((p, i) => (i === ghostSlot ? null : p)));
     view.render();
     // hit labels in the view
     const box = cv.getBoundingClientRect(), now = performance.now();
@@ -662,6 +691,7 @@
       <div class="row"><span class="k">used</span><span>${used.toFixed(0)} of ${cap} mAh</span></div>
       ${lifted.length ? `<div class="row" style="color:var(--amber)"><span>off the floor</span><span>${lifted.join(", ")}</span></div>` : ""}
       ${lastHit ? `<div class="row"><span class="k">last hit</span><span>${lastHit.dE.toFixed(0)} J${lastHit.n > 1 ? ` · ${lastHit.n} teeth` : ""}</span></div>` : ""}
+      ${ghost ? `<hr><div class="row"><span class="k">ghost</span><span>${Math.min(sim.t - ghostT0, ghost.duration).toFixed(1)} of ${ghost.duration.toFixed(0)} s</span></div>` : ""}
       ${paused ? `<div class="row" style="color:var(--amber)"><span>PAUSED</span><span>P to go</span></div>` : ""}
       ${timeScale !== 1 ? `<div class="row" style="color:var(--blue)"><span>slow motion</span><span>${timeScale}x</span></div>` : ""}`;
   }
@@ -713,7 +743,7 @@
       <li>Values marked "estimate" in the menus are typical numbers, not measurements: replace them with yours.</li></ul>`;
 
   // ------------------------------------------------------------------ go
-  fillRobotSel(); rebuild(); resize(); syncButtons(); requestAnimationFrame(frame);
+  fillRobotSel(); fillGhostSel(); rebuild(); resize(); syncButtons(); requestAnimationFrame(frame);
   if (!store.get("rds.seen", false)) { store.set("rds.seen", true); flash("Drive with W A S D, Space spins the weapon", "Setup (top left) sets your robot · H for help"); }
   window.RDS.app = { get sim() { return sim; }, get S() { return S; }, get R() { return R; }, renderSetup, rebuild, input };
 })();

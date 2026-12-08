@@ -180,6 +180,31 @@
       this.scene.add(pts); this.sparks.push({ pts, vel, age: 0 });
     }
 
+    // ---------------------------------------------------------------- ghosts (real fights replayed): see-through
+    // boxes the size of the weight class, an arrow for the front, faded where the tracker lost the robot
+    ghosts(names, weight) {
+      (this.ghostG || []).forEach(g => this.scene.remove(g)); this.ghostG = [];
+      const L = weight >= 30 ? 0.45 : (weight >= 12 ? 0.33 : 0.2), H = weight >= 12 ? 0.09 : 0.055, cols = [0x4cc9f0, 0xf72585];
+      names.forEach((nm, i) => {
+        if (nm === null) { this.ghostG.push(null); return; }
+        const g = new T.Group(), m = new T.MeshStandardMaterial({ color: cols[i % 2], transparent: true, opacity: 0.35, depthWrite: false });
+        const box = new T.Mesh(new T.BoxGeometry(L, 0.85 * L, H), m); box.position.z = H / 2; g.add(box);
+        g.add(Object.assign(new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(L, 0.85 * L, H)), new T.LineBasicMaterial({ color: cols[i % 2] })), { position: new T.Vector3(0, 0, H / 2) }));
+        const arrow = new T.Mesh(new T.ConeGeometry(0.06 * L / 0.2, 0.1 * L / 0.2, 3), new T.MeshBasicMaterial({ color: cols[i % 2] }));
+        arrow.rotation.z = -Math.PI / 2; arrow.position.set(0.55 * L, 0, H + 0.01); g.add(arrow);
+        g.userData = { mats: [m], name: nm };
+        this.scene.add(g); this.ghostG.push(g);
+      });
+    }
+    ghostPoses(poses) {
+      (this.ghostG || []).forEach((g, i) => {
+        if (!g) return; const p = poses && poses[i];
+        g.visible = !!p; if (!p) return;
+        g.position.set(p.x, p.y, 0); g.rotation.z = p.h;
+        g.userData.mats[0].opacity = p.known ? 0.35 : 0.12;
+      });
+    }
+
     // ---------------------------------------------------------------- each frame
     update(st, R, dtSim, dtReal) {
       const g = this.robotG; if (!g) return;

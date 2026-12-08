@@ -4,7 +4,8 @@
  * Coordinates: measure from any point on the robot you like (the drive axle centre is handy). x is forward, y is
  * left, z is up. Every position in a setup is from that same point.
  *
- * MEASURED values (Nicky's Flapjack tests) are marked; everything else is an estimate to replace with your own.
+ * MEASURED values (Nicky's hand tests for Flapjack, a CAD robot) are marked; the real NHRL robots (nhrl_robots.js) carry
+ * their own sources; everything else is an estimate to replace with your own.
  */
 (function (root) {
   "use strict";
@@ -52,8 +53,11 @@
     drum:  { label: "Drum (solid)", k: 0.5 },
     tube:  { label: "Drum (tube)", k: 0.8 },
   };
+  // NHRL cage floors as roborcv's camera calibrations have them (floor_m in calibrations/*/Cage-N-Overhead-High.yaml):
+  // the 3 lb fights are in 8 ft cages (2, 4, 5, 6), the 12 and 30 lb fights in the 16 ft cage 1. Ceilings are assumed.
   const ARENAS = {
-    nhrl3: { label: "NHRL 3 lb cage, 8 ft x 8 ft (NHRL wiki; ceiling height assumed 4 ft)", size: 2.4384, ceiling: 1.22 },
+    nhrl3: { label: "NHRL 3 lb cage, 8 ft x 8 ft (floor from roborcv's cage calibrations; ceiling 4 ft assumed)", size: 2.4384, ceiling: 1.22, weights: [3] },
+    nhrl12: { label: "NHRL 12 / 30 lb cage, 16 ft x 16 ft (floor from roborcv's cage calibrations; ceiling 8 ft assumed)", size: 4.8768, ceiling: 2.44, weights: [12, 30] },
     ft12:  { label: "12 ft x 12 ft, 6 ft ceiling", size: 3.6576, ceiling: 1.83 },
     ft16:  { label: "16 ft x 16 ft, no ceiling", size: 4.8768, ceiling: 0 },
     open:  { label: "No walls", size: 0, ceiling: 0 },
@@ -64,7 +68,7 @@
   const PRESETS = {
     flapjack: {
       name: "Flapjack", archetype: "Horizontal undercutter, 2WD rear drive + front skid",
-      note: "Nicky's beetle. Weight, COG split, track, axle-to-skid, wheel size, tire and skid grip MEASURED; yaw MOI from the component build-up, roll and pitch from the REDblocks 3D model; weapon ESC limit set for a 1 s spin-up (an assumption).",
+      note: "Nicky's beetle, still in CAD (it has not fought yet). Weight, COG split, track, axle-to-skid and wheel size from the CAD; drive Repeat Compact Mk2 (V2); 20A urethane tire grip and steel skid grip measured by hand on painted wood (a wide error bar; the NHRL fights put the floor grip between about 1.0 and 1.7, see docs/CALIBRATION.md); yaw MOI from the component build-up, roll and pitch from the REDblocks 3D model; weapon ESC limit set for a 1 s spin-up (an assumption). The real wheel is 45 mm with cleats: 44 mm is kept so the REDblocks comparison still holds.",
       mass_g: 1361, cog: { x: 65, y: 0, h: 23 }, moi_gmm2: 5288000, moi_roll: 3400000, moi_pitch: 4150000, moi_auto: false,
       body: { pts: [[-45, 60], [-45, -60], [70, -60], [125, 0], [70, 60]], z0: 5, z1: 40 },
       wheels: [w(0, 90, 44, "L"), w(0, -90, 44, "R")], linked: false, motors_per_side: 1,
@@ -208,6 +212,14 @@
       weapon: { type: "none" },
     },
   };
+
+  // real NHRL robots, built from roborcv's measurements by tools/fit_robots.js (src/nhrl_robots.js)
+  let NHRL = root.RDS && root.RDS.nhrlRobots;
+  if (!NHRL && typeof require !== "undefined") { try { NHRL = require("./nhrl_robots.js"); } catch (e) { NHRL = null; } }
+  for (const k in NHRL || {}) PRESETS[k] = NHRL[k];
+  // the weight class a robot fights in (by its mass), and the NHRL cage for it
+  const weightClass = mass_g => (mass_g <= 1500 ? 3 : (mass_g <= 6000 ? 12 : 30));
+  const arenaFor = mass_g => (weightClass(mass_g) === 3 ? "nhrl3" : "nhrl12");
 
   // ------------------------------------------------------------------ setup -> SI robot
   function weaponI(W) {
@@ -376,7 +388,7 @@
   }
 
   const global = typeof window !== "undefined" ? window : globalThis;
-  const api = { TIRES, SKIDS, DRIVE_MOTORS, WEAPON_MOTORS, SHAPES, ARENAS, PRESETS, tangentRatio, build, summary, estimateMoi, estimateMoi3, moi3, weaponI, hull };
+  const api = { weightClass, arenaFor, TIRES, SKIDS, DRIVE_MOTORS, WEAPON_MOTORS, SHAPES, ARENAS, PRESETS, tangentRatio, build, summary, estimateMoi, estimateMoi3, moi3, weaponI, hull };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.RDS = root.RDS || {}; root.RDS.robots = api; }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -105,6 +105,8 @@ kbd{font:11px var(--mono);background:var(--panel3);border:1px solid var(--edge);
   <button id="bTarget" title="A box to push and hit (T)">Target</button>
   <button id="bMouse" title="Drive with the mouse as a joystick (M); Esc lets go">Mouse</button>
   <button id="bFollow" title="Camera: chase, top, whole arena, orbit (C). Drag to orbit, wheel to zoom">Camera</button>
+  <select id="ghostSel" title="Replay a real NHRL fight (roborcv's tracked paths) as see-through ghosts"></select>
+  <select id="ghostYou" title="Take one robot's place: you start where it started and drive against the other" hidden><option value="-1">watch both</option><option value="0">you are A</option><option value="1">you are B</option></select>
   <select id="speedSel" title="Time scale ([ and ])"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option><option value="0.1">0.1x</option></select>
   <div class="sp"></div>
   <span class="pad" id="padInfo">no controller</span>
@@ -135,7 +137,11 @@ kbd{font:11px var(--mono);background:var(--panel3);border:1px solid var(--edge);
 <script src="src/planar.js"></script>
 <script src="src/physics.js"></script>
 <script src="src/motors.js"></script>
+<script src="src/nhrl_data.js"></script>
+<script src="src/nhrl_robots.js"></script>
 <script src="src/robots.js"></script>
+<script src="src/metrics.js"></script>
+<script src="src/ghost.js"></script>
 <script src="src/input.js"></script>
 <script src="src/render.js"></script>
 <script src="src/render3d.js"></script>

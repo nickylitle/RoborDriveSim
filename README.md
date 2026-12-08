@@ -35,7 +35,7 @@ Press **Setup**. It works in three steps:
 
 | Stock robot | Layout |
 |---|---|
-| Flapjack | horizontal undercutter, 2WD at the back, steel skid under the weapon (Nicky's measured values) |
+| Flapjack | horizontal undercutter, 2WD at the back, steel skid under the weapon (Nicky's robot, still in CAD; grip measured by hand) |
 | Undercutter | the same layout with typical numbers |
 | Vertical spinner | 2WD, front forks, vertical disc |
 | Drum spinner | 2WD, front wedgelets, drum |
@@ -141,6 +141,41 @@ Full 3D: the chassis is a rigid body that pitches, rolls, wheelies, tips, flips 
   your robot. It throws the target (a vertical sends it into the air), slows the blade and kicks your robot back,
   once per tooth.
 
+## Checked against real NHRL fights
+
+roborcv measures NHRL fights from BrettZone video and audio. The sim uses its numbers three ways:
+
+1. **The cages.** NHRL 3 lb: 8 ft square. NHRL 12 and 30 lb: 16 ft square. Both come from roborcv's cage
+   calibrations, and picking a robot picks its weight class's cage. Ceiling heights are assumed.
+2. **Real robots** as stock robots: Buzzzz-Kill and Maximizer (12 lb undercutters), Pinevictus (3 lb beater) and
+   ColdSnap (3 lb undercutter). Drive gear ratio and ESC limit, weapon gearing and blade mass are fitted so the
+   sim, driven flat out, matches each robot's own fights: longest launch, top speed, weapon rpm (from its tone) and
+   spin-up time. The blade mass is fitted at an assumed weapon motor and ESC limit (60 A at 3 lb, 150 A at 12 lb),
+   so it is only as right as those guesses. Buzzzz-Kill's layout
+   and COG come from its CAD; the others reuse a layout, marked assumed. `docs/real_robots.svg` draws them.
+3. **Ghosts.** Pick a fight from the **Ghost** menu. Both robots replay as see-through boxes from roborcv's tracked
+   paths. Pick "you are ..." to take one robot's place: you start where it started and drive against the other's
+   real moves. Ghosts are not solid.
+
+**[docs/CALIBRATION.md](docs/CALIBRATION.md)** sets the sim beside the fights: drive limits per class, each real
+robot against its fights, turning with the weapon up (gyro), and hits.
+
+**Measured or assumed.** Every fight number is a p5 / p50 / p95 interval across robot-fights. roborcv assumes each
+robot's mass (98.5 % of the weight limit); speeds and turn rates do not depend on it, but impulses do. Weapon rpm
+from a tone assumes one sound cycle per turn, so a two-tooth weapon may read double. Turn rates read at most
+15.7 rad/s. Fight numbers say how robots were driven, so the sim is compared at full stick against each robot's best
+moments (its p99s and its longest launch), measured with the same definitions (`src/metrics.js`, a port of
+roborcv's).
+
+To refresh after roborcv has processed more fights (from the roborcv-dev folder, with its venv):
+
+```
+PYTHONPATH=roborcv_data/stats .venv/Scripts/python <RoborDriveSim>/tools/export_roborcv.py
+```
+
+Then, in this folder, run `node tools/fit_robots.js`, `node tools/compare.js` and `node tools/draw_robots.js`.
+`node tests/test_nhrl.js` checks the metric port, the cages, the ghosts and the real robots.
+
 ## Where the physics comes from
 
 It is REDblocks' Flapjack drive model made general: any wheels, skids and weapon. Set up the way the REDblocks 3D model
@@ -177,5 +212,6 @@ round; its big wheels are gyros, so the yaw rolls it onto one wheel. Spin up fir
 - A flat, rigid floor and walls. Contacts are springs and dampers (tires 20 kN/m, metal 200 kN/m). A hit is an
   impulse at one tooth, not a deformation.
 - The archetypes' numbers and the parts marked "estimate" are typical values, not measurements: replace them with
-  yours. Flapjack's measured values are its weight, COG split, track, axle-to-skid, wheel size, tire and skid grip.
+  yours. Flapjack is still in CAD: its weight, COG split, track, axle-to-skid and wheel size come from the CAD, and its
+tire and skid grip from hand tests on painted wood (a wide error bar).
   Its blade height (9 mm) and weapon ESC limit (30 A, for about a 1 s spin-up) are guesses.
