@@ -1,6 +1,8 @@
 /* node tests/run_tests.js : the physics against the model it came from, and its own checks. No packages needed. */
 "use strict";
 const P = require("../src/planar.js"), B = require("../src/robots.js");
+// stock robots plus the archetypes the physics was tested on (tests/fixtures.js)
+const PR = Object.assign({}, B.PRESETS, require("./fixtures.js"));
 let fails = 0, n = 0;
 function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"} ${what}${got !== undefined ? "  (" + got + ")" : ""}`); }
 const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
@@ -8,7 +10,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 // Flapjack as the REDblocks legacy model had it: 18.5 V pack (5S), no weapon, no walls
 function flapjackLegacy() {
-  const S = clone(B.PRESETS.flapjack);
+  const S = clone(PR.flapjack);
   S.battery = { cells: 5, mAh: 650, R_mohm: 50 }; S.drive.drive_V = 0; S.weapon = { type: "none" };
   return B.build(S);
 }
@@ -55,21 +57,21 @@ const tAt = (out, col, v) => { for (let i = 1; i < out.length; i++) if (out[i][c
 }
 // 3. weapon spin-up: Flapjack's blade on two 2807s reaches its cap; the yaw kick is the blade's momentum
 {
-  const R = B.build(clone(B.PRESETS.flapjack));
+  const R = B.build(clone(PR.flapjack));
   const S = drive(R, t => [0, 0, 1], 3.0);
   const rpm = S.out[S.out.length - 1][5] * 30 / Math.PI;
   check(rpm > 11000 && rpm <= 12001, "Flapjack's weapon settles near its 12,000 rpm cap", rpm.toFixed(0));
   const t95 = tAt(S.out, 5, 0.95 * rpm * Math.PI / 30);
   check(t95 > 0.3 && t95 < 3, "and gets to 95 % in a plausible time", t95.toFixed(2) + " s");
   // the REDblocks case: blade torque about 0.955 N m for 1 s, drive brake holding: the chassis creeps about 21 deg
-  const S2 = clone(B.PRESETS.flapjack); S2.weapon.esc_A = 31.3; S2.weapon.rpm_cap = 0;
+  const S2 = clone(PR.flapjack); S2.weapon.esc_A = 31.3; S2.weapon.rpm_cap = 0;
   const Y = drive(B.build(S2), t => [0, 0, t < 1 ? 1 : 0], 1.0);
   const yaw = Y.out[Y.out.length - 1][2] * 180 / Math.PI;
   check(yaw < 0 && Math.abs(yaw) > 12 && Math.abs(yaw) < 30, "spin-up yaw, brake holding: about -21 deg in REDblocks (against the blade)", yaw.toFixed(1) + " deg");
 }
 // 4. gyro: a vertical spinner at speed turning left rolls toward one side
 {
-  const S0 = clone(B.PRESETS.vertical), R = B.build(S0);
+  const S0 = clone(PR.vertical), R = B.build(S0);
   const sim = new P.Sim(R, { arena: 0 }); sim.reset({ x: 0, y: 0, psi: 0 });
   sim.s[sim.c.iW] = 800; sim.s[5] = 6;                    // weapon spinning, robot turning left at 6 rad/s
   sim.step({ L: 0, R: 0, W: 0 });
@@ -87,7 +89,7 @@ const tAt = (out, col, v) => { for (let i = 1; i < out.length; i++) if (out[i][c
 }
 // 6. a hit on the target: momentum goes in, the blade slows
 {
-  const S0 = clone(B.PRESETS.flapjack), R = B.build(S0);
+  const S0 = clone(PR.flapjack), R = B.build(S0);
   const sim = new P.Sim(R, { arena: 0, target: { x: 0.33, y: 0, psi: 0, m: 1.36, a: 0.12, b: 0.12, mu: 0.3 } });
   sim.reset({ x: 0, y: 0, psi: 0 });
   sim.s[sim.c.iW] = 1200;
@@ -96,8 +98,8 @@ const tAt = (out, col, v) => { for (let i = 1; i < out.length; i++) if (out[i][c
   check(!!hit && hit.J > 0.5 && hit.dE > 5, "the blade bites the target", hit ? `J ${hit.J.toFixed(2)} N s, ${hit.dE.toFixed(0)} J from the blade` : "no hit");
 }
 // 7. every preset builds and runs
-for (const k of Object.keys(B.PRESETS)) {
-  const R = B.build(clone(B.PRESETS[k])), S = drive(R, t => [1, 0.6, 1], 1.0);
+for (const k of Object.keys(PR)) {
+  const R = B.build(clone(PR[k])), S = drive(R, t => [1, 0.6, 1], 1.0);
   const st = S.sim.state, ok = isFinite(st.x) && isFinite(st.ww) && st.speed < 20;
   check(ok, `preset ${k} runs`, `speed ${st.speed.toFixed(2)} m/s, weapon ${(st.ww * 30 / Math.PI).toFixed(0)} rpm, MOI ${(R.Izz * 1e9).toExponential(2)} g mm^2`);
 }

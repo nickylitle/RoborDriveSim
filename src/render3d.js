@@ -95,6 +95,7 @@
         const spoke = new T.Mesh(new T.BoxGeometry(r * 1.7, w * 1.04, r * 0.16), new T.MeshBasicMaterial({ color: COL.red }));
         wg.add(spoke);
         wg.position.set(mm(q.x), mm(q.y), r); g.add(wg);
+        wg.rotation.order = "ZYX"; wg.rotation.z = -(q.y < 0 ? -1 : 1) * (q.toe || 0) * Math.PI / 180;   // toe: front of the wheel in
         return { g: wg, tire, angle: 0 };
       });
       // skids

@@ -1,8 +1,10 @@
 // Every catalog motor builds and drives, and the brushed motors give back their published free speed.
 const B = require("../src/robots.js"), { Sim } = require("../src/physics.js"), CAT = require("../src/motors.js");
+// stock robots plus the archetypes the physics was tested on (tests/fixtures.js)
+const PR = Object.assign({}, B.PRESETS, require("./fixtures.js"));
 let pass = 0, fail = 0;
 const ok = (c, msg) => { c ? pass++ : (fail++, console.log("FAIL " + msg)); };
-const base = () => JSON.parse(JSON.stringify(B.PRESETS.undercutter));
+const base = () => JSON.parse(JSON.stringify(PR.undercutter));
 for (const [k, m] of Object.entries(CAT.drive)) {
   const S = base(); S.drive.motor = k; S.weapon = { type: "none" };
   const R = B.build(S), sim = new Sim(R, {}); sim.reset({ x: 0, y: 0, psi: 0 });

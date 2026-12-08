@@ -1,12 +1,14 @@
 /* node tests/test3d.js : the 3D engine against REDblocks' 3D Flapjack model (claude/flapjack-drive-redblocks.md). */
 "use strict";
 const P = require("../src/physics.js"), B = require("../src/robots.js");
+// stock robots plus the archetypes the physics was tested on (tests/fixtures.js)
+const PR = Object.assign({}, B.PRESETS, require("./fixtures.js"));
 let fails = 0, n = 0;
 function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"} ${what}${got !== undefined ? "  (" + got + ")" : ""}`); }
 const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
 const clone = o => JSON.parse(JSON.stringify(o));
 function flapjack(weapon) {                    // as the REDblocks 3D model had it: 18.5 V, 50 mohm, no weapon
-  const S = clone(B.PRESETS.flapjack); S.battery = { cells: 5, mAh: 650, R_mohm: 50 }; S.drive.drive_V = 0;
+  const S = clone(PR.flapjack); S.battery = { cells: 5, mAh: 650, R_mohm: 50 }; S.drive.drive_V = 0;
   if (!weapon) S.weapon = { type: "none" };
   return S;
 }
@@ -54,7 +56,7 @@ const run = (s, T, cmd, each) => { while (s.t - s.t0 < T) { s.step(cmd(s.t - s.t
   check(yaw < 0 && Math.abs(yaw) > 12 && Math.abs(yaw) < 32, "spin-up yaw against the blade, brake on: about -21 deg", yaw.toFixed(1) + " deg");
 }
 { // vertical spinner: turning at speed tips it (gyro); spin-up dips the nose
-  const s = sim(clone(B.PRESETS.vertical)); run(s, 2.5, () => ({ L: 0, R: 0, W: 1 }));
+  const s = sim(clone(PR.vertical)); run(s, 2.5, () => ({ L: 0, R: 0, W: 1 }));
   const rpm = s.ww * 30 / Math.PI, pitch0 = s.state.pitch;
   let maxRoll = 0, maxPitch = 0; const t1 = s.t;
   while (s.t - t1 < 0.6) { s.step({ L: -0.6, R: 0.6, W: 1 }); const st = s.state; maxRoll = Math.max(maxRoll, Math.abs(st.roll)); maxPitch = Math.max(maxPitch, Math.abs(st.pitch - pitch0)); }
@@ -62,20 +64,20 @@ const run = (s, T, cmd, each) => { while (s.t - s.t0 < T) { s.step(cmd(s.t - s.t
   check(maxRoll * 57.3 > 5 || maxPitch * 57.3 > 5, "turning with it spinning tilts the robot (gyro)", `roll ${(maxRoll * 57.3).toFixed(1)} deg, pitch ${(maxPitch * 57.3).toFixed(1)} deg`);
 }
 { // a vertical spinner throws the target up
-  const S = clone(B.PRESETS.vertical), R = B.build(S);
+  const S = clone(PR.vertical), R = B.build(S);
   const s = new P.Sim(R, { arena: 0, target: { x: 0.3, y: 0, psi: 0, m: 1.36, a: 0.12, b: 0.12, c: 0.06, mu: 0.3 } });
   s.reset({ x: 0, y: 0, psi: 0 }); s.ww = 1500;
   let zmax = 0; for (let i = 0; i < 40000; i++) { s.step({ L: 0.4, R: 0.4, W: 1 }); zmax = Math.max(zmax, s.tg.p[2]); }
   check(s.hits.length > 0 && zmax > 0.1, "a vertical hit launches the target", `${s.hits.length} hits, ${s.hits.length ? s.hits[0].dE.toFixed(0) : 0} J first, target up to ${(zmax * 1000).toFixed(0)} mm`);
 }
 { // energy: what the robot holds never exceeds what the battery gave (flooring it while spinning up)
-  const s = sim(clone(B.PRESETS.flapjack)); const E0 = s.kinetic() + 1.361 * 9.81 * s.p[2]; let Ein = 0, worst = -1e9;
+  const s = sim(clone(PR.flapjack)); const E0 = s.kinetic() + 1.361 * 9.81 * s.p[2]; let Ein = 0, worst = -1e9;
   run(s, 1.0, () => ({ L: 1, R: 0.7, W: 1 }), q => { Ein += q.dg.vbus * q.dg.Ib * q.opts.h; worst = Math.max(worst, q.kinetic() + 1.361 * 9.81 * q.p[2] - E0 - Ein); });
   check(worst < 0.01, "energy: never more than the battery delivered", `margin ${(-worst).toFixed(2)} J`);
 }
 { // every preset: spin up standing (3 s), then drive an arc with the weapon on: it stays on its wheels
-  for (const k of Object.keys(B.PRESETS)) {
-    const s = sim(clone(B.PRESETS[k])); run(s, 3.0, () => ({ L: 0, R: 0, W: 1 }));
+  for (const k of Object.keys(PR)) {
+    const s = sim(clone(PR[k])); run(s, 3.0, () => ({ L: 0, R: 0, W: 1 }));
     let tilt = 0; const t1 = s.t;
     while (s.t - t1 < 1.5) { s.step({ L: 0.7, R: 0.45, W: 1 }); const st = s.state; tilt = Math.max(tilt, Math.abs(st.roll), Math.abs(st.pitch)); }
     const st = s.state;
@@ -84,7 +86,7 @@ const run = (s, T, cmd, each) => { while (s.t - s.t0 < T) { s.step(cmd(s.t - s.t
 }
 // driven into a wall, every upright bot backs away again (wheels near a wall once grounded on hard rim points)
 for (const k of ["flapjack", "vertical", "drum", "pusher4wd", "eggbeater"]) {
-  const H = 2.4384 / 2, R = B.build(clone(B.PRESETS[k])), s = new P.Sim(R, { arena: 2.4384, ceiling: 1.22 });
+  const H = 2.4384 / 2, R = B.build(clone(PR[k])), s = new P.Sim(R, { arena: 2.4384, ceiling: 1.22 });
   s.reset({ x: H - 0.4, y: 0, psi: 0 });
   for (let i = 0; i < 15000; i++) s.step({ L: 1, R: 1, W: 0 });
   const x0 = s.state.x, Nw = s.state.wheels.reduce((a, w) => a + w.N, 0);
@@ -93,7 +95,7 @@ for (const k of ["flapjack", "vertical", "drum", "pusher4wd", "eggbeater"]) {
 }
 // an undercutter's hit throws the target, not itself: the robot stays near the floor through the hit
 for (const k of ["flapjack", "undercutter"]) for (const ang of [0, 20, -30]) {
-  const R = B.build(clone(B.PRESETS[k])), s = new P.Sim(R, { arena: 0, target: { x: 0.6, y: 0, psi: ang * Math.PI / 180, m: 1.36, a: 0.2, b: 0.2, c: 0.08, mu: 0.5 } });
+  const R = B.build(clone(PR[k])), s = new P.Sim(R, { arena: 0, target: { x: 0.6, y: 0, psi: ang * Math.PI / 180, m: 1.36, a: 0.2, b: 0.2, c: 0.08, mu: 0.5 } });
   s.reset({ x: 0, y: 0, psi: 0 }); for (let i = 0; i < 25000; i++) s.step({ L: 0, R: 0, W: 1 });
   const E0 = 0.5 * R.weapon.I * s.ww * s.ww; let t0 = null, z = 0, Ek = 0;
   for (let i = 0; i < 20000 && (t0 === null || s.t - t0 < 0.03); i++) {
@@ -106,7 +108,7 @@ for (const k of ["flapjack", "undercutter"]) for (const ang of [0, 20, -30]) {
 }
 // the ESC brake: switched off, the blade slows far faster than coasting
 {
-  const stopT = brake => { const S = clone(B.PRESETS.flapjack); S.weapon.brake = brake; const R = B.build(S), s = new P.Sim(R, { arena: 0 });
+  const stopT = brake => { const S = clone(PR.flapjack); S.weapon.brake = brake; const R = B.build(S), s = new P.Sim(R, { arena: 0 });
     s.reset({ x: 0, y: 0, psi: 0 }); for (let i = 0; i < 20000; i++) s.step({ L: 0, R: 0, W: 1 });
     const w0 = s.ww, t0 = s.t; while (s.ww > 0.5 * w0 && s.t - t0 < 30) s.step({ L: 0, R: 0, W: 0 }); return s.t - t0; };
   const tb = stopT(true), tc = stopT(false);
@@ -114,7 +116,7 @@ for (const k of ["flapjack", "undercutter"]) for (const ang of [0, 20, -30]) {
 }
 // after a hit the driver lets go and the brake slows the blade: the robot is back flat within half a second
 for (const k of [0, 1, 4]) {
-  const R = B.build(clone(B.PRESETS.flapjack)), wall = k === 4;
+  const R = B.build(clone(PR.flapjack)), wall = k === 4;
   const s = new P.Sim(R, { arena: 2.4384, ceiling: 1.2, target: wall ? null : { x: 0, y: 0, psi: 0.3 * k, m: 1.361, a: 0.12, b: 0.12, c: 0.06, mu: 0.3 } });
   s.reset(wall ? { x: 0, y: 0.3, psi: Math.PI / 2 } : { x: -0.12 + 0.06 * k, y: -0.6, psi: Math.PI / 2 });
   for (let i = 0; i < 40000 && s.ww < 0.95 * 1257; i++) s.step({ L: 0, R: 0, W: 1 });
@@ -130,6 +132,19 @@ for (const k of [0, 1, 4]) {
     }
   }
   check(settled !== null && settled < 0.5, `Flapjack ${wall ? "into the wall" : "hits the box (" + k + ")"}, weapon let go: flat again`, settled === null ? "never" : `${settled.toFixed(2)} s`);
+}
+// ---- wheel toe: with the COG where the toed-in axles meet, a robot spins about its COG (Maximizer's trick)
+{
+  const spinDrift = toe => {
+    const S = clone(PR.flapjack); S.wheels.forEach(w => { w.toe = toe; }); S.cog.x = -90 * Math.tan(10 * Math.PI / 180); S.moi_auto = true;
+    const s = new P.Sim(B.build(S), { arena: 0 }); s.reset({ x: 0, y: 0, psi: 0 });
+    for (let i = 0; i < 3000; i++) s.step({ L: 0, R: 0, W: 0 });
+    const x0 = s.state.xcog, y0 = s.state.ycog; let d = 0;
+    for (let i = 0; i < 15000; i++) { s.step({ L: -0.3, R: 0.3, W: 0 }); if (i > 5000) d = Math.max(d, Math.hypot(s.state.xcog - x0, s.state.ycog - y0)); }
+    return d;
+  };
+  const d0 = spinDrift(0), d10 = spinDrift(10);
+  check(d10 < 0.7 * d0, "wheel toe 10° with the COG where the axles meet: spinning in place, the COG wanders far less", `${(d10 * 1000).toFixed(1)} mm vs ${(d0 * 1000).toFixed(1)} mm without toe`);
 }
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

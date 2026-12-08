@@ -94,7 +94,13 @@
     c.wheelGroup = new Int32Array(R.wheels.length);
     groups.forEach((g, k) => g.wheels.forEach(i => { c.wheelGroup[i] = k; }));
     c.dmotor = { Ke, R: mo.R, Imax: mo.Imax, brake: !!mo.brake, G: mo.G, eta: mo.eta, etab: mo.etab || mo.eta, vmax: mo.vmax || 0 };
-    c.wheels = R.wheels.map(w => ({ c: rel(w.x, w.y, w.z), r: w.r }));
+    // each wheel's axle (ax) and rolling direction (f) in body axes: along y, turned by its toe (front in: positive)
+    c.wheels = R.wheels.map(w => {
+      const t = w.toe || 0, s = w.y < 0 ? -1 : 1, ax = [s * Math.sin(t), Math.cos(t), 0];
+      return { c: rel(w.x, w.y, w.z), r: w.r, ax, f: [ax[1], -ax[0], 0] };
+    });
+    // a group's spin axis: its wheels' axles together (one side's wheels share a toe)
+    for (const g of groups) { const s = g.wheels.reduce((a, i) => add(a, c.wheels[i].ax), v3()); g.ax = mul(s, 1 / norm(s)); }
     c.skids = R.skids.map(s => ({ p: rel(s.x, s.y, s.z || 0), muk: s.muk, mus: s.mus }));
     // the body's corners (bottom and top of the outline) and edge midpoints at the bottom
     const pts = [];
@@ -107,7 +113,7 @@
     c.hull = pts;
     // eight points round each wheel's tread, so a wheel can hit the target too
     c.wrimPts = [];
-    for (const w of c.wheels) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.wrimPts.push(add(w.c, [w.r * Math.cos(a), 0, w.r * Math.sin(a)])); }
+    for (const w of c.wheels) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.wrimPts.push(add(w.c, add(mul(w.f, w.r * Math.cos(a)), [0, 0, w.r * Math.sin(a)]))); }
     c.poly = ol.map(p => [p[0] - C[0], p[1] - C[1]]); c.zlo = R.z0 - C[2]; c.zhi = R.z1 - C[2];
     const W = R.weapon && R.weapon.type !== "none" ? R.weapon : null;
     c.weapon = W;
@@ -199,7 +205,7 @@
       const wheels = [];
       let ground = 0;
       for (let i = 0; i < c.wheels.length; i++) {
-        const wh = c.wheels[i], k = c.wheelGroup[i], cw = qrot(q, wh.c), center = add(p, cw);
+        const wh = c.wheels[i], k = c.wheelGroup[i], cw = qrot(q, wh.c), center = add(p, cw), axle = qrot(q, wh.ax);
         // the lowest point of the disc
         let d = [-axle[0] * -axle[2], -axle[1] * -axle[2], -1 + axle[2] * axle[2]];   // -z minus its part along the axle
         const dn = norm(d); let N = 0, slip = 0, mu = 0;
@@ -302,7 +308,7 @@
       }
       for (const wh of c.wheels) {                       // wheels against walls (their outer rim, four points)
         if (!near) break;
-        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) hard(add(wh.c, [a * wh.r, 0, b * wh.r]), 0.6, true);   // walls only: the tire is the wheel's floor contact
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) hard(add(wh.c, add(mul(wh.f, a * wh.r), [0, 0, b * wh.r])), 0.6, true);   // walls only: the tire is the wheel's floor contact
       }
       // ---- the target box
       let tgF = null;
@@ -401,8 +407,8 @@
       const Mb = qrot(qconj(this.q), f.M), w = this.w, I = c.I;
       let H = v3(), Hdot = v3();
       if (c.weapon) { H = mul(c.waxis, c.weapon.I * this.ww); Hdot = mul(c.waxis, c.weapon.I * f.wdot); }
-      for (let k = 0; k < c.ng; k++) {                   // the drive's spinning parts: about the axle (body y)
-        const g = c.groups[k]; H[1] += g.Jmom * this.wg[k]; Hdot[1] += g.Jmom * f.Tg[k] / g.J;
+      for (let k = 0; k < c.ng; k++) {                   // the drive's spinning parts: about each group's axle
+        const g = c.groups[k]; H = add(H, mul(g.ax, g.Jmom * this.wg[k])); Hdot = add(Hdot, mul(g.ax, g.Jmom * f.Tg[k] / g.J));
       }
       // I (w' - w) / h = M - w x I w - w' x H - dH/dt: the spinning parts' gyroscope taken at the new rate (implicit),
       // stable at any weapon speed (explicit, a fast blade's nutation grows by itself)
@@ -469,10 +475,12 @@
     // the robot's points on (or within 2 mm of) the floor: {r: offset from the COG, mu, ax: a wheel's axle (it rolls
     // freely the other way)}
     groundPoints() {
-      const c = this.c, R = this.R, q = this.q, p = this.p, out = [], axle = qrot(q, [0, 1, 0]);
+      const c = this.c, R = this.R, q = this.q, p = this.p, out = [];
       const near = (r, mu, ax) => { if (p[2] + r[2] < 0.002) out.push({ r, mu, ax }); };
-      let d = [axle[0] * axle[2], axle[1] * axle[2], -1 + axle[2] * axle[2]]; const dn = norm(d);
-      if (dn > 0.05) { d = mul(d, 1 / dn); for (const wh of c.wheels) near(add(qrot(q, wh.c), mul(d, wh.r)), R.tire.mus, axle); }
+      for (const wh of c.wheels) {
+        const axle = qrot(q, wh.ax); let d = [axle[0] * axle[2], axle[1] * axle[2], -1 + axle[2] * axle[2]]; const dn = norm(d);
+        if (dn > 0.05) near(add(qrot(q, wh.c), mul(d, wh.r / dn)), R.tire.mus, axle);
+      }
       for (const sk of c.skids) near(qrot(q, sk.p), sk.mus, null);
       for (const r0 of c.hull) near(qrot(q, r0), this.opts.mu_body, null);
       return out;

@@ -245,7 +245,7 @@
         } else if (el.type === "number") v = v === "" ? undefined : +v;
         else if (t === "num") v = +v;
         if (/^(tire_adv|drive\.adv|weapon\.adv)\./.test(p) || p === "weapon.I_override" || p === "battery.cellV") { if (v === undefined) { put(S, p, undefined); changed(); return; } }
-        if (p === "weapon.type" && v !== "none" && (!S.weapon || !S.weapon.d)) S.weapon = clone(RB.PRESETS.undercutter.weapon);
+        if (p === "weapon.type" && v !== "none" && (!S.weapon || !S.weapon.d)) S.weapon = clone(RB.PRESETS.flapjack.weapon);
         put(S, p, v);
         const structural = /^(weapon\.type|weapon\.motor|weapon\.shape|moi_auto|moi_gmm2|linked|controls\.mix|tire|drive\.motor|wheels\.\d+\.d)$/.test(p);
         changed(); if (structural) renderSetup();
@@ -283,6 +283,7 @@
   }
   function pickPreset(k) {
     const C0 = S.controls;
+    if (!RB.PRESETS[k]) k = "flapjack";                   // a saved robot built on a stock robot since removed
     S = clone(RB.PRESETS[k]); S.base = k; S.controls = C0 || clone(IN.DEFAULT_CONTROLS);
     env.arena = RB.arenaFor(S.mass_g); store.set("rds.env", env);     // the NHRL cage for its weight class
     store.set("rds.last", S.name); input.weaponOn = false; input.wthr = 0;

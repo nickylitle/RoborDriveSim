@@ -3,6 +3,8 @@
 "use strict";
 const D = require("../src/nhrl_data.js"), M = require("../src/metrics.js"), Gh = require("../src/ghost.js");
 const B = require("../src/robots.js"), Dr = require("../src/drill.js"), NR = require("../src/nhrl_robots.js");
+// stock robots plus the archetypes the physics was tested on (tests/fixtures.js)
+const PR = Object.assign({}, B.PRESETS, require("./fixtures.js"));
 let fails = 0, n = 0;
 function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"} ${what}${got !== undefined ? "  (" + got + ")" : ""}`); }
 
@@ -44,8 +46,8 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
   const P = require("../src/physics.js"), F = require("../src/follow.js");
   const N = 100, path = { x: [], y: [], h: [] };
   for (let i = 0; i < N; i++) { const a = i * 0.1 * 1.0 / 0.6; path.x.push(0.6 * Math.sin(a)); path.y.push(0.6 - 0.6 * Math.cos(a)); path.h.push(a); }
-  const R = B.build(B.PRESETS.undercutter), sim = new P.Sim(R, { arena: 0 }); sim.reset({ x: 0, y: 0, psi: 0 });
-  const fol = new F.Follower(path, 0.1, B.summary(B.PRESETS.undercutter).top_speed), err = [];
+  const R = B.build(PR.undercutter), sim = new P.Sim(R, { arena: 0 }); sim.reset({ x: 0, y: 0, psi: 0 });
+  const fol = new F.Follower(path, 0.1, B.summary(PR.undercutter).top_speed), err = [];
   for (let k = 0; k < N - 5; k++) {
     for (let s = 0; s < 1000; s++) { if (s % 100 === 0) { const c = fol.cmd(sim.state, k * 0.1 + s * 1e-4); sim.u = c; } sim.step({ L: sim.u.L, R: sim.u.R, W: 0 }); }
     if (k > 20) err.push(Math.hypot(sim.state.xcog - path.x[k + 1], sim.state.ycog - path.y[k + 1]));
