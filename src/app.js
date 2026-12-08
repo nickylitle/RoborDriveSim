@@ -31,6 +31,18 @@
   const padStore = store.get("rds.padmap", null);
   if (padStore) { input.padmap = padStore.map || null; input.padKeysOff = padStore.keysOff !== false; }
   const savePad = () => store.set("rds.padmap", { map: input.padmap, keysOff: input.padKeysOff });
+  // a radio in use (Setup → controller → Use the radio): its drive mode goes with it, and the sim passes its channels
+  // straight through (rate 100, expo 0, deadband 0, no steering cut), as the receiver hands them to the ESCs: the radio
+  // shapes its own sticks. A stock robot's controls reset to the keyboard defaults on every load (steering at 60 % rate,
+  // 30 % expo), which left a reloaded page mixing a radio's left / right channels as arcade (owner, 2026-12-08)
+  function applyRadio() {
+    const rc = store.get("rds.radio", null);
+    if (!rc || !input.padmap) return;
+    const straight = ch => Object.assign({}, ch, { rate: 100, expo: 0, deadband: 0 });
+    S.controls.mix = rc.mode; S.controls.thr = straight(S.controls.thr); S.controls.steer = straight(S.controls.steer);
+    S.controls.steer_at_speed = 100; S.controls.invert_reverse = false;
+  }
+  applyRadio();
 
   function targetOpts() {
     if (!env.target) return null;
@@ -85,7 +97,7 @@
     S.base = baseOf(S);
     store.set("rds.last", S.name);
     input.weaponOn = false; input.wthr = 0;
-    rebuild(); renderSetup();
+    applyRadio(); rebuild(); renderSetup();
   };
 
   // ------------------------------------------------------------------ setup screen
@@ -301,7 +313,7 @@
     S = clone(RB.PRESETS[k]); S.base = k; S.controls = C0 || clone(IN.DEFAULT_CONTROLS);
     env.arena = RB.arenaFor(S.mass_g); store.set("rds.env", env);     // the NHRL cage for its weight class
     store.set("rds.last", S.name); input.weaponOn = false; input.wthr = 0;
-    rebuild(); renderSetup(); fillRobotSel();
+    applyRadio(); rebuild(); renderSetup(); fillRobotSel();
   }
 
   // ---- 2 · tune: a few knobs that move the numbers that matter for driving, worked out for you
@@ -467,7 +479,7 @@
   $("bImport").onclick = () => $("fileIn").click();
   $("fileIn").onchange = e => {
     const f = e.target.files[0]; if (!f) return;
-    f.text().then(t => { try { S = JSON.parse(t); if (!S.controls) S.controls = clone(IN.DEFAULT_CONTROLS); rebuild(); renderSetup(); flash(`Opened "${S.name}"`); } catch (err) { flash("Not a robot file: " + err.message); } });
+    f.text().then(t => { try { S = JSON.parse(t); if (!S.controls) S.controls = clone(IN.DEFAULT_CONTROLS); applyRadio(); rebuild(); renderSetup(); flash(`Opened "${S.name}"`); } catch (err) { flash("Not a robot file: " + err.message); } });
   };
 
   // ------------------------------------------------------------------ top bar
@@ -585,7 +597,7 @@
     B.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => { if (input.learn(b.dataset.learn)) renderPad(); b.blur(); });
     B.querySelectorAll("[data-unmap]").forEach(b => b.onclick = () => { if (input.padmap) { delete input.padmap[b.dataset.unmap]; if (!Object.keys(input.padmap).length) input.padmap = null; } savePad(); renderPad(); });
     $("padKeysOff").onchange = e => { input.padKeysOff = e.target.checked; savePad(); };
-    $("padClear").onclick = () => { input.padmap = null; input.learning = null; savePad(); renderPad(); };
+    $("padClear").onclick = () => { input.padmap = null; input.learning = null; savePad(); store.set("rds.radio", null); renderPad(); };
     // the radio: channels straight to controls, no learning
     const rc = Object.assign({ mode: "arcade", a: 1, b: 2, w: 3, arev: false, brev: false, wrev: false }, store.get("rds.radio", {}));
     const setLabels = () => { const t = $("rdMode").value === "tank"; $("rdALab").textContent = t ? "Left side channel" : "Steering channel"; $("rdBLab").textContent = t ? "Right side channel" : "Throttle channel"; };
@@ -601,14 +613,7 @@
       else { m.right = pos(r.a, r.arev); m.left = neg(r.a, r.arev); m.fwd = pos(r.b, r.brev); m.back = neg(r.b, r.brev); }
       if (r.w) m.weapon = { a: r.w - 1, rest: r.wrev ? 1 : -1, full: r.wrev ? -1 : 1 };
       input.padmap = m; input.learning = null; savePad();
-      // the radio shapes its own sticks (rates, expo, deadband): the sim passes both channels straight through, as the
-      // receiver would hand them to the ESCs.
-      // The keyboard defaults (steering at 60 % rate with 30 % expo) stacked on the radio's made steering far softer
-      // than throttle (owner, 2026-12-08)
-      const straight = ch => Object.assign({}, ch, { rate: 100, expo: 0, deadband: 0 });
-      S.controls.thr = straight(S.controls.thr); S.controls.steer = straight(S.controls.steer);
-      S.controls.steer_at_speed = 100; S.controls.invert_reverse = false;
-      S.controls.mix = r.mode; changed(); renderSetup(); if ($("padSec")) $("padSec").open = true;
+      applyRadio(); changed(); renderSetup(); if ($("padSec")) $("padSec").open = true;
       flash("Radio in use", r.mode === "tank" ? `CH${r.a} left, CH${r.b} right` + (r.w ? `, CH${r.w} weapon` : "") : `CH${r.a} steering, CH${r.b} throttle` + (r.w ? `, CH${r.w} weapon` : ""));
     };
   }
