@@ -72,7 +72,44 @@
     return out;
   }
 
-  const api = { drill, hits };
+  // many hits on real robots, as in fights: the weapon at full speed drives into one of the targets (built robots of its
+  // class, taken in turn), standing still with its own weapon at speed, turned any way and a little off centre. Same
+  // dice for the same seed. Returns { dv: [m/s], rise: [m] (the struck robot's COG, highest over 0.55 s), flip: [bool]
+  // (turned past 90 deg), self: [m] (the attacker's own COG rise), dyaw: [rad/s] (the struck robot's spin change),
+  // target: [index] (which target it was), caught: share of teeth caught }
+  function hitsOn(R, targets, n, seed) {
+    const Mt = root.RDS && root.RDS.match ? root.RDS.match : require("./match.js");
+    const top = X => { const g = new P.Sim(X, { arena: 0, ceiling: 0 }); g.reset({ x: 0, y: 0, psi: 0 }); for (let i = 0; i < 30000; i++) g.step({ L: 0, R: 0, W: 1 }); return g.ww; };
+    const W = R.weapon, wa = Math.atan2(W.y || 0, W.x), back = Math.cos(wa) < 0 ? -1 : 1, wTop = top(R), tTop = targets.map(top);
+    const out = { dv: [], rise: [], flip: [], self: [], dyaw: [], target: [], caught: 0 }; let nt = 0;
+    for (let i = 0; i < n; i++) {
+      let k = (seed + 7919 * (i + 1)) % 2147483647; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+      const ti = i % targets.length, T = targets[ti], thr = 0.3 + 0.7 * rnd(), psi = 2 * Math.PI * rnd(), off = (rnd() - 0.5) * 0.06;
+      const m = new Mt.Match(R, T, { arena: 0, ceiling: 0, seed: seed + i + 1 }), A = m.a, Bt = m.b;
+      const gap = Bt.c.reach + 0.05 + Math.hypot(W.x, W.y || 0) + W.radius;
+      m.reset({ x: -gap, y: 0, psi: -wa }, { x: 0, y: off, psi }); A.ww = wTop; Bt.ww = tTop[ti];
+      const z0 = Bt.p[2], za = A.p[2];
+      const aim = thr => { const e = Math.atan2(Bt.p[1] - A.p[1], Bt.p[0] - A.p[0]) - A.state.psi - wa;
+        const s = Math.max(-0.5, Math.min(0.5, 2 * Math.atan2(Math.sin(e), Math.cos(e)) - 0.1 * A.state.r)); return { L: back * thr - s, R: back * thr + s, W: 1 }; };
+      const still = { L: 0, R: 0, W: 1 };
+      let v0 = Bt.v.slice(), wz0 = 0, wz = null;
+      for (let j = 0; j < 20000 && !m.nHits[0]; j++) { v0 = Bt.v.slice(); wz0 = P.qrot(Bt.q, Bt.w)[2]; m.step(aim(thr), still); }
+      if (!m.nHits[0]) continue;
+      const t1 = m.t; let rise = 0, self = 0, flip = false;
+      const look = () => { rise = Math.max(rise, Bt.p[2] - z0); self = Math.max(self, A.p[2] - za); if (P.qrot(Bt.q, [0, 0, 1])[2] < 0) flip = true; };
+      // its spin 3 ms on, as roborcv reads it at the robots' parting (before a spinning weapon's gyro turns it into a roll)
+      while (m.t < t1 + 0.05) { m.step(aim(thr), still); look(); if (wz === null && m.t > t1 + 0.003) wz = P.qrot(Bt.q, Bt.w)[2]; }
+      out.dyaw.push(Math.abs(wz - wz0));
+      out.dv.push(Math.hypot(Bt.v[0] - v0[0], Bt.v[1] - v0[1]));
+      while (m.t < t1 + 0.55) { m.step({ L: 0, R: 0, W: 0 }, still); look(); }
+      out.rise.push(rise); out.flip.push(flip); out.self.push(self); out.target.push(ti);
+      for (const h of A.hits) { nt++; if (h.caught) out.caught++; }
+    }
+    out.caught = nt ? out.caught / nt : 0;
+    return out;
+  }
+
+  const api = { drill, hits, hitsOn };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else { root.RDS = root.RDS || {}; root.RDS.drill = api; }
 })(typeof window !== "undefined" ? window : globalThis);

@@ -3,7 +3,7 @@
  *      the real robots' best moments in their class (their robot-fight p99s and longest launches).
  *   2. The real robots against their own fights.
  *   3. Gyro: turning on the spot with the weapon off and at speed (true yaw rate), against the measured drop.
- *   4. Hits: one full bite on a robot-sized box, against the struck robot's measured velocity change and impulse.
+ *   4. Hits: many random hits on the real robots of each class, against the struck robots' measured dv, spin and launches.
  * Run after tools/export_roborcv.py and tools/fit_robots.js. About a minute.
  */
 "use strict";
@@ -78,15 +78,25 @@ md.push(``, `**Hand check.** A spinning weapon pushes back on a turn with a torq
 
 // ---- 4. hits
 md.push(`## 4. Hits: many random hits against the measured hits`, ``,
-  `Each robot drives its weapon, at full speed, into a box of its class's mass 48 times (src/drill.js hits): stick 30 to 100 %, the box turned and offset at random, and each tooth landing at a random point of its sweep, so it bites anywhere from nothing to the most it can. A deep bite is likely to catch and grip (catch_mu); a shallow one glances and slides (tooth_mu 0.1, assumed). Measured: the struck robot's velocity change per valid hit as roborcv measured it from video (unresolved hits left out, so these lean high); the launches (a robot sent airborne or tumbling, from the commentary, captions or cameras) roborcv logged per measured hit; the throw heights a low camera saw (few: most cages have none); and the share of carefully measured hits that cost the weapon under 3 % of its speed (glances). The hit size (hit_take) and a caught tooth's grip (catch_mu) are fitted per class to the dv p90 and the launch share; the rest is a check. A throw here is the box's lowest corner rising over 10 cm.`, ``,
-  `| Robot | Class | Sim dv p10 / p50 / p90, m/s | Measured dv p10 / p50 / p90 / p99 | Sim: hits that throw | Measured: launches per hit | Sim throw height p90, m | Measured throw height p50 / p90 (n) | Sim: teeth that glance | Measured glances |`, `|---|---|---|---|---|---|---|---|---|---|`);
-for (const [k, S] of Object.entries(B.PRESETS)) {
-  if (!S.weapon || S.weapon.type === "none") continue;
-  const w = B.weightClass(S.mass_g), C = D.classes[String(w)], h = Dr.hits(B.build(S), w, 48, 1);
-  const pc = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
-  const up = h.rise.filter(z => z > 0.1), lh = C.launch_h ? `${f2(C.launch_h[1])} / ${f2(C.launch_h[2])} (${C.launch_h_n})` : "none";
-  md.push(`| ${S.name} | ${w} lb | ${[0.1, 0.5, 0.9].map(p => f2(pc(h.dv, p))).join(" / ")} | ${C.hit_dv.map(f2).join(" / ")} | ${Math.round(100 * up.length / h.rise.length)} % | ${(100 * C.throws.launch / C.throws.hits).toFixed(1)} % | ${up.length ? f2(pc(up, 0.9)) : "-"} | ${lh} | ${Math.round(100 * (1 - h.caught))} % | 66 to 82 % |`);
+  `Each robot drives its weapon, at full speed, into the real robots of its class 48 times (src/drill.js hitsOn; at 3 lb Flapjack, from its owner's CAD, is a target too): stick 30 to 100 %, the target standing still with its own weapon at speed, turned and offset at random, and each tooth landing at a random point of its sweep, so it bites anywhere from nothing to the most it can. A deep bite is likely to catch and grip (catch_mu); a shallow one glances and slides (tooth_mu 0.1, assumed). A real tooth bites in and armour crushes, so the load spreads over the face and acts nearer its middle than the bare tooth point: hit_lever scales the tooth's sideways offset from the struck robot's COG. Measured: the struck robot's velocity change per valid hit as roborcv measured it from video (unresolved hits left out, so these lean high); how fast the struck robot was set spinning, where its heading track resolves it (the fastest spins lose their heading, so it leans low); the launches (a robot sent airborne or tumbling, from the commentary, captions or cameras) roborcv logged per measured hit; the throw heights a low camera saw (few: most cages have none); and the share of carefully measured hits that cost the weapon under 3 % of its speed (glances). Fitted per class on all its robots together: the hit size (hit_take) to the dv p90, hit_lever to the spin p50, and a caught tooth's grip (catch_mu) to the launch share; the rest is a check. A throw here is the struck robot's COG rising over 10 cm, or it turning over.`, ``,
+  `| Robot | Class | Sim dv p10 / p50 / p90, m/s | Measured dv p10 / p50 / p90 / p99 | Sim: struck robot's spin p50 / p90, rad/s | Measured spin p50 / p90 (n) | Sim: its hits that throw | Sim: thrown when struck | Measured: launches per hit | Sim throw height p90, m | Measured throw height p50 / p90 (n) | Sim: teeth that glance | Measured glances |`, `|---|---|---|---|---|---|---|---|---|---|---|---|---|`);
+{
+  const pc = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : NaN; };
+  const byClass = {};
+  for (const [k, S] of Object.entries(B.PRESETS)) if (S.weapon && S.weapon.type !== "none") (byClass[B.weightClass(S.mass_g)] = byClass[B.weightClass(S.mass_g)] || []).push(k);
+  for (const [w, keys] of Object.entries(byClass)) {
+    const C = D.classes[String(w)], T = keys.map(k => B.build(B.PRESETS[k])), struck = keys.map(() => [0, 0]), rows = [];
+    keys.forEach((k, i) => {
+      const h = Dr.hitsOn(B.build(B.PRESETS[k]), T, 48, 1 + 1000 * i), thr = h.rise.map((z, j) => z > 0.1 || h.flip[j]);
+      thr.forEach((x, j) => { struck[h.target[j]][0] += x ? 1 : 0; struck[h.target[j]][1]++; });
+      rows.push({ k, h, thr });
+    });
+    rows.forEach(({ k, h, thr }) => {
+      const S = B.PRESETS[k], up = h.rise.filter((z, j) => thr[j]), lh = C.launch_h ? `${f2(C.launch_h[1])} / ${f2(C.launch_h[2])} (${C.launch_h_n})` : "none", ks = keys.indexOf(k);
+      md.push(`| ${S.name} | ${w} lb | ${[0.1, 0.5, 0.9].map(p => f2(pc(h.dv, p))).join(" / ")} | ${C.hit_dv.map(f2).join(" / ")} | ${pc(h.dyaw, 0.5).toFixed(1)} / ${pc(h.dyaw, 0.9).toFixed(1)} | ${C.hit_dyaw[1].toFixed(1)} / ${C.hit_dyaw[2].toFixed(1)} (${C.hit_dyaw_n}) | ${Math.round(100 * up.length / h.rise.length)} % | ${Math.round(100 * struck[ks][0] / Math.max(1, struck[ks][1]))} % | ${(100 * C.throws.launch / C.throws.hits).toFixed(1)} % | ${up.length ? f2(pc(up, 0.9)) : "-"} | ${lh} | ${Math.round(100 * (1 - h.caught))} % | 66 to 82 % |`);
+    });
+  }
 }
-md.push(``, `The launches per hit include every weapon type in the class (wedges and flippers throw too), and a throw roborcv saw only once is still one launch, so the share is rough. The throw heights come from few fights at 3 lb. **Only verticals throw here:** a horizontal blade knocks the box sideways, so Flapjack, Zenith and both 12 lb robots throw nothing. The 3 lb grip is fitted on Pinevictus and Zenith together, so Pinevictus throws at about twice the class's rate. The 12 lb robots cannot be fitted at all and take the 3 lb grip.`, ``);
+md.push(``, `The launches per hit include every weapon type in the class (wedges and flippers throw too), and a throw roborcv saw only once is still one launch, so the share is rough. The throw heights come from few fights at 3 lb. **Robots with a drum or beater at speed are the ones thrown:** a hit that spins one turns, through its weapon's gyro, into a roll that can lift it, so Pinevictus is thrown far more often than the others (real Pinevictus: about 12 % of the hits on it). With the bare tooth point as the lever, struck 3 lb robots spun at about twice the measured rate and Pinevictus was thrown on 55 to 70 % of hits. Horizontal spinners mostly knock each other sideways, so the 12 lb robots cannot be thrown as often as real 12 lb hits launch a robot and take the 3 lb grip.`, ``);
 fs.writeFileSync(path.join(__dirname, "..", "docs", "CALIBRATION.md"), md.join("\n") + "\n");
 console.log(md.join("\n"));

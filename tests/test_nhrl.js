@@ -70,15 +70,18 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
     // a blade fitted to its own weapon-up turning (gyro) turns like it, weapon at speed
     if (S.fit.target.turn_up) check(Math.abs(S.fit.got.turn_up / S.fit.target.turn_up - 1) < 0.1, `real robot: ${S.name} turns with its weapon at speed within 10 % of its own fights' p90`, `${S.fit.got.turn_up} vs ${S.fit.target.turn_up} rad/s`);
   }
-  // hits: each class's robots hitting a box at random (the fit's runs and dice) land at the class's measured dv p90,
-  // and throw it about as often as real hits launch a robot
-  for (const [wc, keys] of [[3, ["pinevictus", "zenith"]], [12, ["buzzzzkill", "maximizer"]]]) {
-    const dv = [], rise = [];
-    keys.forEach((k, i) => { const r = Dr.hits(B.build(B.PRESETS[k]), wc, 48, 1 + 1000 * i); dv.push(...r.dv); rise.push(...r.rise); });
-    const C = D.classes[String(wc)], dv90 = M.pct(dv, 90), thrown = rise.filter(z => z > 0.1).length / rise.length, real = C.throws.launch / C.throws.hits;
+  // hits: each class's robots hitting its robots at random (the fit's drill and dice; at 3 lb Flapjack is a target too)
+  // land at the class's measured dv p90, spin the struck robot at its measured p50, and throw it about as often as
+  // real hits launch a robot
+  for (const [wc, keys] of [[3, ["pinevictus", "zenith", "three"]], [12, ["buzzzzkill", "maximizer"]]]) {
+    const dv = [], rise = [], flip = [], dyaw = [], targets = keys.concat(wc === 3 ? ["flapjack"] : []).map(k => B.build(B.PRESETS[k]));
+    keys.forEach((k, i) => { const r = Dr.hitsOn(B.build(B.PRESETS[k]), targets, 48, 1 + 1000 * i); dv.push(...r.dv); rise.push(...r.rise); flip.push(...r.flip); dyaw.push(...r.dyaw); });
+    const C = D.classes[String(wc)], dv90 = M.pct(dv, 90), yaw50 = M.pct(dyaw, 50), real = C.throws.launch / C.throws.hits;
+    const thrown = rise.filter((z, j) => z > 0.1 || flip[j]).length / rise.length;
     check(Math.abs(dv90 / C.hit_dv[2] - 1) < 0.15, `hits: ${wc} lb robots' random hits reach the class's measured dv p90 (within 15 %)`, `${dv90.toFixed(2)} vs ${C.hit_dv[2]} m/s`);
+    check(Math.abs(yaw50 / C.hit_dyaw[1] - 1) < 0.25, `hits: ${wc} lb struck robots spin at the class's measured p50 (within 25 %)`, `${yaw50.toFixed(1)} vs ${C.hit_dyaw[1]} rad/s`);
     const why = keys.some(k => (B.PRESETS[k].fit_limits || []).some(s => s.startsWith("hits:")));   // the fit says it cannot
-    check(Math.abs(thrown / real - 1) < 0.3 || why, `hits: ${wc} lb robots throw a box about as often as real hits launch a robot (within 30 %)${why ? ", or the fit reports why not" : ""}`, `${(100 * thrown).toFixed(1)} % vs ${(100 * real).toFixed(1)} %`);
+    check(Math.abs(thrown / real - 1) < 0.3 || why, `hits: ${wc} lb robots throw each other about as often as real hits launch a robot (within 30 %)${why ? ", or the fit reports why not" : ""}`, `${(100 * thrown).toFixed(1)} % vs ${(100 * real).toFixed(1)} %`);
   }
 }
 console.log(`\n${n - fails} of ${n} passed`);

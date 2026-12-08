@@ -81,6 +81,13 @@
       hull.position.z = z0; g.add(hull);
       const edges = new T.LineSegments(new T.EdgesGeometry(hullGeo), new T.LineBasicMaterial({ color: COL.hull, transparent: true, opacity: 0.75 }));
       edges.position.z = z0; g.add(edges);
+      // its look, drawing only (no physics): solid parts in the real robot's colours, so it reads as that robot
+      for (const L of S.look || []) {
+        const lz0 = mm(L.z0 !== undefined ? L.z0 : S.body.z0), lz1 = mm(L.z1 !== undefined ? L.z1 : S.body.z1);
+        const geo = new T.ExtrudeGeometry(new T.Shape(L.pts.map(p => new T.Vector2(mm(p[0]), mm(p[1])))), { depth: lz1 - lz0, bevelEnabled: false });
+        const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: L.color, roughness: 0.55, metalness: L.metal ? 0.7 : 0.1 }));
+        m.position.z = lz0; g.add(m);
+      }
       const dotM = new T.MeshBasicMaterial({ color: COL.point });
       for (const p of S.body.pts) for (const z of [z0, z1]) { const d = new T.Mesh(new T.SphereGeometry(0.0028, 8, 6), dotM); d.position.set(mm(p[0]), mm(p[1]), z); g.add(d); }
       const cx = S.body.pts.reduce((a, p) => a + p[0], 0) / S.body.pts.length, cy = S.body.pts.reduce((a, p) => a + p[1], 0) / S.body.pts.length;

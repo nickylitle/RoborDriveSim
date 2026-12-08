@@ -12,7 +12,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 function flapjackLegacy() {
   const S = clone(PR.flapjack);
   S.battery = { cells: 5, mAh: 650, R_mohm: 50 }; S.drive.drive_V = 0; S.weapon = { type: "none" };
-  S.cog.x = 65; S.skids[0].x = 100;            // the CAD as those models had it (since: COG 71.2, skid 106.3,
+  S.cog.x = 65; S.skids[0].x = 100;            // the CAD as those models had it (since: COG 63.7, skid 106.3,
   S.wheels.forEach(w => { w.y = Math.sign(w.y) * 90; }); S.body.pts = [[-45, 60], [-45, -60], [70, -60], [125, 0], [70, 60]];   // track 208, wider body)
   return B.build(S);
 }

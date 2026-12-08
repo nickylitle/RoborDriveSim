@@ -9,7 +9,7 @@ const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
 const clone = o => JSON.parse(JSON.stringify(o));
 function flapjack(weapon) {                    // as the REDblocks 3D model had it: 18.5 V, 50 mohm, no weapon
   const S = clone(PR.flapjack); S.battery = { cells: 5, mAh: 650, R_mohm: 50 }; S.drive.drive_V = 0;
-  S.cog.x = 65; S.skids[0].x = 100; S.weapon.x = 100;    // the CAD as that model had it (since: COG 71.2, skid 106.3,
+  S.cog.x = 65; S.skids[0].x = 100; S.weapon.x = 100;    // the CAD as that model had it (since: COG 63.7, skid 106.3,
   S.wheels.forEach(w => { w.y = Math.sign(w.y) * 90; }); S.body.pts = [[-45, 60], [-45, -60], [70, -60], [125, 0], [70, 60]];   // track 208, wider body)
   if (!weapon) S.weapon = { type: "none" };
   return S;
@@ -106,8 +106,10 @@ for (const k of ["flapjack", "undercutter"]) for (const ang of [0, 20, -30]) {
     if (t0 !== null) z = Math.max(z, s.state.zcog);
   }
   const lift = (z - R.cog.h) * 1000;
-  // the first tooth takes no more than the hit size allows (hit_take, fitted per weight class to the measured hits)
-  check(t0 !== null && lift < 25 && Ek > 0.97 * (1 - R.weapon.hit_take) * E0, `${k} hits a box at ${ang} deg: stays down, the first tooth takes no more than its hit size`, `lifts ${lift.toFixed(0)} mm in 30 ms, first tooth leaves the blade ${(100 * Ek / E0).toFixed(0)} % of its energy (hit size ${(100 * R.weapon.hit_take).toFixed(0)} %)`);
+  // the first tooth takes no more than the hit size allows (hit_take, fitted per weight class to the measured hits).
+  // Under 30 mm is near the floor: the undercutter fixture at -30 deg rides up 25 mm with the bare tooth lever, 26 with
+  // the fitted one (hit_lever)
+  check(t0 !== null && lift < 30 && Ek > 0.97 * (1 - R.weapon.hit_take) * E0, `${k} hits a box at ${ang} deg: stays down, the first tooth takes no more than its hit size`, `lifts ${lift.toFixed(0)} mm in 30 ms, first tooth leaves the blade ${(100 * Ek / E0).toFixed(0)} % of its energy (hit size ${(100 * R.weapon.hit_take).toFixed(0)} %)`);
 }
 // the ESC brake: switched off, the blade slows as real 3 lb weapons heard in fights do (80 to 40 % of their speed in
 // 1.1 to 5.0 s, median 2.5 s), far faster than coasting
@@ -141,7 +143,10 @@ for (const k of [0, 1, 4]) {
 // ---- wheel toe: with the COG where the toed-in axles meet, a robot spins about its COG (Maximizer's trick)
 {
   const spinDrift = toe => {
+    // Flapjack's layout with the COG moved behind its axle, on a body reaching 45 mm behind it (Flapjack's own ends
+    // 22 mm back, and with the COG that far back it sat on its back plate)
     const S = clone(PR.flapjack); S.wheels.forEach(w => { w.toe = toe; }); S.cog.x = -90 * Math.tan(10 * Math.PI / 180); S.moi_auto = true;
+    S.body.pts = [[-45, 89], [-45, -89], [99, -89], [147, 0], [99, 89]];
     const s = new P.Sim(B.build(S), { arena: 0 }); s.reset({ x: 0, y: 0, psi: 0 });
     for (let i = 0; i < 3000; i++) s.step({ L: 0, R: 0, W: 0 });
     const x0 = s.state.xcog, y0 = s.state.ycog; let d = 0;

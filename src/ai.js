@@ -95,15 +95,16 @@
         this.rUp = Math.max(ru, 0.5);
       }
       // spin-up twist: the weapon motor's reaction turns the robot, and driving uses up the tires' grip. A robot with
-      // little grip on yaw (Flapjack: 65 % of its weight on a mu 0.2 skid) spins round several times if it spins up
-      // while moving, and only about 20 deg with the sticks centred, so it holds the sticks centred while the weapon
-      // speeds up. Test: spin the weapon up while driving straight at half stick; over 1 rad of yaw means it twists
+      // little grip on yaw (Flapjack: 60 % of its weight on a mu 0.2 skid, :3) turns 40 deg or more if it spins up
+      // while moving (at 65 % on the skid, several turns), and far less with the sticks centred, so it holds the sticks
+      // centred while the weapon speeds up. Test: spin the weapon up while driving straight at half stick; over 0.5 rad
+      // (about 30 deg) of yaw means it twists (Flapjack 0.71, :3 2.3; Zenith 0.2, Pinevictus 0)
       this.twist = false;
       if (W) {
         const g = new P.Sim(R, { arena: 0, ceiling: 0 }); g.reset({ x: 0, y: 0, psi: 0 }); let yaw = 0;
         for (let i = 0; i < 3000; i++) g.step({ L: 0.5, R: 0.5, W: 0 });
         for (let i = 0; i < 5000; i++) { g.step({ L: 0.5, R: 0.5, W: 1 }); yaw += g.w[2] * 1e-4; }
-        this.twist = Math.abs(yaw) > 1;
+        this.twist = Math.abs(yaw) > 0.5;
       }
       if (level === "peak") Object.assign(this.k, {
         from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",

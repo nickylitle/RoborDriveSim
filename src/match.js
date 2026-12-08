@@ -139,7 +139,14 @@
     const { pe: tp, n } = P.toothEntry(W, cw, a, best.rad0, best.r0, sg, best.ax, A.wangle, outN);
     const rad = sub(sub(tp, cw), mul(a, dot(sub(tp, cw), a))), rr = norm(rad);
     const tdir = mul(cross(a, rad), sg / rr);            // where the tooth is going there
-    const rA = sub(tp, A.p), rB = sub(tp, B.p), rc = sub(cw, A.p);
+    // the struck robot turns about less than the bare tooth point says: a tooth bites in and armour crushes, so the
+    // load spreads over the face and acts nearer its middle. hit_lever (fitted per class to how fast real struck robots
+    // spin, roborcv) scales the tooth's sideways offset from B's COG; its height stays. The moment B does not take is
+    // not passed on (it goes into the crush, an approximation like the lever), so angular momentum is kept only at a
+    // lever of 1. Handed to A's chassis it spun the attacker round on its own hits at 3 times the rate real strikers
+    // turn (roborcv); handed to A's blade it took the blade past its hit size
+    const lev = W.hit_lever !== undefined ? W.hit_lever : 1, rB0 = sub(tp, B.p);
+    const rA = sub(tp, A.p), rB = [lev * rB0[0], lev * rB0[1], rB0[2]], rc = sub(cw, A.p);
     const vA = add(A.v, cross(qrot(q, A.w), rA)), vB = add(B.v, cross(qrot(B.q, B.w), rB));
     const vrel = sub(add(mul(tdir, ws * rr), vA), vB);  // the tooth against B there
     // how hard each body resists a push along e (inverse effective mass): B at the tooth, the blade (it only turns),

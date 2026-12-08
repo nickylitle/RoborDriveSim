@@ -528,7 +528,9 @@
       const rad = sub(sub(qp, cw), mul(a, dot(sub(qp, cw), a))), rr = norm(rad);
       const tdir = mul(cross(a, rad), sg / rr);          // where the tooth is going there
       const rR = sub(qp, this.p), vR = add(this.v, cross(qrot(q, this.w), rR));
-      const rT = sub(qp, T.p), vT = add(T.v, cross(qrot(T.q, T.w), rT));
+      // the box turns with hit_lever of the tooth's sideways offset from its centre (as a struck robot: match.js)
+      const lev = W.hit_lever !== undefined ? W.hit_lever : 1, rT0 = sub(qp, T.p), rT = [lev * rT0[0], lev * rT0[1], rT0[2]];
+      const vT = add(T.v, cross(qrot(T.q, T.w), rT));
       // the tooth's speed against the box there, and how hard each body resists a push along a direction (inverse
       // effective mass): the box, the blade (it only turns: what the push does about its axle), the robot behind the bearing
       const vrel = sub(add(mul(tdir, ws * rr), vR), vT);
@@ -547,7 +549,7 @@
       const dL = qrot(qconj(T.q), cross(rT, Jv)); T.w = [T.w[0] + dL[0] / T.I[0], T.w[1] + dL[1] / T.I[1], T.w[2] + dL[2] / T.I[2]];
       // the blade slows; the robot is kicked back at the bearing
       const E0 = 0.5 * W.I * this.ww * this.ww;
-      this.ww = sg * Math.max(0, ws - Jt * rr / W.I);
+      this.ww = sg * Math.max(0, ws - Jt * rr / W.I);       // the moment the box does not take is not passed on (match.js)
       this.v = sub(this.v, mul(Jv, 1 / R.m));
       // the robot takes the rest of the angular impulse: at the bearing, and the part of the tooth's moment that is not
       // about the blade's axle (the blade can only spin, so that part goes into the chassis)

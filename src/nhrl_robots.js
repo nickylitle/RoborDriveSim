@@ -113,8 +113,9 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 61.5,
-    "catch_mu": 0.247
+    "hit_take": 70,
+    "catch_mu": 0.138,
+    "hit_lever": 0.838
    }
   },
   "base": "buzzzzkill",
@@ -127,8 +128,9 @@
    "motors": "assumed (motor types not known); gear ratio and current limits fitted to its fights",
    "weapon_speed": "assumed: no tone of its own yet, so Maximizer's (the only 12 lb undercutter tone)",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.51 m/s)",
-   "catch_mu": "taken from the other classes' fit: this class's robots throw the box on 0.0 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
+   "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (7.17 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
+   "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.51 m/s)",
+   "catch_mu": "taken from the other classes' fit: this class's robots throw each other on 7.7 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
   },
   "fit": {
    "target": {
@@ -138,6 +140,7 @@
     "t90": 0.825,
     "hit": {
      "dv90": 5.51,
+     "dyaw50": 7.17,
      "thrown": 0.164
     }
    },
@@ -149,15 +152,17 @@
     "dec99": 10.06,
     "turn99": 15.64,
     "hit": {
-     "dv90": 5.49,
-     "thrown": 0,
-     "rise90": 0,
-     "glance": 0.52
+     "dv90": 5.54,
+     "dyaw50": 7.3,
+     "dyaw90": 20.5,
+     "thrown": 0.077,
+     "rise90": 0.48,
+     "glance": 0.6
     }
    }
   },
   "fit_limits": [
-   "hits: these robots cannot throw a box as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
+   "hits: these robots cannot throw each other as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
   ]
  },
  "maximizer": {
@@ -281,8 +286,9 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 61.5,
-    "catch_mu": 0.247
+    "hit_take": 70,
+    "catch_mu": 0.138,
+    "hit_lever": 0.838
    }
   },
   "base": "maximizer",
@@ -298,12 +304,13 @@
    "weapon_speed": "measured tone",
    "spinup": "measured",
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
-   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.51 m/s)",
-   "catch_mu": "taken from the other classes' fit: this class's robots throw the box on 0.0 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
+   "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (7.17 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
+   "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.51 m/s)",
+   "catch_mu": "taken from the other classes' fit: this class's robots throw each other on 7.7 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
   },
   "fit_limits": [
    "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones",
-   "hits: these robots cannot throw a box as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
+   "hits: these robots cannot throw each other as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
   ],
   "fit": {
    "target": {
@@ -313,6 +320,7 @@
     "t90": 0.825,
     "hit": {
      "dv90": 5.51,
+     "dyaw50": 7.17,
      "thrown": 0.164
     }
    },
@@ -324,10 +332,12 @@
     "dec99": 13.85,
     "turn99": 12.85,
     "hit": {
-     "dv90": 5.49,
-     "thrown": 0,
-     "rise90": 0,
-     "glance": 0.52
+     "dv90": 5.54,
+     "dyaw50": 7.3,
+     "dyaw90": 20.5,
+     "thrown": 0.077,
+     "rise90": 0.48,
+     "glance": 0.6
     }
    }
   }
@@ -476,8 +486,9 @@
    "esc_A": 59.8,
    "rpm_cap": 14773,
    "adv": {
-    "hit_take": 35.5,
-    "catch_mu": 0.247
+    "hit_take": 32.7,
+    "catch_mu": 0.138,
+    "hit_lever": 0.505
    }
   },
   "base": "pinevictus",
@@ -495,8 +506,9 @@
    "blade_mass": "fitted to its own turning with the weapon at speed: 2.77 rad/s p90 over 3 fights (the weapon's angular momentum resists turning)",
    "weapon_esc": "fitted: the current limit that spins that blade up in 0.75 s with the assumed motor",
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
-   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw the box (over 0.1 m) matches the launches roborcv logged per measured hit (12.2 %)"
+   "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
+   "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
   },
   "fit_limits": [
    "drive: even a 5 A limit launches further than this robot ever did (1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.46 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
@@ -510,6 +522,7 @@
     "turn_up": 2.77,
     "hit": {
      "dv90": 5.15,
+     "dyaw50": 10.65,
      "thrown": 0.122
     }
    },
@@ -522,10 +535,12 @@
     "dec99": 13.8,
     "turn99": 13.49,
     "hit": {
-     "dv90": 5.16,
-     "thrown": 0.115,
-     "rise90": 0.21,
-     "glance": 0.67
+     "dv90": 4.76,
+     "dyaw50": 9.4,
+     "dyaw90": 22.8,
+     "thrown": 0.121,
+     "rise90": 0.19,
+     "glance": 0.57
     }
    }
   }
@@ -535,7 +550,7 @@
   "archetype": "3 lb wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big belt-driven blade at the front of a neck",
   "mass_g": 1341,
   "cog": {
-   "x": 35,
+   "x": 60,
    "y": 0,
    "h": 22
   },
@@ -544,67 +559,67 @@
    "pts": [
     [
      -5,
-     112
+     120
     ],
     [
      -17,
-     106
+     113
     ],
     [
      -21,
-     94
+     101
     ],
     [
      -21,
-     -94
+     -101
     ],
     [
      -17,
-     -106
+     -113
     ],
     [
      -5,
-     -112
+     -120
     ],
     [
      8,
-     -112
+     -120
     ],
     [
      22,
-     -106
+     -113
     ],
     [
      28,
-     -92
+     -98
     ],
     [
      28,
-     -26
+     -28
     ],
     [
      150,
-     -26
+     -28
     ],
     [
      150,
-     26
+     28
     ],
     [
      28,
-     26
+     28
     ],
     [
      28,
-     92
+     98
     ],
     [
      22,
-     106
+     113
     ],
     [
      8,
-     112
+     120
     ]
    ],
    "z0": 6,
@@ -613,7 +628,7 @@
   "wheels": [
    {
     "x": 0,
-    "y": 100,
+    "y": 107,
     "d": 45,
     "side": "L",
     "driven": true,
@@ -621,7 +636,7 @@
    },
    {
     "x": 0,
-    "y": -100,
+    "y": -107,
     "d": 45,
     "side": "R",
     "driven": true,
@@ -644,7 +659,7 @@
    "brake": true,
    "drive_V": 0,
    "adv": {
-    "G": 44.16
+    "G": 43.86
    }
   },
   "battery": {
@@ -656,9 +671,198 @@
    "type": "horizontal",
    "x": 150,
    "y": 0,
-   "z": 10,
-   "d": 140,
-   "mass_g": 399,
+   "z": 6,
+   "d": 190,
+   "mass_g": 218,
+   "shape": "bar",
+   "thick": 6,
+   "teeth": 1,
+   "dir": 1,
+   "motor": "rep_belt_drive_2812_1800kv",
+   "motors": 1,
+   "ratio": 2.656,
+   "esc_A": 60,
+   "rpm_cap": 11575,
+   "adv": {
+    "hit_take": 32.7,
+    "catch_mu": 0.138,
+    "hit_lever": 0.505
+   }
+  },
+  "base": "zenith",
+  "nhrl": "zenith",
+  "note": "Built from roborcv's measurements of 12 NHRL fights (pulled 2026-12-07). Fitted to: top speed 2.72 m/s, launch 0.59 m in 0.5 s, weapon 11575 rpm, spin-up 0.95 s.",
+  "sources": {
+   "layout": "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)",
+   "mass": "assumed 98.5 % of 3 lb",
+   "motors": "assumed (the wiki lists none)",
+   "battery": "assumed",
+   "weapon_speed": "pooled 3 lb undercutter tone (none of its own heard yet)",
+   "spinup": "pooled class spin-up (none of its own heard yet)",
+   "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
+   "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
+   "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
+   "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+  },
+  "fit_limits": [
+   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.04 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+  ],
+  "fit": {
+   "target": {
+    "v99": 2.724,
+    "launch": 0.586,
+    "rpm": 11575,
+    "t90": 0.946,
+    "hit": {
+     "dv90": 5.15,
+     "dyaw50": 10.65,
+     "thrown": 0.122
+    }
+   },
+   "got": {
+    "v99": 2.73,
+    "launch": 1.037,
+    "t90": 0.947,
+    "acc99": 10.12,
+    "dec99": 9.8,
+    "turn99": 14.75,
+    "hit": {
+     "dv90": 4.76,
+     "dyaw50": 9.4,
+     "dyaw90": 22.8,
+     "thrown": 0.121,
+     "rise90": 0.19,
+     "glance": 0.57
+    }
+   }
+  }
+ },
+ "three": {
+  "name": ":3",
+  "archetype": "3 lb undercutter: a wide plate, wheels at the back corners, a two-tooth S blade on a front pod",
+  "mass_g": 1341,
+  "cog": {
+   "x": 54,
+   "y": 0,
+   "h": 22
+  },
+  "moi_auto": true,
+  "body": {
+   "pts": [
+    [
+     -51,
+     -103
+    ],
+    [
+     -51,
+     105
+    ],
+    [
+     -41,
+     112
+    ],
+    [
+     41,
+     112
+    ],
+    [
+     81,
+     74
+    ],
+    [
+     87,
+     51
+    ],
+    [
+     124,
+     47
+    ],
+    [
+     148,
+     28
+    ],
+    [
+     156,
+     0
+    ],
+    [
+     148,
+     -28
+    ],
+    [
+     124,
+     -47
+    ],
+    [
+     87,
+     -51
+    ],
+    [
+     81,
+     -73
+    ],
+    [
+     41,
+     -111
+    ],
+    [
+     -41,
+     -111
+    ]
+   ],
+   "z0": 5,
+   "z1": 40
+  },
+  "wheels": [
+   {
+    "x": 0,
+    "y": 88,
+    "d": 78,
+    "side": "L",
+    "driven": true,
+    "w": 24
+   },
+   {
+    "x": 0,
+    "y": -88,
+    "d": 78,
+    "side": "R",
+    "driven": true,
+    "w": 24
+   }
+  ],
+  "linked": false,
+  "motors_per_side": 1,
+  "tire": "foam",
+  "skids": [
+   {
+    "x": 108,
+    "y": 0,
+    "type": "steel"
+   }
+  ],
+  "drive": {
+   "motor": "rep_compact_1806_mk2_gearmotor",
+   "esc_A": 149.5,
+   "brake": true,
+   "drive_V": 0,
+   "adv": {
+    "G": 63.63
+   }
+  },
+  "battery": {
+   "cells": 6,
+   "mAh": 650,
+   "R_mohm": 50
+  },
+  "weapon": {
+   "type": "horizontal",
+   "x": 108,
+   "y": 0,
+   "z": 6,
+   "d": 190,
+   "mass_g": 218,
    "shape": "bar",
    "thick": 6,
    "teeth": 2,
@@ -669,60 +873,67 @@
    "esc_A": 60,
    "rpm_cap": 11575,
    "adv": {
-    "hit_take": 35.5,
-    "catch_mu": 0.247
+    "hit_take": 32.7,
+    "catch_mu": 0.138,
+    "hit_lever": 0.505
    }
   },
-  "base": "zenith",
-  "nhrl": "zenith",
-  "note": "Built from roborcv's measurements of 12 NHRL fights (pulled 2026-12-07). Fitted to: top speed 2.72 m/s, launch 0.59 m in 0.5 s, weapon 11575 rpm, spin-up 0.95 s.",
+  "base": "three",
+  "nhrl": ":3",
+  "note": "Built from roborcv's measurements of 6 NHRL fights (pulled 2026-12-07). Fitted to: top speed 3.23 m/s, launch 1.11 m in 0.5 s, weapon 11575 rpm, spin-up 0.95 s.",
   "sources": {
-   "layout": "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)",
+   "layout": "the owner's top-view picture, scaled from its blade (190 mm assumed, the owner's 7 to 8 in; about +/- 10 %); COG from the owner's mark",
+   "tire": "owner: foam",
    "mass": "assumed 98.5 % of 3 lb",
-   "motors": "assumed (the wiki lists none)",
+   "motors": "assumed (as Zenith's)",
    "battery": "assumed",
    "weapon_speed": "pooled 3 lb undercutter tone (none of its own heard yet)",
    "spinup": "pooled class spin-up (none of its own heard yet)",
    "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
-   "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
-   "hit_take": "fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw the box (over 0.1 m) matches the launches roborcv logged per measured hit (12.2 %)"
+   "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
+   "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.10 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+   "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones"
   ],
   "fit": {
    "target": {
-    "v99": 2.724,
-    "launch": 0.586,
+    "v99": 3.234,
+    "launch": 1.109,
     "rpm": 11575,
     "t90": 0.946,
     "hit": {
      "dv90": 5.15,
+     "dyaw50": 10.65,
      "thrown": 0.122
     }
    },
    "got": {
-    "v99": 2.762,
-    "launch": 1.099,
-    "t90": 0.942,
-    "acc99": 10.94,
-    "dec99": 10.86,
-    "turn99": 12.14,
+    "v99": 3.227,
+    "launch": 0.813,
+    "t90": 0.947,
+    "acc99": 5.54,
+    "dec99": 7.07,
+    "turn99": 12.81,
     "hit": {
-     "dv90": 5.16,
-     "thrown": 0.115,
-     "rise90": 0.21,
-     "glance": 0.67
+     "dv90": 4.76,
+     "dyaw50": 9.4,
+     "dyaw90": 22.8,
+     "thrown": 0.121,
+     "rise90": 0.19,
+     "glance": 0.57
     }
    }
   }
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":35.5,"12":61.5}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":32.7,"12":70}, enumerable: false });
   // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot
-  Object.defineProperty(robots, "catch_mu", { value: {"3":0.247,"12":0.247}, enumerable: false });
+  Object.defineProperty(robots, "catch_mu", { value: {"3":0.138,"12":0.138}, enumerable: false });
+  // the share of a tooth's sideways offset from the struck robot's COG that turns it, fitted for each weight class
+  Object.defineProperty(robots, "hit_lever", { value: {"3":0.505,"12":0.838}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

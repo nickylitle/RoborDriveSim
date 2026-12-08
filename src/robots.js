@@ -75,16 +75,28 @@
     flapjack: {
       name: "Flapjack", archetype: "Horizontal undercutter, 2WD rear drive + front skid",
       note: "Nicky's beetle, still in CAD (it has not fought yet). Weight, COG split, track, axle-to-skid and wheel size from the CAD; drive Repeat Compact Mk2 (V2); 20A urethane tire grip and steel skid grip measured by hand on painted wood (a wide error bar; the NHRL fights put the floor grip between about 1.0 and 1.7, see docs/CALIBRATION.md); yaw MOI from the component build-up, roll and pitch from the REDblocks 3D model; weapon ESC limit set for a 1 s spin-up (an assumption). The real wheel is 45 mm with cleats: 44 mm is kept so the REDblocks comparison still holds.",
-      mass_g: 1361, cog: { x: 71.2, y: 0, h: 23 }, moi_gmm2: 5288000, moi_roll: 3400000, moi_pitch: 4150000, moi_auto: false,
+      mass_g: 1361, cog: { x: 63.7, y: 0, h: 23 }, moi_gmm2: 5288000, moi_roll: 3400000, moi_pitch: 4150000, moi_auto: false,
       // from the owner's CAD (bottom view, 2026-12-08): side rails 178 mm apart, a V nose from 99 mm ahead of the axle
-      // at the rails to its point at 147 mm; the back bumper 45 mm behind the axle, rounded top to bottom (owner);
+      // at the rails to its point at 147 mm; the back plate tangent with the rear wheels (22 mm behind the axle),
+      // rounded top to bottom (owner);
       // wheel centres about 208 mm apart (owner: 30 mm more than the rails)
-      body: { pts: [[-45, 89], [-45, -89], [99, -89], [147, 0], [99, 89]], z0: 5, z1: 40, back_round: true },
+      body: { pts: [[-22, 89], [-22, -89], [99, -89], [147, 0], [99, 89]], z0: 5, z1: 40, back_round: true },
+      // how it looks (drawing only), from the owner's CAD bottom view: aluminium side rails, a dark plate, the bronze V
+      // wedge round the blade's bolt, the yellow drive motors at the back corners, the back bumper
+      look: [{ pts: [[-22, 89], [115, 89], [115, 82], [-22, 82]], color: 0xb9bec6, metal: true },
+             { pts: [[-22, -82], [115, -82], [115, -89], [-22, -89]], color: 0xb9bec6, metal: true },
+             { pts: [[-22, 82], [-3, 82], [-3, -82], [-22, -82]], z1: 32, color: 0x3a3f47 },
+             { pts: [[-3, 82], [89, 82], [130, 0], [89, -82], [-3, -82]], z1: 36, color: 0x1e2024 },
+             { pts: [[89, 82], [99, 89], [147, 0], [130, 0]], color: 0x8c7d5a, metal: true },
+             { pts: [[89, -82], [130, 0], [147, 0], [99, -89]], color: 0x8c7d5a, metal: true },
+             { pts: [[-6, 80], [16, 80], [16, 52], [-6, 52]], z0: 10, color: 0xd9a514 },
+             { pts: [[-6, -52], [16, -52], [16, -80], [-6, -80]], z0: 10, color: 0xd9a514 }],
       wheels: [w(0, 104, 44, "L"), w(0, -104, 44, "R")], linked: false, motors_per_side: 1,
-      tire: "urethane", skids: [{ x: 106.3, y: 0, type: "steel" }],   // COG 71.2 mm ahead of the axle, the weapon bolt (its skid) 35.1 mm ahead of that (owner, CAD),
+      tire: "urethane", skids: [{ x: 106.3, y: 0, type: "steel" }],   // COG 63.7 mm ahead of the axle, the weapon bolt (its skid) 42.6 mm ahead of that (owner, CAD, Dec 2026),
       drive: { motor: "compact1806", esc_A: 20, brake: true, drive_V: 18.5 },
       battery: { cells: 6, mAh: 650, R_mohm: 50 },
-      weapon: { type: "horizontal", x: 106.3, y: 0, z: 9, d: 190, mass_g: 280, shape: "bar", thick: 6.35, blade_w: 30, teeth: 2, dir: 1,
+      // the blade about 3 mm off the floor (owner: undercutters run 2 to 4 mm): its plane 6 mm up, half its 6.35 mm thick
+      weapon: { type: "horizontal", x: 106.3, y: 0, z: 6, d: 190, mass_g: 280, shape: "bar", thick: 6.35, blade_w: 30, teeth: 2, dir: 1,
                 motor: "m2807_1350", motors: 2, ratio: 2.4, esc_A: 30, I_override: 7.6e-4, rpm_cap: 12000 },
     },
   };
@@ -209,6 +221,9 @@
         catch_mu: wa.catch_mu !== undefined ? wa.catch_mu : (NHRL && NHRL.catch_mu && NHRL.catch_mu[weightClass(S.mass_g)] ? NHRL.catch_mu[weightClass(S.mass_g)] : 0.3),
         // the share of its energy one tooth can take: the robot's own, else its weight class's fitted value (nhrl_robots.js)
         hit_take: wa.hit_take !== undefined ? wa.hit_take / 100 : (NHRL && NHRL.hit_take && NHRL.hit_take[weightClass(S.mass_g)] ? NHRL.hit_take[weightClass(S.mass_g)] / 100 : 0.5),
+        // the share of the tooth's sideways offset from the struck robot's COG that it turns the robot with: the robot's
+        // own, else its weight class's fitted value (nhrl_robots.js, fitted to how fast real struck robots spin), else 1
+        hit_lever: wa.hit_lever !== undefined ? wa.hit_lever : (NHRL && NHRL.hit_lever && NHRL.hit_lever[weightClass(S.mass_g)] ? NHRL.hit_lever[weightClass(S.mass_g)] : 1),
         rpm_cap: W.rpm_cap || 0,
         // the ESC brakes the weapon when it is switched off (drag brake: the motor's phases shorted, up to this current).
         // Real 3 lb weapons heard in fights fall from 80 % to 40 % of their speed in 1.1 to 5.0 s (median 2.5 s, 7 clean

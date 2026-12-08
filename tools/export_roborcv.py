@@ -201,6 +201,17 @@ def main():
                    and (q.notes is null or (q.notes not like '%not valid%' and q.notes not like '%unresolved%')) and f.weight_class=?""", (qn, wc))]
             classes[str(wc)]["hit_" + qn] = [round(float(x), 2) for x in np.percentile(v, [10, 50, 90, 99])] if v else None
             classes[str(wc)]["hit_" + qn + "_n"] = len(v)
+        # spin: how fast the struck robot (of the two, the one whose speed changed more) was set turning, per hit, where
+        # the heading tracks resolve it (same filters as dv). The fastest spins lose their heading and drop out, so it leans low
+        H = {}
+        for hid, slot, qn, x in con0.execute("""select q.hit_id, q.slot, q.name, q.p50 from quantities q join fights f using(fight_id) join hits h on h.hit_id=q.hit_id
+               where q.name in ('dv', 'd_yaw_rate') and h.valid=1 and q.p50 is not null and (h.identity_p is null or h.identity_p<=0.05)
+               and (q.notes is null or (q.notes not like '%not valid%' and q.notes not like '%unresolved%')) and f.weight_class=?""", (wc,)):
+            H.setdefault(hid, {})[(qn, slot)] = x
+        v = [abs(d[("d_yaw_rate", s)]) for d in H.values() if ("dv", 0) in d and ("dv", 1) in d
+             for s in [0 if d[("dv", 0)] > d[("dv", 1)] else 1] if ("d_yaw_rate", s) in d]
+        classes[str(wc)]["hit_dyaw"] = [round(float(x), 2) for x in np.percentile(v, [10, 50, 90, 99])] if v else None
+        classes[str(wc)]["hit_dyaw_n"] = len(v)
         # throws: how high a struck robot flew (v0^2 / 2g), where a low camera saw it in the air (rare: most cages have none)
         v = [r[0] for r in con0.execute("""select q.p50 from quantities q join fights f using(fight_id)
                where q.name='launch_height' and q.p50 is not null and (q.notes is null or q.notes not like '%not valid%') and f.weight_class=?""", (wc,))]

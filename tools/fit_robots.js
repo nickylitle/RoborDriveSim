@@ -11,10 +11,10 @@
  *   weapon speed limit -> its weapon tone (rpm, assuming one sound cycle per turn)
  *   weapon blade mass  -> its spin-up (median time to 90 % of full speed), at an assumed ESC limit a builder would
  *                         use (60 A at 3 lb, 150 A at 12 lb); the blade's mass was a guess anyway
- *   hits               -> two values per weight class, fitted together on the class's robots hitting a robot-sized
- *                         box many times at random (src/drill.js hits): the hit size (hit_take, the share of the
- *                         blade's energy one tooth can take) so the struck box's dv p90 is the class's measured p90,
- *                         and a caught tooth's grip (catch_mu) so the share of hits that throw the box matches the
+ *   hits               -> two values per weight class, fitted together on the class's robots hitting each other
+ *                         many times at random (src/drill.js hitsOn): the hit size (hit_take, the share of the
+ *                         blade's energy one tooth can take) so the struck robot's dv p90 is the class's measured p90,
+ *                         and a caught tooth's grip (catch_mu) so the share of hits that throw a robot matches the
  *                         launches roborcv logged per measured hit. Every robot in the class then uses them, so a
  *                         heavier or faster blade still hits harder.
  * A robot roborcv has not processed yet (Zenith) is fitted to its class's pooled fights instead: the p90 launch and the
@@ -99,16 +99,40 @@ const PINE = {
 // stood on its side on the bar end and the blade's rim. The wheels show through the caps front and back, so their
 // treads reach the back of the bar (1.5 mm proud): on its end it rests on its round wheels and falls off, as the real one
 // gets off its end. Its builder lists no parts, so motors and battery are assumed.
+// The owner (2026-12-08): its blade is 7 to 8 in across (190 mm taken) with a counterweight, so one tooth (the render
+// span above was likely its counterweight side), about 3 mm off the floor as undercutters run (2 to 4 mm); the robot
+// is a little wider than Flapjack (about 228 mm over its wheels), so the rear bar is widened 7 % (about 240 mm,
+// assumed); and its COG sat too far back: 60 mm ahead of the axle (assumed: blade, hub and belt motor at the front
+// of the neck, about a third of its weight). roborcv's overhead footprint, 243 x 201 mm at p25 over 12 fights, sizes
+// it as Pinevictus's did (237 x 185 mm): about the same length, the width read narrower than the owner's
+const ZW = 1.07, zw = pts => pts.map(([x, y]) => [x, Math.round(y * ZW)]);
 const ZENITH = {
   name: "Zenith", archetype: "3 lb wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big belt-driven blade at the front of a neck",
-  mass_g: 1341, cog: { x: 35, y: 0, h: 22 }, moi_auto: true,
-  body: { pts: [[-5, 112], [-17, 106], [-21, 94], [-21, -94], [-17, -106], [-5, -112], [8, -112], [22, -106], [28, -92], [28, -26],
-               [150, -26], [150, 26], [28, 26], [28, 92], [22, 106], [8, 112]], z0: 6, z1: 42 },
-  wheels: [w(0, 100, 45, "L", { w: 18 }), w(0, -100, 45, "R", { w: 18 })], linked: false, motors_per_side: 1,
+  mass_g: 1341, cog: { x: 60, y: 0, h: 22 }, moi_auto: true,
+  body: { pts: zw([[-5, 112], [-17, 106], [-21, 94], [-21, -94], [-17, -106], [-5, -112], [8, -112], [22, -106], [28, -92], [28, -26],
+               [150, -26], [150, 26], [28, 26], [28, 92], [22, 106], [8, 112]]), z0: 6, z1: 42 },
+  wheels: [w(0, 107, 45, "L", { w: 18 }), w(0, -107, 45, "R", { w: 18 })], linked: false, motors_per_side: 1,
   tire: "urethane", skids: [{ x: 150, y: 0, type: "steel" }],
   drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 20, brake: true, drive_V: 0 },
   battery: { cells: 6, mAh: 650, R_mohm: 50 },
-  weapon: { type: "horizontal", x: 150, y: 0, z: 10, d: 140, mass_g: 250, shape: "bar", thick: 6, teeth: 2, dir: 1,
+  weapon: { type: "horizontal", x: 150, y: 0, z: 6, d: 190, mass_g: 250, shape: "bar", thick: 6, teeth: 1, dir: 1,
+            motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
+};
+
+// :3 (the owner's top-view picture, 2026-12-08): a wide rear plate with its wheels in wells at the back corners,
+// its sides angled in to a rounded pod round the blade's bolt, a two-tooth S bar blade. Scaled from the blade (190 mm,
+// the owner's 7 to 8 in for undercutters; about +/- 10 %): COG 54 mm ahead of the axle (the owner's mark), the bolt
+// 108 mm, its skid under the bolt; foam tires (owner); motors and battery assumed, as Zenith's
+const THREE = {
+  name: ":3", archetype: "3 lb undercutter: a wide plate, wheels at the back corners, a two-tooth S blade on a front pod",
+  mass_g: 1341, cog: { x: 54, y: 0, h: 22 }, moi_auto: true,
+  body: { pts: [[-51, -103], [-51, 105], [-41, 112], [41, 112], [81, 74], [87, 51], [124, 47], [148, 28], [156, 0], [148, -28],
+               [124, -47], [87, -51], [81, -73], [41, -111], [-41, -111]], z0: 5, z1: 40 },
+  wheels: [w(0, 88, 78, "L", { w: 24 }), w(0, -88, 78, "R", { w: 24 })], linked: false, motors_per_side: 1,
+  tire: "foam", skids: [{ x: 108, y: 0, type: "steel" }],
+  drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 20, brake: true, drive_V: 0 },
+  battery: { cells: 6, mAh: 650, R_mohm: 50 },
+  weapon: { type: "horizontal", x: 108, y: 0, z: 6, d: 190, mass_g: 250, shape: "bar", thick: 6, teeth: 2, dir: 1,
             motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
@@ -134,15 +158,19 @@ const ROBOTS = [
   // Zenith: its own fights once roborcv has processed them, else its class's pooled fights
   D.robots.zenith
     ? { key: "zenith", data: "zenith", base: ZENITH, weight: 3,
-        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
+        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)", mass: "assumed 98.5 % of 3 lb",
                    motors: "assumed (the wiki lists none)", battery: "assumed",
                    weapon_speed: D.robots.zenith.tone_rpm ? "measured tone" : "pooled 3 lb undercutter tone (none of its own heard yet)",
                    spinup: D.robots.zenith.spinup_t90 ? "measured" : "pooled class spin-up (none of its own heard yet)" } }
     : { key: "zenith", data: "undercutters-3lb", pooled: true, base: ZENITH, weight: 3,
-        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %)", mass: "assumed 98.5 % of 3 lb",
+        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)", mass: "assumed 98.5 % of 3 lb",
                    motors: "assumed (the wiki lists none)", battery: "assumed",
                    fights: "NOT its own: roborcv has not processed Zenith's fights yet, so it is fitted to all 3 lb horizontal spinners and undercutters (p90 launch, p75 top speed, median tone and spin-up)",
                    weapon_speed: "pooled class tone", spinup: "pooled class spin-up" } },
+  { key: "three", data: ":3", base: THREE, weight: 3,
+    sources: { layout: "the owner's top-view picture, scaled from its blade (190 mm assumed, the owner's 7 to 8 in; about +/- 10 %); COG from the owner's mark",
+               tire: "owner: foam", mass: "assumed 98.5 % of 3 lb", motors: "assumed (as Zenith's)", battery: "assumed",
+               weapon_speed: "pooled 3 lb undercutter tone (none of its own heard yet)", spinup: "pooled class spin-up (none of its own heard yet)" } },
 ];
 
 // time for the weapon to reach 90 % of its speed limit from rest, robot sitting still
@@ -171,19 +199,20 @@ function solve(lo, hi, f, target, rising, n = 9) {
   for (let i = 0; i < n; i++) { const m = Math.sqrt(lo * hi), v = f(m); if ((v < target) === rising) lo = m; else hi = m; }
   return Math.sqrt(lo * hi);
 }
-// the class's robots hitting a box HIT_N times each at random (the same dice every call), with a hit size and a caught
-// tooth's grip: the struck box's dv p90, the share of hits that throw it (its lowest corner over LIFT), and the share
-// of teeth that glance
+// the class's robots hitting its robots HIT_N times each at random (the same dice every call; at 3 lb Flapjack, from
+// its owner's CAD, is a target too), every robot with the same hit size and caught tooth's grip: the struck robot's
+// dv p90, the share of hits that throw it (its COG up over LIFT, or turned over), and the share of teeth that glance.
+// Hitting a robot-sized box instead, robot fights threw about twice as often as real ones (24 % against 8 to 17 %)
 const HIT_N = 48, LIFT = 0.1;
-function classHits(robots, wc, take, cmu) {
-  const dv = [], rise = []; let caught = 0;
+function classHits(robots, wc, take, cmu, lev) {
+  const dv = [], rise = [], up = [], dyaw = []; let caught = 0;
+  const withHits = S => { const s = clone(S); s.weapon.adv = Object.assign({}, s.weapon.adv, { hit_take: take, catch_mu: cmu, hit_lever: lev }); return B.build(s); };
+  const targets = robots.concat(wc === 3 ? [B.PRESETS.flapjack] : []).map(withHits);
   robots.forEach((S, i) => {
-    const s = clone(S); s.weapon.adv = Object.assign({}, s.weapon.adv, { hit_take: take, catch_mu: cmu });
-    const r = Dr.hits(B.build(s), wc, HIT_N, 1 + 1000 * i);
-    dv.push(...r.dv); rise.push(...r.rise); caught += r.caught / robots.length;
+    const r = Dr.hitsOn(withHits(S), targets, HIT_N, 1 + 1000 * i);
+    dv.push(...r.dv); rise.push(...r.rise); dyaw.push(...r.dyaw); r.rise.forEach((z, j) => { if (z > LIFT || r.flip[j]) up.push(z); }); caught += r.caught / robots.length;
   });
-  const up = rise.filter(z => z > LIFT);
-  return { dv90: q(dv, 0.9), thrown: up.length / rise.length, rise90: up.length ? q(up, 0.9) : 0, glance: 1 - caught };
+  return { dv90: q(dv, 0.9), dyaw50: q(dyaw, 0.5), dyaw90: q(dyaw, 0.9), thrown: up.length / rise.length, rise90: up.length ? q(up, 0.9) : 0, glance: 1 - caught };
 }
 
 const OUTF = path.join(__dirname, "..", "src", "nhrl_robots.js");
@@ -247,37 +276,42 @@ for (const RB of ROBOTS) {
   if (Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
   out[RB.key] = S;
 }
-// hits, per weight class: the hit size (percent) to the class's measured dv p90 and a caught tooth's grip to its
-// launches per hit, on all the class's robots together. They pull on each other a little: twice. A class whose robots
+// hits, per weight class: the hit size (percent) to the class's measured dv p90, the tooth's lever (hit_lever) to the
+// measured spin of struck robots (p50), and a caught tooth's grip to its launches per hit, on all the class's robots
+// together. They pull on each other a little: twice. With the bare tooth point as the lever (1) struck 3 lb robots spun
+// at about twice the real rate, and a robot with a drum or beater at speed turned that spin into a roll (its gyro) and
+// was thrown on most hits (Pinevictus: 55 to 70 %, real about 12 %). A class whose robots
 // cannot throw the box often enough even with a grip of 3 (horizontal spinners mostly knock a robot sideways; the
 // class's launches come from its verticals and flippers) takes the grip fitted for the other classes (the grip is
 // tooth on armour, not size), and only its hit size is fitted
-const hitTake = {}, catchMu = {}, hitFit = {}, CMU_MAX = 3;
+const hitTake = {}, catchMu = {}, hitLever = {}, hitFit = {}, CMU_MAX = 3, LEV0 = 0.5;
 const classes = [...new Set(ROBOTS.map(r => r.weight))].map(wc => {
   const keys = ROBOTS.filter(r => r.weight === wc && out[r.key]).map(r => r.key), rs = keys.map(k => out[k]);
   const C = D.classes[String(wc)], thrown = C.throws.launch / C.throws.hits;
-  return { wc, keys, rs, dv90: C.hit_dv[2], thrown, can: rs.length > 0 && classHits(rs, wc, 50, CMU_MAX).thrown >= 0.5 * thrown };
+  return { wc, keys, rs, dv90: C.hit_dv[2], dyaw50: C.hit_dyaw[1], thrown, can: rs.length > 0 && classHits(rs, wc, 50, CMU_MAX, LEV0).thrown >= 0.5 * thrown };
 }).filter(c => c.rs.length).sort((a, b) => b.can - a.can);
-for (const { wc, keys, rs, dv90, thrown, can } of classes) {
+for (const { wc, keys, rs, dv90, dyaw50, thrown, can } of classes) {
   const fitted = Object.values(catchMu);
-  let take = 50, cmu = can || !fitted.length ? 0.3 : q(fitted, 0.5);
-  for (let it = 0; it < (can ? 2 : 1); it++) {
-    take = solve(5, 100, t => classHits(rs, wc, t, cmu).dv90, dv90, true, 8);
-    if (can) cmu = solve(0.02, CMU_MAX, m => classHits(rs, wc, take, m).thrown, thrown, true, 8);
+  let take = 50, cmu = can || !fitted.length ? 0.3 : q(fitted, 0.5), lev = LEV0;
+  for (let it = 0; it < 2; it++) {
+    take = solve(5, 100, t => classHits(rs, wc, t, cmu, lev).dv90, dv90, true, 8);
+    lev = solve(0.1, 1.5, l => classHits(rs, wc, take, cmu, l).dyaw50, dyaw50, true, 7);
+    if (can) cmu = solve(0.02, CMU_MAX, m => classHits(rs, wc, take, m, lev).thrown, thrown, true, 8);
   }
-  hitTake[wc] = +take.toFixed(1); catchMu[wc] = +cmu.toFixed(3);
-  const got = classHits(rs, wc, hitTake[wc], catchMu[wc]), at100 = classHits(rs, wc, 100, catchMu[wc]).dv90;
-  hitFit[wc] = { target: { dv90, thrown: +thrown.toFixed(3) }, got: { dv90: +got.dv90.toFixed(2), thrown: +got.thrown.toFixed(3), rise90: +got.rise90.toFixed(2), glance: +got.glance.toFixed(2) } };
+  hitTake[wc] = +take.toFixed(1); catchMu[wc] = +cmu.toFixed(3); hitLever[wc] = +lev.toFixed(3);
+  const got = classHits(rs, wc, hitTake[wc], catchMu[wc], hitLever[wc]), at100 = classHits(rs, wc, 100, catchMu[wc], hitLever[wc]).dv90;
+  hitFit[wc] = { target: { dv90, dyaw50, thrown: +thrown.toFixed(3) }, got: { dv90: +got.dv90.toFixed(2), dyaw50: +got.dyaw50.toFixed(1), dyaw90: +got.dyaw90.toFixed(1), thrown: +got.thrown.toFixed(3), rise90: +got.rise90.toFixed(2), glance: +got.glance.toFixed(2) } };
   for (const k of keys) {
     const S = out[k];
-    S.weapon.adv = Object.assign({}, S.weapon.adv, { hit_take: hitTake[wc], catch_mu: catchMu[wc] });
-    S.sources.hit_take = `fitted per weight class: the class's robots hitting a box at random land at the p90 of measured struck-robot dv (${dv90} m/s)`;
-    S.sources.catch_mu = can ? `fitted per weight class: the share of those hits that throw the box (over ${LIFT} m) matches the launches roborcv logged per measured hit (${(100 * thrown).toFixed(1)} %)`
-      : `taken from the other classes' fit: this class's robots throw the box on ${(100 * got.thrown).toFixed(1)} % of hits, not the ${(100 * thrown).toFixed(1)} % of real hits that launch a robot, even with a grip of ${CMU_MAX}`;
-    if (!can) (S.fit_limits = S.fit_limits || []).push(`hits: these robots cannot throw a box as often as the class's real hits launch a robot (${(100 * thrown).toFixed(1)} %), even gripping at ${CMU_MAX}: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers`);
+    S.weapon.adv = Object.assign({}, S.weapon.adv, { hit_take: hitTake[wc], catch_mu: catchMu[wc], hit_lever: hitLever[wc] });
+    S.sources.hit_lever = `fitted per weight class: the struck robot's spin at the p50 of measured struck robots (${dyaw50} rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)`;
+    S.sources.hit_take = `fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (${dv90} m/s)`;
+    S.sources.catch_mu = can ? `fitted per weight class: the share of those hits that throw a robot (its COG up over ${LIFT} m, or turned over) matches the launches roborcv logged per measured hit (${(100 * thrown).toFixed(1)} %)`
+      : `taken from the other classes' fit: this class's robots throw each other on ${(100 * got.thrown).toFixed(1)} % of hits, not the ${(100 * thrown).toFixed(1)} % of real hits that launch a robot, even with a grip of ${CMU_MAX}`;
+    if (!can) (S.fit_limits = S.fit_limits || []).push(`hits: these robots cannot throw each other as often as the class's real hits launch a robot (${(100 * thrown).toFixed(1)} %), even gripping at ${CMU_MAX}: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers`);
     S.fit.target.hit = hitFit[wc].target; S.fit.got.hit = hitFit[wc].got;
     if (at100 < dv90 * 0.9) (S.fit_limits = S.fit_limits || []).push(`hits: even with no cap the class's hits reach a dv p90 of only ${at100.toFixed(2)} m/s, not ${dv90}: the blades carry too little momentum`);
-    report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g hit_take ${hitTake[wc]} % catch_mu ${catchMu[wc]} | ${JSON.stringify(S.fit)}`);
+    report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g hit_take ${hitTake[wc]} % catch_mu ${catchMu[wc]} hit_lever ${hitLever[wc]} | ${JSON.stringify(S.fit)}`);
   }
 }
 fs.writeFileSync(OUTF,
@@ -287,8 +321,10 @@ fs.writeFileSync(OUTF,
   "  Object.defineProperty(robots, \"hit_take\", { value: " + JSON.stringify(hitTake) + ", enumerable: false });\n" +
   "  // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot\n" +
   "  Object.defineProperty(robots, \"catch_mu\", { value: " + JSON.stringify(catchMu) + ", enumerable: false });\n" +
+  "  // the share of a tooth's sideways offset from the struck robot's COG that turns it, fitted for each weight class\n" +
+  "  Object.defineProperty(robots, \"hit_lever\", { value: " + JSON.stringify(hitLever) + ", enumerable: false });\n" +
   "  if (typeof module !== \"undefined\" && module.exports) module.exports = robots;\n" +
   "  else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }\n" +
   "})(typeof window !== \"undefined\" ? window : globalThis);\n");
-console.log("hits by class", JSON.stringify(hitFit), "hit_take", JSON.stringify(hitTake), "catch_mu", JSON.stringify(catchMu));
+console.log("hits by class", JSON.stringify(hitFit), "hit_take", JSON.stringify(hitTake), "catch_mu", JSON.stringify(catchMu), "hit_lever", JSON.stringify(hitLever));
 console.log(report.join("\n"));

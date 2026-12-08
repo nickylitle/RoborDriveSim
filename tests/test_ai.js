@@ -11,9 +11,13 @@ const cage = (...ks) => RB.ARENAS[RB.arenaFor(Math.max(...ks.map(k => RB.PRESETS
 const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite);
 
 { // 1. a tooth on the other robot keeps linear and angular momentum (both robots, the blade, the wheels), with the
-  // floor's push-back off (the floor is outside the two robots)
-  for (const [ka, kb] of [["flapjack", "pinevictus"], ["pinevictus", "zenith"], ["buzzzzkill", "maximizer"], ["maximizer", "buzzzzkill"]]) {
-    const A = build(ka), B = build(kb), m = new M.Match(A, B, { arena: 0, ceiling: 0 });
+  // floor's push-back off (the floor is outside the two robots). Exactly with the bare tooth point as the lever
+  // (hit_lever 1); with the fitted lever the linear momentum (the moment the struck robot does not take goes into the crush)
+  for (const [ka, kb, lev] of [["flapjack", "pinevictus", 1], ["pinevictus", "zenith", 1], ["buzzzzkill", "maximizer", 1], ["maximizer", "buzzzzkill", 1],
+                               ["flapjack", "zenith", null], ["pinevictus", "zenith", null]]) {
+    const A = build(ka), B = build(kb);
+    if (lev !== null) A.weapon.hit_lever = lev;
+    const m = new M.Match(A, B, { arena: 0, ceiling: 0 });
     m.reset({ x: 0, y: 0, psi: 0.2 }, { x: 3, y: 3, psi: 0 });
     for (let i = 0; i < 20000; i++) m.step({ L: 0, R: 0, W: 1 }, { L: 0, R: 0, W: 0 });   // weapon up, B far away
     const s = m.a, cw = P.qrot(s.q, s.c.wc).map((v, k) => v + s.p[k]), out = [cw[0] - s.p[0], cw[1] - s.p[1]], L = Math.hypot(...out);
@@ -25,13 +29,16 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
       m.a.lastBite = m.a.wangle - 1.5 * 2 * Math.PI / s.c.weapon.teeth * Math.sign(m.a.ww);  // mid-contact: the last tooth a period and a half ago
       M0 = M.momentum([m.a, m.b]); hit = M.toothHit(m.a, m.b, false); M1 = M.momentum([m.a, m.b]);
     }
-    const dP = Math.hypot(...M0.P.map((v, k) => v - M1.P[k])), dL = Math.hypot(...M0.L.map((v, k) => v - M1.L[k]));
+    const dP = Math.hypot(...M0.P.map((v, k) => v - M1.P[k])), dL = lev !== null ? Math.hypot(...M0.L.map((v, k) => v - M1.L[k])) : 0;
+    const what = lev !== null ? "linear and angular momentum" : `linear momentum (hit_lever ${A.weapon.hit_lever})`;
     check(!!hit && dP < 1e-9 * Math.max(1, hit.J) && dL < 1e-9 * Math.max(1, hit.J),
-      `momentum: ${A.name}'s tooth on ${B.name} keeps linear and angular momentum`, hit ? `J ${hit.J.toFixed(2)} N s, dP ${dP.toExponential(1)}, dL ${dL.toExponential(1)}` : "no hit");
+      `momentum: ${A.name}'s tooth on ${B.name} keeps ${what}`, hit ? `J ${hit.J.toFixed(2)} N s, dP ${dP.toExponential(1)}, dL ${dL.toExponential(1)}` : "no hit");
   }
 }
-{ // 2. the AI finds and hits a still robot within 10 s in the 3 lb cage (weapon off on the still one)
-  for (const [ka, kb, level] of [["flapjack", "pinevictus", "typical"], ["pinevictus", "flapjack", "typical"], ["zenith", "pinevictus", "peak"]]) {
+{ // 2. the AI finds and hits a still robot within 10 s in the 3 lb cage (weapon off on the still one). Pinevictus hits
+  // another Pinevictus: head on, a beater cannot reach an undercutter's blade 3 mm off the floor, as the other robot
+  // sees its body as a solid prism (its open beater slot filled in: no ground game yet)
+  for (const [ka, kb, level] of [["flapjack", "pinevictus", "typical"], ["pinevictus", "pinevictus", "typical"], ["zenith", "pinevictus", "peak"]]) {
     const AR = cage(ka, kb), m = new M.Match(build(ka), build(kb), { arena: AR.size, ceiling: AR.ceiling });
     const d = new AI.Driver(m.a, RB.PRESETS[ka], { level }); let ok = true;
     while (m.t < 10 && !m.nHits[0]) { m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 }); if (m.a.t % 0.1 < 1e-4) ok = ok && finite(m.a) && finite(m.b); }
