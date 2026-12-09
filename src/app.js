@@ -485,6 +485,10 @@
   // ------------------------------------------------------------------ top bar
   $("bReset").onclick = () => doReset();
   $("bPause").onclick = () => togglePause();
+  // the chart along the bottom folds away to a small button (remembered)
+  const chartMin = on => { document.body.classList.toggle("chartMin", on); $("chartMin").textContent = on ? "chart ▴" : "hide ▾"; localStorage.setItem("rds.chartMin", on ? "1" : ""); };
+  $("chartMin").onclick = () => chartMin(!document.body.classList.contains("chartMin"));
+  chartMin(!!localStorage.getItem("rds.chartMin"));
   $("bMouse").onclick = () => input.toggleMouse();
   $("bTarget").onclick = () => { env.target = !env.target; store.set("rds.env", env); rebuild(true); syncButtons(); };
   $("bFollow").onclick = () => { if (!view) return; view.mode = CAMS[(CAMS.indexOf(view.mode) + 1) % CAMS.length]; syncButtons(); };
@@ -689,7 +693,7 @@
         // teeth landing in quick succession are one hit: their energies add (a gap over HIT_GAP starts a new one)
         const L = lastHits[k];
         if (L && hh.t >= L.tEnd && hh.t - L.tEnd <= HIT_GAP) { L.dE += hh.dE; L.J += hh.J; L.dv += hh.dv || 0; L.n++; L.tEnd = hh.t; L.born = performance.now(); }
-        else { lastHits[k] = { ...hh, dv: hh.dv || 0, n: 1, tEnd: hh.t, born: performance.now(), who: k }; hitLabels.push(lastHits[k]); hitCount[k]++; }
+        else { lastHits[k] = { ...hh, dv: hh.dv || 0, n: 1, tEnd: hh.t, born: performance.now(), who: k }; hitCount[k]++; }
       }
       if (!chart.length || sim.t - chart[chart.length - 1][0] > 0.02) {
         chart.push([sim.t, st.speed, st.ww * 30 / Math.PI, st.vbus || R.battery.V, st.Ib || 0]); if (chart.length > 400) chart.shift();
@@ -702,7 +706,7 @@
   }
 
   // per robot (0 yours, 1 the opponent's): the last tooth seen (sim time), the last hit (teeth summed), hits so far
-  let simDt = 0, seenT = [-1, -1], lastHits = [null, null], hitCount = [0, 0]; const hitLabels = [];
+  let simDt = 0, seenT = [-1, -1], lastHits = [null, null], hitCount = [0, 0];
   const HIT_GAP = 0.05;                               // s between teeth that still counts as the same hit
   function draw(u, dt) {
     if (!sim || !view) return;
@@ -713,55 +717,9 @@
     view.target(sim.tg); view.path(trail, Math.max(topSpeed, 1));
     if (ghost) view.ghostPoses(ghost.at(sim.t - ghostT0).map((p, i) => (i === ghostSlot ? null : p)));
     view.render();
-    // hit labels in the view
-    const box = cv.getBoundingClientRect(), now = performance.now();
-    const lay = $("labels"); let html = "";
-    for (const L of hitLabels) {
-      const age = (now - L.born) / 1000; if (age > 1.6) continue;
-      const [x, y, ok] = view.project(L.x, L.y, L.z + 0.05 + 0.06 * age, box.width, box.height);
-      if (ok) html += `<div class="hitl" style="left:${x}px;top:${y}px;opacity:${1 - age / 1.6}">${L.who ? "them: " : ""}${L.dE.toFixed(0)} J${L.n > 1 ? ` <small>(${L.n} teeth)</small>` : ""}</div>`;
-    }
-    while (hitLabels.length && (now - hitLabels[0].born) > 1600) hitLabels.shift();
-    lay.innerHTML = html;
-    hud(st, u); bars(st); drawChart(); keysHelp();
+    bars(st); drawChart(); keysHelp();
   }
 
-  function hud(st, u) {
-    const W = sim.c.weapon, rpm = st.ww * 30 / Math.PI, E = W ? 0.5 * W.I * st.ww * st.ww : 0;
-    const left = matchT0 ? Math.max(0, 180 - (sim.t - matchT0)) : 180, mm = Math.floor(left / 60), ss = Math.floor(left % 60);
-    const cap = R.battery.mAh, used = st.mAh;
-    const lifted = (st.wheels || []).map((w, i) => w.N <= 0 ? "wheel " + (i + 1) : null).filter(Boolean);
-    const tilt = `pitch ${(st.pitch * 57.3).toFixed(0)}° · roll ${(st.roll * 57.3).toFixed(0)}°`;
-    $("hud").innerHTML = `<div class="row"><span class="t">${mm}:${String(ss).padStart(2, "0")}</span><span class="k">${S.name}</span></div>
-      <div class="row"><span class="big">${Math.abs(st.vfwd).toFixed(2)}</span><span class="k">m/s ${st.vfwd < -0.05 ? "back" : ""} · ${(Math.abs(st.vfwd) * 2.237).toFixed(1)} mph</span></div>
-      <div class="row"><span class="k">turn rate</span><span>${(st.r * 180 / Math.PI).toFixed(0)} °/s</span></div>
-      <div class="row"><span class="k">top speed</span><span>${topSpeed.toFixed(2)} m/s</span></div>
-      <div class="row"><span class="k">tilt</span><span style="color:${Math.abs(st.pitch) > 0.17 || Math.abs(st.roll) > 0.17 ? "var(--amber)" : "inherit"}">${tilt}</span></div>
-      ${st.upsideDown ? `<div class="row" style="color:var(--amber)"><span>UPSIDE DOWN</span><span>${S.controls.auto_invert !== false ? "controls inverted" : ""}</span></div>` : ""}
-      ${st.z > 0.03 ? `<div class="row" style="color:var(--amber)"><span>in the air</span><span>${(st.zcog * 1000).toFixed(0)} mm</span></div>` : ""}
-      ${W ? `<hr><div class="row"><span class="k">weapon</span><span style="color:${rpm > 100 ? "var(--red)" : "inherit"}">${rpm.toFixed(0)} rpm</span></div>
-      <div class="row"><span class="k">stored</span><span>${E.toFixed(0)} J · tip ${(st.ww * W.radius).toFixed(0)} m/s</span></div>` : ""}
-      <hr><div class="row"><span class="k">pack</span><span>${(st.vbus || R.battery.V).toFixed(1)} V · ${(st.Ib || 0).toFixed(1)} A</span></div>
-      <div class="row"><span class="k">used</span><span>${used.toFixed(0)} of ${cap} mAh</span></div>
-      ${lifted.length ? `<div class="row" style="color:var(--amber)"><span>off the floor</span><span>${lifted.join(", ")}</span></div>` : ""}
-      ${lastHits[0] ? `<div class="row"><span class="k">your last hit</span><span>${hitText(lastHits[0])}</span></div>` : ""}
-      ${match ? oppHud() : ""}
-      ${ghost ? `<hr><div class="row"><span class="k">ghost</span><span>${Math.min(sim.t - ghostT0, ghost.duration).toFixed(1)} of ${ghost.duration.toFixed(0)} s</span></div>` : ""}
-      ${paused ? `<div class="row" style="color:var(--amber)"><span>PAUSED</span><span>P to go</span></div>` : ""}
-      ${timeScale !== 1 ? `<div class="row" style="color:var(--blue)"><span>slow motion</span><span>${timeScale}x</span></div>` : ""}`;
-  }
-  // a hit: the blade energy it took, the struck robot's velocity change (as roborcv measures hits), its teeth
-  function hitText(L) { return `${L.dE.toFixed(0)} J · ${L.dv.toFixed(1)} m/s${L.n > 1 ? ` · ${L.n} teeth` : ""}`; }
-  // the opponent in a match: who drives it, what it is doing, its weapon, both robots' hits
-  function oppHud() {
-    const o = match.b.state, W = match.b.c.weapon, k = aiB.k;
-    return `<hr><div class="row"><span class="k">opponent</span><span>${oppS.name}${o.upsideDown ? " · upside down" : ""}</span></div>
-      <div class="row"><span class="k">AI driver</span><span>${k.level}${aiA ? " (drives yours too)" : ""} · ${aiB.state}</span></div>
-      <div class="row"><span class="k">its style from</span><span>${k.from.replace(/, (typical fight|best fights|peak.*)$/, "")}</span></div>
-      ${W ? `<div class="row"><span class="k">its weapon</span><span>${(o.ww * 30 / Math.PI).toFixed(0)} rpm</span></div>` : ""}
-      <div class="row"><span class="k">hits</span><span>you ${hitCount[0]} · it ${hitCount[1]}</span></div>
-      ${lastHits[1] ? `<div class="row"><span class="k">its last hit</span><span>${hitText(lastHits[1])}</span></div>` : ""}`;
-  }
   function bars(st) {
     const b = (v, lab, cls) => {
       const p = Math.max(-1, Math.min(1, v));
