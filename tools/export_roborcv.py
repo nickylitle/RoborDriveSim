@@ -24,6 +24,8 @@ Run it again whenever roborcv has processed more fights. From the roborcv-dev fo
 It only reads roborcv's files; it writes only src/nhrl_data.js in this repo.
 DRIVE_CACHE=<folder> reads drive_cache.pkl from that folder instead of roborcv's (a private rebuild: drive_build.py
 copied there with weapon_owners.csv, so roborcv's own cache is left alone).
+ONLY=<robot>[,<robot>] adds or refreshes just those robots in the existing src/nhrl_data.js and keeps everything else
+as it was pulled (a full refresh moves every robot's numbers, so their fits would need redoing too).
 """
 import csv, datetime, json, os, sqlite3, sys
 from pathlib import Path
@@ -36,7 +38,7 @@ if os.environ.get("DRIVE_CACHE"):
 HERE = Path(__file__).resolve().parent.parent
 OUT = HERE / "src" / "nhrl_data.js"
 DB = "file:" + str(Path.home() / "roborcv_work" / "data" / "roborcv.sqlite").replace("\\", "/") + "?mode=ro"
-ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus", "Zenith"]     # the stock robots built from their own fights
+ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus", "Zenith", ":3", "Whopper"]     # the stock robots built from their own fights
 # robots built from their class's fights until roborcv processes their own (Zenith, a 3 lb wheeled undercutter)
 POOLS = {"undercutters-3lb": (3, "vertical", "3 lb horizontal spinners and undercutters (pooled)")}
 GHOSTS_PER_ROBOT = 6
@@ -45,7 +47,7 @@ FREE_M = {3: 0.4, 12: 0.6, 30: 0.8}
 AXIS = {"V": "horizontal", "DB": "horizontal", "E": "horizontal", "H": "vertical", "U": "vertical"}
 # the owner's corrections to roborcv's wiki archetypes: (spin axis, kind). Zenith is an undercutter, not the vertical
 # spinner its wiki entry says (being fixed in roborcv too; this keeps the export right either way)
-OWNER_ARCH = {"Zenith": ("vertical", "undercutter")}
+OWNER_ARCH = {"Zenith": ("vertical", "undercutter"), "Whopper": ("horizontal", "vertical ring spinner behind two floor forks")}
 axis_for = lambda name, coarse: OWNER_ARCH[name][0] if name in OWNER_ARCH else AXIS.get(coarse, "other")
 key = lambda n: n.lower().replace(" ", "")
 
@@ -287,6 +289,14 @@ def main():
                            "vertical": {"on": 5.3, "off": 4.8, "drop": [-0.99, 0.12, 1.41], "n": 12}},
         "classes": classes, "robots": robots, "ghosts": ghosts,
     }
+    if os.environ.get("ONLY"):                         # keep the existing file, refresh only the robots named
+        only = {key(n) for n in os.environ["ONLY"].split(",")}
+        old = OUT.read_text(encoding="utf-8")
+        old = json.loads(old[old.index("const data = ") + 13: old.index(";\n  if (typeof module")])
+        old["robots"].update({k: v for k, v in robots.items() if k in only})
+        mine = lambda g: {key(r["name"]) for r in g["robots"]} & only
+        old["ghosts"] = [g for g in old["ghosts"] if not mine(g)] + [g for g in ghosts if mine(g)]
+        data, robots = old, {k: v for k, v in robots.items() if k in only}
     txt = json.dumps(data, separators=(",", ":"))
     OUT.write_text("/* Written by tools/export_roborcv.py: measured NHRL driving from roborcv. Do not edit by hand. */\n"
                    "(function (root) {\n  const data = " + txt + ";\n"

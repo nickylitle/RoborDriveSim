@@ -40,10 +40,13 @@ Press **Setup**. It works in three steps:
 | Maximizer (12 lb) | thagomizer: wedge box, two toed-in wheels, a Hardox key blade at the end of a long tail |
 | Pinevictus (3 lb) | beater: low 4WD rectangle, a steel loop beater in a slot at the front, hinged forks, UHMW "bunny ears" it rides on upside down |
 | Zenith (3 lb) | wheeled undercutter: a T, wheels in rounded end caps on a wide rear bar, a 140 mm blade at the front of a neck |
+| Whopper (3 lb) | vertical hoop spinner: a white 4WD slab much wider than long, its front wheels in guarded pockets and its rear wheels at the corners, two forks sloping from its top to the floor ahead, an 84 mm hoop between two tall plates in a slot at the front |
 
-The four real NHRL robots are built from roborcv's measurements of their fights (see below); their layouts come
-from CAD (Buzzzz-Kill) or photos (sizes about ±20 %; Pinevictus's overall size is roborcv's overhead footprint).
-No weapon tone of Zenith's own has been heard yet, so its weapon speed and spin-up are the pooled 3 lb undercutters'.
+The real NHRL robots are built from roborcv's measurements of their fights (see below); their layouts come
+from CAD (Buzzzz-Kill) or photos (sizes about ±20 %; Pinevictus's and Whopper's overall sizes are roborcv's overhead
+footprint, and Whopper's layout is measured off roborcv's 4K fight frames, as it has no wiki page). No weapon tone of Zenith's
+or Whopper's own has been resolved yet, so their weapon speeds and spin-ups are their class's (Whopper's from the
+3 lb vertical spinners, drums and beaters). The sim does not lift a robot up Whopper's forks yet.
 
 **Building your own:** open **Edit every number** at the bottom of Setup. It has every position, wheel, skid, motor and
 weapon field. Measure in mm from one point on your robot (the drive axle centre is handy), x forward and y left;

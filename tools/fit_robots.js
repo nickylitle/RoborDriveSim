@@ -136,6 +136,56 @@ const THREE = {
             motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
+// Whopper (no wiki page): measured off roborcv's 4K frames of nhrl_oct26_3lb W-9, the overhead camera at 76.3 s (still,
+// from above) and the Blue camera at 76.6 to 77.1 s (low, from its sides). Scaled to its width, 265 mm: the long side
+// of roborcv's overhead footprint (p25 over its 4 fights; the short side reads the body and part of its thin forks).
+// About +/- 10 % on that scale; ratios off the overhead frame about +/- 5 %.
+//  - body: a white slab much wider than long, 265 x 160 mm, 25 mm thick, its top edges chamfered
+//  - wheels: foam, about 42 mm. The front pair sit 61 mm behind the front edge, each in a pocket with a guard wall
+//    outside it (the tread shows through a window in the wall, and from above through a window in the top). The rear
+//    pair stand in open notches at the rear corners, a little proud of the sides and the back
+//  - forks: two plates 26 mm wide, 137 mm apart, bolted on the body top at its front edge and sloping down to the floor
+//    120 mm ahead of it (a ramp of about 14 degrees)
+//  - weapon: a hoop about 84 mm across and 12 mm wide on a cross axle 45 mm up, its bottom just off the floor, running
+//    in a slot through the front of the body between two tall plates (vertical back edge, sloped front edge, rounded
+//    tops with a hole, 95 mm up). Its front is about flush with the body (8 mm proud is taken: the overhead camera
+//    leans tall parts back, and the sim does not yet lift a robot up the forks into it)
+//  - a white C-shaped housing behind the hoop, the dark weapon motor showing through its top
+// COG assumed from the parts (hoop, uprights and forks ahead; battery and electronics behind): 10 mm ahead of the
+// centre. Motors and battery assumed. No tone of its own is resolved, so its weapon speed is the class's
+// horizontal-axis tone
+const WH = { L: [[80, 7], [80, 132], [-40, 132], [-40, 110], [-80, 110]] };
+WH.pts = [...WH.L, ...WH.L.slice().reverse().map(([x, y]) => [x, -y]), [2, -7], [2, 7]];
+// the look's slab: the same outline less the front wheels' pockets (their guard walls drawn on their own)
+WH.slab = [[80, 7], [80, 132], [42, 132], [42, 101], [-4, 101], [-4, 132], [-40, 132], [-40, 110], [-80, 110]];
+WH.slab = [...WH.slab, ...WH.slab.slice().reverse().map(([x, y]) => [x, -y]), [2, -7], [2, 7]];
+const whFork = s => [[55, 52], [55, 85], [80, 85], [80, 81.5], [188, 81.5], [204, 68], [196, 55.5], [80, 55.5], [80, 52]].map(([x, y]) => [x, s * y]);
+const whUpright = [[22, 30], [22, 85], ...[150, 120, 90, 60, 30, 0].map(a => [32 + 10 * Math.cos(a * Math.PI / 180), 85 + 10 * Math.sin(a * Math.PI / 180)].map(v => +v.toFixed(1))), [72, 30]];
+const WHITE = 0xebe9e3;
+const WHOPPER = {
+  name: "Whopper", archetype: "3 lb vertical hoop spinner: a wide white 4WD slab, two sloping forks ahead, the hoop between tall plates",
+  mass_g: 1341, cog: { x: 10, y: 0, h: 22 }, moi_auto: true,
+  body: { pts: WH.pts, z0: 5, z1: 30 },
+  wheels: [w(19, 116, 42, "L", { w: 20 }), w(-63, 123, 42, "L", { w: 20 }), w(19, -116, 42, "R", { w: 20 }), w(-63, -123, 42, "R", { w: 20 })],
+  linked: false, motors_per_side: 1, wheel_color: 0xd9c4a0,
+  // how it looks (drawing only)
+  look: [{ pts: WH.slab, z0: 5, z1: 17, color: WHITE },
+         { pts: WH.slab, z0: 10, z1: 30, chamfer: 6, color: WHITE },
+         ...[1, -1].map(s => ({ side: true, pts: [[-4, 6], [-4, 28], [42, 28], [42, 6]], holes: [{ c: [19, 17], r: 9 }], y0: s > 0 ? 127 : -132, y1: s > 0 ? 132 : -127, color: WHITE })),
+         ...[1, -1].map(s => ({ pts: whFork(s), ztop: [[55, 36], [80, 36], [204, 4]], zbot: [[55, 30], [80, 30], [204, 0]], color: 0xdedcd5 })),
+         ...[[7, 17], [-17, -7]].map(([y0, y1]) => ({ side: true, pts: whUpright, holes: [{ c: [46, 45], r: 4.5 }, { c: [32, 85], r: 3.5 }], y0, y1, color: 0xf3f1ec })),
+         { pts: [[-50, -22], [-50, 22], [2, 22], [2, -22]], holes: [[[-40, -13], [-8, -13], [-8, 13], [-40, 13]]], z0: 30, z1: 60, color: WHITE },
+         { pts: [[-42, -15], [-42, 15], [-6, 15], [-6, -15]], z0: 30, z1: 55, color: 0x34373d, metal: true }],
+  // the forks' tips rest 1 mm off the floor; their middles are 16 mm up; upside down it lands on the uprights' tops
+  tire: "foam", skids: [{ x: 198, y: 66, type: "steel", gap: 1 }, { x: 198, y: -66, type: "steel", gap: 1 },
+                        { x: 140, y: 68, type: "steel", gap: 16 }, { x: 140, y: -68, type: "steel", gap: 16 },
+                        { x: 32, y: 12, type: "uhmw", gap: 95 }, { x: 32, y: -12, type: "uhmw", gap: 95 }],
+  drive: { motor: "rep_pro_brushless_2006_1900kv_drive_27_1", esc_A: 12, brake: true, drive_V: 0 },
+  battery: { cells: 6, mAh: 550, R_mohm: 45 },
+  weapon: { type: "vertical", x: 46, y: 0, z: 45, d: 84, mass_g: 200, shape: "ring", thick: 12, teeth: 2, dir: 1, color: 0xa47a45, axle_len: 36,
+            motor: "ba2315_1110", motors: 1, ratio: 1.5, esc_A: 60 },
+};
+
 const ROBOTS = [
   { key: "buzzzzkill", data: "buzzzz-kill", base: BUZZ, weight: 12,
     sources: { layout: "CAD top view (owner): wheel axle, COG, blade hub, track, wheel size; scaled from a 12 in blade (owner's best memory)",
@@ -171,7 +221,14 @@ const ROBOTS = [
     sources: { layout: "the owner's top-view picture, scaled from its blade (190 mm assumed, the owner's 7 to 8 in; about +/- 10 %); COG from the owner's mark",
                tire: "owner: foam", mass: "assumed 98.5 % of 3 lb", motors: "assumed (as Zenith's)", battery: "assumed",
                weapon_speed: "pooled 3 lb undercutter tone (none of its own heard yet)", spinup: "pooled class spin-up (none of its own heard yet)" } },
+  { key: "whopper", data: "whopper", base: WHOPPER, weight: 3,
+    sources: { layout: "roborcv's 4K frames of nhrl_oct26_3lb W-9 (overhead at 76.3 s, Blue camera at 76.6 to 77.1 s; no wiki page), scaled to its width (265 mm, the long side of roborcv's overhead footprint, p25 over its 4 fights; about +/- 10 %)",
+               tire: "tan wheels read as foam", mass: "assumed 98.5 % of 3 lb", motors: "assumed (as Pinevictus's)", battery: "assumed",
+               forks: "skids at their tips and middles; the sim does not lift a robot up them yet, so the hoop is taken 8 mm proud of the body (it reads about flush)", cog: "assumed from the parts",
+               weapon_speed: "the 3 lb class's horizontal-axis tone (vertical spinners, drums, beaters; none of its own resolved)", spinup: "pooled class spin-up (none of its own resolved)" } },
 ];
+// ONLY=<key>[,<key>] fits just those robots: every other robot and the class hit values stay as in src/nhrl_robots.js
+const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null;
 
 // time for the weapon to reach 90 % of its speed limit from rest, robot sitting still
 function spinup(S) {
@@ -217,7 +274,9 @@ function classHits(robots, wc, take, cmu, lev) {
 
 const OUTF = path.join(__dirname, "..", "src", "nhrl_robots.js");
 const out = {}, report = [];
+const kept = ONLY && fs.existsSync(OUTF) ? require(OUTF) : null;
 for (const RB of ROBOTS) {
+  if (kept && !ONLY.includes(RB.key)) { if (kept[RB.key]) out[RB.key] = kept[RB.key]; continue; }
   const M = D.robots[RB.data || RB.key]; if (!M) { console.log("no data for", RB.key); continue; }
   const S = clone(RB.base); S.base = RB.key; S.nhrl = RB.data || RB.key; S.drive.adv = S.drive.adv || {};
   const few = M.fights < 6, floor = M.floor_m;
@@ -225,10 +284,11 @@ for (const RB of ROBOTS) {
   const tSpeed = q(M.v99_all.filter(v => v < 8), few ? 0.5 : 0.75);  // over 8 m/s is a tracking glitch
   // weapon: the tone sets the speed limit, and the gearing gives 30 % in hand
   const Dc = D.classes[String(RB.weight)];
-  // no tone of its own: the nearest measured one (Maximizer for 12 lb, the pooled 3 lb undercutters), else its class's axis
+  // no tone of its own: the nearest measured one (Maximizer for 12 lb, the pooled 3 lb undercutters for a 3 lb
+  // horizontal blade), else its class's tone for its weapon's axis (a vertical spinner's is about twice an undercutter's)
   const pool3 = D.robots["undercutters-3lb"];
   const rpm = M.tone_rpm ? M.tone_rpm[1] : (D.robots.maximizer && RB.weight === 12 ? D.robots.maximizer.tone_rpm[1]
-    : (RB.weight === 3 && pool3 && pool3.tone_rpm ? pool3.tone_rpm[1] : Dc.tone_rpm_by_axis[M.axis][1]));
+    : (RB.weight === 3 && pool3 && pool3.tone_rpm && M.axis === pool3.axis ? pool3.tone_rpm[1] : Dc.tone_rpm_by_axis[M.axis][1]));
   const t90 = M.spinup_t90 ? M.spinup_t90[1] : (RB.weight === 12 && D.robots.maximizer ? D.robots.maximizer.spinup_t90[1] : (RB.weight === 3 && pool3 && pool3.spinup_t90 ? pool3.spinup_t90[1] : 1.0));
   const wm = B.WEAPON_MOTORS[S.weapon.motor], V = S.battery.cells * 3.7;
   S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
@@ -248,7 +308,7 @@ for (const RB of ROBOTS) {
   // wheels loose to turn), so it gets a typical drive ESC limit instead (assumed; turning barely changes above 15 A).
   const DRIVE_A = { 3: 20, 12: 40 };
   // (a weapon-only rerun keeps the drive fit, so it keeps that finding too)
-  const tractionLimited = old ? /traction-limited/.test((old.sources || {}).drive_esc || "") : S.drive.esc_A <= 5.5 && run(S).launch > tLaunch * 1.1;
+  const tractionLimited = old ? /traction-limited/.test((old.sources || {}).drive_esc || "") : S.drive.esc_A <= 5.5 && run(S).launch > tLaunch * 1.05;   // test_nhrl allows 5 % over
   if (tractionLimited) S.drive.esc_A = DRIVE_A[RB.weight];
   // a horizontal-axis weapon (vertical disc, drum, beater) heard at speed in enough of its own fights: its blade's
   // angular momentum H sets how fast it can turn with the weapon up (gyro), so the blade is fitted to that turn rate,
@@ -285,7 +345,18 @@ for (const RB of ROBOTS) {
 // class's launches come from its verticals and flippers) takes the grip fitted for the other classes (the grip is
 // tooth on armour, not size), and only its hit size is fitted
 const hitTake = {}, catchMu = {}, hitLever = {}, hitFit = {}, CMU_MAX = 3, LEV0 = 0.5;
-const classes = [...new Set(ROBOTS.map(r => r.weight))].map(wc => {
+if (kept) {                                                    // ONLY: the new robots take their class's fitted hits
+  Object.assign(hitTake, kept.hit_take); Object.assign(catchMu, kept.catch_mu); Object.assign(hitLever, kept.hit_lever);
+  const ref = Object.values(kept);
+  for (const k of ONLY) {
+    const S = out[k], wc = ROBOTS.find(r => r.key === k).weight, mate = ref.find(o => o.fit && o.fit.target.hit && ROBOTS.find(r => r.key === o.base).weight === wc);
+    S.weapon.adv = Object.assign({}, S.weapon.adv, { hit_take: hitTake[wc], catch_mu: catchMu[wc], hit_lever: hitLever[wc] });
+    for (const n of ["hit_lever", "hit_take", "catch_mu"]) S.sources[n] = mate.sources[n];
+    S.fit.target.hit = mate.fit.target.hit; S.fit.got.hit = mate.fit.got.hit;
+    report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g (class hits kept) | ${JSON.stringify(S.fit)}`);
+  }
+}
+const classes = kept ? [] : [...new Set(ROBOTS.map(r => r.weight))].map(wc => {
   const keys = ROBOTS.filter(r => r.weight === wc && out[r.key]).map(r => r.key), rs = keys.map(k => out[k]);
   const C = D.classes[String(wc)], thrown = C.throws.launch / C.throws.hits;
   return { wc, keys, rs, dv90: C.hit_dv[2], dyaw50: C.hit_dyaw[1], thrown, can: rs.length > 0 && classHits(rs, wc, 50, CMU_MAX, LEV0).thrown >= 0.5 * thrown };

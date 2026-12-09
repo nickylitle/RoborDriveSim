@@ -55,7 +55,7 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
   check(M.median(err) < 0.15, "follower: keeps within 15 cm of a 1 m/s circle (median)", M.median(err).toFixed(3) + " m");
 }
 { // 6. the real robots: selectable, and driven flat out they read like their own best fights
-  for (const k of ["buzzzzkill", "maximizer", "pinevictus", "zenith"]) {
+  for (const k of ["buzzzzkill", "maximizer", "pinevictus", "zenith", "whopper"]) {
     const S = B.PRESETS[k]; check(!!S && !!S.sources && !!S.fit, `real robot: ${k} is a stock robot with its sources and fit`);
     if (!S) continue;
     const Mr = D.robots[S.nhrl], wc = B.weightClass(S.mass_g), r = Dr.drill(B.build(S), { weight: wc, floor: Mr.floor_m });

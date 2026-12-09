@@ -81,12 +81,43 @@
       hull.position.z = z0; g.add(hull);
       const edges = new T.LineSegments(new T.EdgesGeometry(hullGeo), new T.LineBasicMaterial({ color: COL.hull, transparent: true, opacity: 0.75 }));
       edges.position.z = z0; g.add(edges);
-      // its look, drawing only (no physics): solid parts in the real robot's colours, so it reads as that robot
+      // its look, drawing only (no physics): solid parts in the real robot's colours, so it reads as that robot. A part
+      // is a plan outline (mm, x forward, y left) raised from z0 to z1, its top edges cut back by chamfer mm; or, with
+      // ztop / zbot ([[x, z], ...]), its top and bottom sloping along x (a fork, a wedge); or, with side: true, a side
+      // profile (pts are [x, z]) standing from y0 to y1. holes: outlines, or circles { c: [x, y or z], r }
+      const shapeOf = L => {
+        const sh = new T.Shape(L.pts.map(p => new T.Vector2(mm(p[0]), mm(p[1]))));
+        for (const h of L.holes || []) {
+          const ph = new T.Path();
+          if (h.r) ph.absarc(mm(h.c[0]), mm(h.c[1]), mm(h.r), 0, 2 * Math.PI, true);
+          else ph.setFromPoints(h.map(p => new T.Vector2(mm(p[0]), mm(p[1]))));
+          sh.holes.push(ph);
+        }
+        return sh;
+      };
+      const lerpX = (tab, x) => {                                              // [[x, z], ...] in mm, at x in m
+        const t = tab.map(([a, b]) => [mm(a), mm(b)]);
+        if (x <= t[0][0]) return t[0][1];
+        for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]);
+        return t[t.length - 1][1];
+      };
       for (const L of S.look || []) {
-        const lz0 = mm(L.z0 !== undefined ? L.z0 : S.body.z0), lz1 = mm(L.z1 !== undefined ? L.z1 : S.body.z1);
-        const geo = new T.ExtrudeGeometry(new T.Shape(L.pts.map(p => new T.Vector2(mm(p[0]), mm(p[1])))), { depth: lz1 - lz0, bevelEnabled: false });
-        const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: L.color, roughness: 0.55, metalness: L.metal ? 0.7 : 0.1 }));
-        m.position.z = lz0; g.add(m);
+        const mat = new T.MeshStandardMaterial({ color: L.color, roughness: 0.6, metalness: L.metal ? 0.7 : 0.05, side: T.DoubleSide });
+        let m;
+        if (L.side) {
+          m = new T.Mesh(new T.ExtrudeGeometry(shapeOf(L), { depth: mm(L.y1 - L.y0), bevelEnabled: false }), mat);
+          m.rotation.x = Math.PI / 2; m.position.y = mm(L.y1);                 // shape y -> world z, extruded toward -y
+        } else if (L.ztop) {
+          const geo = new T.ExtrudeGeometry(shapeOf(L), { depth: 1, bevelEnabled: false }), a = geo.attributes.position;
+          for (let i = 0; i < a.count; i++) a.setZ(i, lerpX(a.getZ(i) > 0.5 ? L.ztop : L.zbot, a.getX(i)));
+          geo.computeVertexNormals(); m = new T.Mesh(geo, mat);
+        } else {
+          const lz0 = mm(L.z0 !== undefined ? L.z0 : S.body.z0), lz1 = mm(L.z1 !== undefined ? L.z1 : S.body.z1), c = mm(L.chamfer || 0);
+          m = new T.Mesh(new T.ExtrudeGeometry(shapeOf(L), c ? { depth: lz1 - lz0 - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelOffset: -c, bevelSegments: 1 }
+            : { depth: lz1 - lz0, bevelEnabled: false }), mat);
+          m.position.z = lz0 + c;
+        }
+        m.castShadow = true; g.add(m);
       }
       const dotM = new T.MeshBasicMaterial({ color: COL.point });
       for (const p of S.body.pts) for (const z of [z0, z1]) { const d = new T.Mesh(new T.SphereGeometry(0.0028, 8, 6), dotM); d.position.set(mm(p[0]), mm(p[1]), z); g.add(d); }
@@ -97,7 +128,7 @@
       // wheels (cylinder axis is y in three.js, as the axle)
       this.wheelMeshes = S.wheels.map(q => {
         const r = mm(q.d / 2), w = mm(q.w || 16), wg = new T.Group();
-        const tire = new T.Mesh(new T.CylinderGeometry(r, r, w, 28), new T.MeshStandardMaterial({ color: q.driven ? COL.wheel : 0x3a3f4a, roughness: 0.8, emissive: 0x000000 }));
+        const tire = new T.Mesh(new T.CylinderGeometry(r, r, w, 28), new T.MeshStandardMaterial({ color: S.wheel_color || (q.driven ? COL.wheel : 0x3a3f4a), roughness: 0.8, emissive: 0x000000 }));
         tire.castShadow = true; wg.add(tire);
         const spoke = new T.Mesh(new T.BoxGeometry(r * 1.7, w * 1.04, r * 0.16), new T.MeshBasicMaterial({ color: COL.red }));
         wg.add(spoke);
@@ -134,6 +165,14 @@
             const side = new T.Mesh(new T.BoxGeometry(b, b, 2 * r), metal); side.position.set(0, s * (t / 2 - b / 2), 0); part.add(side);
           }
           part.add(new T.Mesh(new T.CylinderGeometry(0.004, 0.004, t * 1.3, 12), metal));     // the axle
+        } else if (W.shape === "ring" || W.shape === "tube") {               // a hoop on a cross axle: band, hub, spokes
+          const band = new T.MeshStandardMaterial({ color: W.color || COL.metal, metalness: 0.8, roughness: 0.35, side: T.DoubleSide });
+          part = new T.Group();
+          const hoop = new T.Mesh(new T.TorusGeometry(r - mm(4), mm(4), 10, 56), band); hoop.scale.z = t / mm(8); hoop.rotation.x = Math.PI / 2; part.add(hoop);
+          part.add(new T.Mesh(new T.CylinderGeometry(r * 0.2, r * 0.2, t * 1.3, 20), metal));
+          for (let i = 0; i < 2; i++) { const a = Math.PI * i, sp = new T.Mesh(new T.BoxGeometry(r * 0.85, t * 0.5, 0.005), band); sp.position.set(Math.cos(a) * r * 0.5, 0, Math.sin(a) * r * 0.5); sp.rotation.y = -a; part.add(sp); }
+          for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n + Math.PI / 2, tooth = new T.Mesh(new T.BoxGeometry(0.008, t * 1.05, 0.008), band); tooth.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); spin.add(tooth); }
+          const axle = new T.Mesh(new T.CylinderGeometry(0.003, 0.003, mm(W.axle_len || 40), 12), metal); wg.add(axle);
         } else {
           part = new T.Mesh(new T.CylinderGeometry(r, r, t, 48), metal);       // axis y: across the robot
           for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n, tooth = new T.Mesh(new T.BoxGeometry(0.014, t * 1.1, 0.014), teethM); tooth.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); spin.add(tooth); }
