@@ -3495,7 +3495,7 @@
    "moi": "the CAD's parts summed (yaw, roll and pitch about the COG)",
    "motors": "CAD: one Repeat Compact 1806 Mk2 (22.6:1) per side, belted 17T to 17T (1:1) to both wheels; a 2315 weapon motor (1110 KV assumed)",
    "drive_esc": "owner: Vortex 80 ESCs with no current limit set (80 A here: the motor and battery set the current)",
-   "battery": "CAD: a 4S 850 mAh pack",
+   "battery": "owner: 4S; CAD: an 850 mAh pack",
    "weapon": "CAD: hoop inertia 1.56e-4 kg m2 with its pulley, one tooth, belt about 1.3 to 1; weapon ESC limit 60 A assumed; no tone of its own resolved, so its speed is its motor's",
    "forks": "skids at their tips (also meeting walls) and middles; the sim does not lift a robot up them yet",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
@@ -3503,7 +3503,7 @@
    "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
   },
   "fit_limits": [
-   "drive: built from CAD, not fitted: its top speed is 3.77 m/s against 2.27 to 2.68 m/s in its fights (the battery's cell count is read off the CAD's pack size; on 3S it would be about 25 % slower)",
+   "drive: built from CAD, not fitted: its top speed is 3.77 m/s against 2.27 to 2.68 m/s in its fights (4S, the owner says; the fights may not be at full stick, or the transmitter's throttle rates are under 100 %)",
    "drive: built from CAD, not fitted: it launches 1.28 m in 0.5 s against 0.24 to 0.93 m in its fights (its drive ESCs run without a current limit)"
   ],
   "fit": {

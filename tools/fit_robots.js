@@ -142,7 +142,7 @@ const THREE = {
 // up. Mass, COG and inertia are the CAD's parts summed in the sim's frame (scratch build-up, Dec 2026):
 //  - chassis TPU (owner), 381 cm3 solid; hoop steel (owner); screws steel; every other part aluminium (owner: "steel or
 //    aluminium": all aluminium already weighs more than the robot can); drive motors 42 g each and the 2315 70 g
-//    (catalogue); 4S 850 mAh battery 95 g; treads 19 g each; ESCs and receiver 30 g (not in the CAD: assumed, centred)
+//    (catalogue); 4S (owner) 850 mAh battery 95 g; treads 19 g each; ESCs and receiver 30 g (not in the CAD: assumed, centred)
 //  - the chassis comes out at 32 % of solid TPU for 1341 g in all: a printed shell with infill. The COG is 17.7 mm ahead
 //    of the chassis centre, 8.3 mm left (the weapon motor and its pulley are on the left) and 34.4 mm up
 //  - the hoop, its pulley, spacers and bearing races about the axle: 1.56e-4 kg m2 (the hoop alone 1.42e-4); one tooth
@@ -246,7 +246,7 @@ const ROBOTS = [
                cog: "the CAD's parts summed", moi: "the CAD's parts summed (yaw, roll and pitch about the COG)",
                motors: "CAD: one Repeat Compact 1806 Mk2 (22.6:1) per side, belted 17T to 17T (1:1) to both wheels; a 2315 weapon motor (1110 KV assumed)",
                drive_esc: "owner: Vortex 80 ESCs with no current limit set (80 A here: the motor and battery set the current)",
-               battery: "CAD: a 4S 850 mAh pack",
+               battery: "owner: 4S; CAD: an 850 mAh pack",
                weapon: "CAD: hoop inertia 1.56e-4 kg m2 with its pulley, one tooth, belt about 1.3 to 1; weapon ESC limit 60 A assumed; no tone of its own resolved, so its speed is its motor's",
                forks: "skids at their tips (also meeting walls) and middles; the sim does not lift a robot up them yet" } },
 ];
@@ -361,7 +361,7 @@ for (const RB of ROBOTS) {
   }
   const got = run(S), bounded = [];
   { const v = M.v99_all.filter(x => x < 8);
-    if (RB.cad && (got.v99 < q(v, 0.25) || got.v99 > Math.max(...v) * 1.05)) bounded.push(`drive: built from CAD, not fitted: its top speed is ${got.v99.toFixed(2)} m/s against ${q(v, 0.25).toFixed(2)} to ${Math.max(...v).toFixed(2)} m/s in its fights (the battery's cell count is read off the CAD's pack size; on 3S it would be about 25 % slower)`); }
+    if (RB.cad && (got.v99 < q(v, 0.25) || got.v99 > Math.max(...v) * 1.05)) bounded.push(`drive: built from CAD, not fitted: its top speed is ${got.v99.toFixed(2)} m/s against ${q(v, 0.25).toFixed(2)} to ${Math.max(...v).toFixed(2)} m/s in its fights (4S, the owner says; the fights may not be at full stick, or the transmitter's throttle rates are under 100 %)`); }
   if (RB.cad && (got.launch < q(M.launch_all, 0.25) || got.launch > tLaunch * 1.05)) bounded.push(`drive: built from CAD, not fitted: it launches ${got.launch.toFixed(2)} m in 0.5 s against ${q(M.launch_all, 0.25).toFixed(2)} to ${tLaunch.toFixed(2)} m in its fights (its drive ESCs run without a current limit)`);
   if (tractionLimited) bounded.push(`drive: even a 5 A limit launches further than this robot ever did (${tLaunch.toFixed(2)} m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed ${DRIVE_A[RB.weight]} A; the sim launches ${got.launch.toFixed(2)} m). Grip is not the limit: 30 lb robots launch ${D.classes["30"].launch[2].toFixed(2)} m at p95 in the 16 ft cage.`);
   if (S.drive.esc_A >= 145) bounded.push("drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones");
