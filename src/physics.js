@@ -199,10 +199,30 @@
       // a weapon ESC in bidirectional ("3D") mode: a negative stick drives the blade backwards, so a robot that lands
       // upside down can turn its weapon round and hit upward again (spin-down and spin-up both at the current limit)
       c.wrev = !!W.reverse;
+      // a hammer saw (W.arm): the saw rides on an arm that swings about a cross pivot (body y). The arm's angle th is
+      // from straight ahead, up positive; the saw's centre is the pivot plus len along it. Its rim points keep their
+      // offsets from the centre (c.wrimRel) and move with it (setArm, every step, in place: match.js holds them)
+      if (W.arm) {
+        const A = W.arm;
+        c.arm = Object.assign({}, A, { piv: rel(A.px, W.y, A.pz) });
+        c.wrimRel = c.wrim.map(r => sub(r, c.wc));
+        c.wc = c.wc.slice();
+      }
     }
     c.I = R.I.slice(); c.Iinv = R.I.map(v => 1 / v);
-    c.reach = Math.max(...c.hull.map(norm), ...c.skids.filter(k => k.wall).map(k => norm(k.p)), ...(c.wrim || []).map(norm), ...c.wheels.map(w => norm(w.c) + w.r)) + 0.01;
+    // an arm's saw reaches furthest somewhere in its swing
+    const armRims = [];
+    if (c.arm) for (let k = 0; k <= 12; k++) { setArm(c, c.arm.lo + (c.arm.hi - c.arm.lo) * k / 12); armRims.push(...c.wrim.map(norm)); }
+    if (c.arm) setArm(c, c.arm.rest);
+    c.reach = Math.max(...c.hull.map(norm), ...c.skids.filter(k => k.wall).map(k => norm(k.p)), ...(c.wrim || []).map(norm), ...armRims, ...c.wheels.map(w => norm(w.c) + w.r)) + 0.01;
     return c;
+  }
+
+  // a hammer saw's arm at angle th: its saw's centre and rim points moved there, in place
+  function setArm(c, th) {
+    const A = c.arm, cx = A.piv[0] + A.len * Math.cos(th), cz = A.piv[2] + A.len * Math.sin(th);
+    c.wc[0] = cx; c.wc[1] = A.piv[1]; c.wc[2] = cz;
+    for (let i = 0; i < c.wrim.length; i++) { const r = c.wrim[i], d = c.wrimRel[i]; r[0] = cx + d[0]; r[1] = c.wc[1] + d[1]; r[2] = cz + d[2]; }
   }
 
   // ---------------------------------------------------------------- the simulation
@@ -224,6 +244,7 @@
       this.v = v3(); this.w = v3();                      // world velocity of the COG; body-frame angular velocity
       this.wg = new Float64Array(c.ng);                  // wheel group spin (relative to the chassis)
       this.ww = 0; this.wangle = 0; this.lastBite = -1e9;
+      if (c.arm) { this.arm = c.arm.rest; this.armw = 0; this.armExt = 0; setArm(c, this.arm); }
       this.rs = (this.opts.seed >>> 0) || 1;              // the hits' dice (mulberry32): a run repeats exactly
       this.t = 0; this.charge = 0; this.dg = {}; this.hits = []; this.u = { L: 0, R: 0, W: 0 }; this.ext = null;
       const T = o.target;
@@ -359,17 +380,20 @@
       for (const sk of c.skids) if (sk.wall) hard(sk.p, o.mu_body, true);
       // the weapon's rim: its surface moves with the spin, so touching the floor or a wall drags on the blade and
       // kicks the robot (an undercutter tipped onto its blade, a vertical clipping the wall)
-      let wtau = 0;
+      let wtau = 0, armTau = 0;
+      const arm = c.arm, armAx = arm ? qrot(q, [0, -1, 0]) : null, pivW = arm ? qrot(q, arm.piv) : null;
       if (W) {
         const sw = qrot(q, c.waxis), cwW = qrot(q, c.wc);
-        const rim = (r, s0, pen, n) => {
+        const rim = (r, s0, pen, n, slide = true) => {
           // the rim is a circle spinning in place: the spin slides its material along the surface it touches (friction)
           // but does not move the circle toward it, so the push-back's damping uses the chassis' motion only. With the
           // spin in the damping, a tilted blade's rim points read 15-40 m/s "into" the floor and kicked the robot up.
-          const vc = velAt(r), vs = add(vc, cross(mul(sw, this.ww), sub(r, cwW)));
+          // (an arm's swing moves the circle: it is in the damping)
+          const vc = arm ? add(velAt(r), cross(mul(armAx, this.armw), sub(r, pivW))) : velAt(r), vs = add(vc, cross(mul(sw, this.ww), sub(r, cwW)));
           let N = o.k_hard * pen - o.c_hard * dot(vc, n); if (N <= 0) return;
-          const vt = sub(vs, mul(n, dot(vs, n))), vm = norm(vt), f = add(mul(n, N), vm > 1e-9 ? mul(vt, -0.3 * N / Math.sqrt(vm * vm + 2.5e-5)) : v3());
+          const vt = sub(vs, mul(n, dot(vs, n))), vm = norm(vt), f = add(mul(n, N), slide && vm > 1e-9 ? mul(vt, -0.3 * N / Math.sqrt(vm * vm + 2.5e-5)) : v3());
           apply(f, r); wtau += dot(cross(sub(r, cwW), f), sw); bodyHit++;
+          if (arm) armTau += dot(cross(sub(r, pivW), f), armAx);
         };
         // spinning, its teeth strike the floor one by one (floorTeeth, after the step); the ring stands only for walls
         const spinning = Math.abs(this.ww) >= 60;
@@ -381,7 +405,9 @@
             if (Math.abs(sx) < H && Math.abs(sy) < H) continue;
           }
           const r = qrot(q, r0), sp = add(p, r);
-          if (sp[2] < 0 && lowEnough && !spinning) rim(r, sp, -sp[2], [0, 0, 1]);
+          // an arm's spinning saw pressed into the floor: its teeth strike (floorTeeth) and the floor holds the circle up
+          // without grip, or the arm would drive the saw through the floor between strikes
+          if (sp[2] < 0 && lowEnough && (!spinning || arm)) rim(r, sp, -sp[2], [0, 0, 1], !spinning);
           if (near) for (let ax = 0; ax < 2; ax++) for (const sg of [1, -1]) { const pen = sg * sp[ax] - H; if (pen > 0) { const n = [0, 0, 0]; n[ax] = -sg; rim(r, sp, pen, n); } }
         }
       }
@@ -401,7 +427,31 @@
         Tw = Tout - Td; wdot = (Tw + wtau) / W.I; void wm;
       }
       const F = [Fx, Fy, Fz], M = [Mx_, My_, Mz_];
-      return { F, M, Tg, I, IW, vbus, Ib, wheels, skidN, wdot, Tw, ground, bodyHit, tgF };
+      return { F, M, Tg, I, IW, vbus, Ib, wheels, skidN, wdot, Tw, ground, bodyHit, tgF, armTau };
+    }
+
+    // a hammer saw's arm, one step. Its motor (a DC motor through its ESC: stall torque Ts at full stick, free speed w0,
+    // braking when centred; u.A > 0 swings the saw down) and gravity turn it about the pivot; what the saw touches pushes
+    // back (armTau: the floor, walls, the target, the other robot through ext). Swinging, the chassis takes the motor's
+    // reaction instead of the contact's moment about the pivot (the contacts were applied to the chassis as if the arm were
+    // rigid: the moment about the pivot goes to the arm); against a stop, the arm is rigid. Returns the chassis' moment
+    // correction (world). The arm's mass stays in the chassis' (its COG does not move with it; it is about a tenth)
+    armStep(h, armTau) {
+      const c = this.c, A = c.arm, q = this.q, u = this.u;
+      const ax = qrot(q, [0, -1, 0]), pivW = qrot(q, A.piv), cm = sub(qrot(q, c.wc), pivW);
+      const uA = Math.max(-1, Math.min(1, u.A || 0));
+      const Tg = dot(cross(mul(cm, A.cg), [0, 0, -A.m * G0]), ax);
+      const Tc = armTau + (this.armExt || 0); this.armExt = 0;
+      // stick centred, the gearmotor holds the arm where it is, up to its stall torque (it does not sag under its own weight)
+      const Tm = Math.max(-A.Ts, Math.min(A.Ts, Math.abs(uA) < 0.02 ? -(Tg + Tc) - A.Ia * this.armw / h : A.Ts * (-uA - this.armw / A.w0)));
+      const net = Tm + Tg + Tc;
+      let free = true;
+      this.armw += h * net / A.Ia;
+      let th = this.arm + h * this.armw;
+      if (th <= A.lo) { th = A.lo; if (this.armw < 0) { this.armw = 0; free = net > 0; } }
+      if (th >= A.hi) { th = A.hi; if (this.armw > 0) { this.armw = 0; free = net < 0; } }
+      this.arm = th; setArm(c, th);
+      return free ? mul(ax, -(Tm + Tc)) : v3();
     }
 
     // robot points inside the target box, and the box's corners inside the robot's body prism
@@ -493,6 +543,7 @@
       const f = this.forces();
       // a force from outside this sim (the other robot in a match, src/match.js): world force and moment about the COG
       if (this.ext) { f.F = add(f.F, this.ext.F); f.M = add(f.M, this.ext.M); }
+      if (c.arm) f.M = add(f.M, this.armStep(h, f.armTau));
       // chassis: semi-implicit Euler, the weapon's momentum carried in the rotation
       this.v = add(this.v, mul(f.F, h / R.m));
       const Mb = qrot(qconj(this.q), f.M), w = this.w, I = c.I;
@@ -694,7 +745,7 @@
         t: this.t, x: ref[0], y: ref[1], z: ref[2], xcog: this.p[0], ycog: this.p[1], zcog: this.p[2], q: this.q.slice(),
         psi: Math.atan2(fwd[1], fwd[0]), pitch: Math.asin(Math.max(-1, Math.min(1, -fwd[2]))), roll: Math.atan2(qrot(q, [0, 1, 0])[2], up[2]),
         upsideDown: up[2] < 0, vx: this.v[0], vy: this.v[1], vz: this.v[2], speed: Math.hypot(this.v[0], this.v[1]), vfwd: fwd[0] * this.v[0] + fwd[1] * this.v[1],
-        r: qrot(q, this.w)[2], groups: Array.from(this.wg), ww: this.ww, wangle: this.wangle,
+        r: qrot(q, this.w)[2], groups: Array.from(this.wg), ww: this.ww, wangle: this.wangle, arm: c.arm ? this.arm : null,
         uL: this.u.L, uR: this.u.R, uW: this.u.W, mAh: this.charge / 3.6, vbus: f.vbus, Ib: f.Ib,
         wheels: f.wheels || [], skidN: f.skidN || [], target: this.tg, bodyHit: f.bodyHit,
       };

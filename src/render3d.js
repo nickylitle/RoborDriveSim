@@ -224,8 +224,23 @@
         const blur = new T.Mesh(new T.CylinderGeometry(r * 1.02, r * 1.02, Math.max(t * 0.6, 0.002), 48), new T.MeshBasicMaterial({ color: 0xffb0a0, transparent: true, opacity: 0, depthWrite: false }));
         if (W.type === "horizontal") blur.rotation.x = Math.PI / 2;
         wg.add(spin); wg.add(blur);
-        wg.position.set(mm(W.x), mm(W.y), mm(W.z !== undefined ? W.z : 15)); g.add(wg);
-        this.weapon = { g: wg, spin, blur, type: W.type, dir: W.dir || 1, angle: 0 };
+        let armG = null;
+        if (W.arm) {                                                          // a hammer saw: the saw at the end of its arm
+          const A = W.arm, aw = mm(A.w || 10), am = new T.MeshStandardMaterial({ color: A.color || 0xe8e8e8, metalness: 0.1, roughness: 0.6 });
+          armG = new T.Group(); armG.position.set(mm(A.px), mm(W.y), mm(A.pz)); g.add(armG);
+          for (const s of [-1, 1]) {                                          // two plates either side of the saw
+            const bar = new T.Mesh(new T.BoxGeometry(mm(A.len) + aw, mm(A.plate || 6), aw), am);
+            bar.position.set(mm(A.len) / 2, s * (t / 2 + mm(A.plate || 6) / 2 + 0.001), 0); bar.castShadow = true; armG.add(bar);
+          }
+          const hub = new T.Mesh(new T.CylinderGeometry(aw * 0.6, aw * 0.6, t + 2 * mm(A.plate || 6) + 0.004, 16), am); armG.add(hub);
+          if (A.ears) for (const s of [-1, 1]) {                             // Usagi's two loop "ears" on the arm's back
+            const ear = new T.Mesh(new T.TorusGeometry(mm(17), mm(3.5), 8, 20, Math.PI), am);
+            ear.rotation.x = Math.PI / 2; ear.rotation.y = -0.35;
+            ear.position.set(mm(A.len) * 0.72, s * mm(7), aw / 2 - mm(2)); ear.castShadow = true; armG.add(ear);
+          }
+          wg.position.set(mm(A.len), 0, 0); armG.add(wg);
+        } else { wg.position.set(mm(W.x), mm(W.y), mm(W.z !== undefined ? W.z : 15)); g.add(wg); }
+        this.weapon = { g: wg, spin, blur, type: W.type, dir: W.dir || 1, angle: 0, armG };
       }
       // COG marker
       const cog = new T.Mesh(new T.SphereGeometry(0.004, 12, 8), new T.MeshBasicMaterial({ color: COL.cog, depthTest: false }));
@@ -343,6 +358,7 @@
         const shown = Math.min(rps, 8) * 2 * Math.PI;
         W.angle += shown * dtReal * W.dir;
         if (W.type === "horizontal") W.spin.rotation.z = W.angle; else W.spin.rotation.y = -W.angle;
+        if (W.armG && st.arm !== null && st.arm !== undefined) W.armG.rotation.y = -st.arm;
         const f = Math.min(1, Math.max(0, (rps - 8) / 120));
         W.blur.material.opacity = 0.32 * f; W.spin.traverse(c => { if (c.material) { c.material.transparent = true; c.material.opacity = 1 - 0.55 * f; } });
       }

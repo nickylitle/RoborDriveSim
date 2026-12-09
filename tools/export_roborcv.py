@@ -38,7 +38,7 @@ if os.environ.get("DRIVE_CACHE"):
 HERE = Path(__file__).resolve().parent.parent
 OUT = HERE / "src" / "nhrl_data.js"
 DB = "file:" + str(Path.home() / "roborcv_work" / "data" / "roborcv.sqlite").replace("\\", "/") + "?mode=ro"
-ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus", "Zenith", ":3", "Whopper"]     # the stock robots built from their own fights
+ROBOTS = ["Buzzzz-Kill", "Maximizer", "Pinevictus", "Zenith", ":3", "Whopper", "TurboFIEND", "usawgi"]     # (usawgi: as roborcv names it)     # the stock robots built from their own fights
 # robots built from their class's fights until roborcv processes their own (Zenith, a 3 lb wheeled undercutter)
 POOLS = {"undercutters-3lb": (3, "vertical", "3 lb horizontal spinners and undercutters (pooled)")}
 GHOSTS_PER_ROBOT = 6
@@ -47,7 +47,9 @@ FREE_M = {3: 0.4, 12: 0.6, 30: 0.8}
 AXIS = {"V": "horizontal", "DB": "horizontal", "E": "horizontal", "H": "vertical", "U": "vertical"}
 # the owner's corrections to roborcv's wiki archetypes: (spin axis, kind). Zenith is an undercutter, not the vertical
 # spinner its wiki entry says (being fixed in roborcv too; this keeps the export right either way)
-OWNER_ARCH = {"Zenith": ("vertical", "undercutter"), "Whopper": ("horizontal", "vertical ring spinner behind two floor forks")}
+OWNER_ARCH = {"Zenith": ("vertical", "undercutter"), "Whopper": ("horizontal", "vertical ring spinner behind two floor forks"),
+              "TurboFIEND": ("horizontal", "wide vertical spinner: a wide 2WD body, a narrow disc between two long forks"),
+              "usawgi": ("horizontal", "hammer saw: a spinning saw on an arm that swings down over a front wedge")}
 axis_for = lambda name, coarse: OWNER_ARCH[name][0] if name in OWNER_ARCH else AXIS.get(coarse, "other")
 key = lambda n: n.lower().replace(" ", "")
 

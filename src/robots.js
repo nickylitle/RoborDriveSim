@@ -228,6 +228,12 @@
         // own, else its weight class's fitted value (nhrl_robots.js, fitted to how fast real struck robots spin), else 1
         hit_lever: wa.hit_lever !== undefined ? wa.hit_lever : (NHRL && NHRL.hit_lever && NHRL.hit_lever[weightClass(S.mass_g)] ? NHRL.hit_lever[weightClass(S.mass_g)] : 1),
         rpm_cap: W.rpm_cap || 0,
+        // a hammer saw: the saw on an arm (mm, degrees from straight ahead, up positive; swing_s: a free swing from top to
+        // bottom stop; stall_Nm: the arm motor's torque at full stick; mass_g: arm and saw). Its inertia: the saw at the
+        // arm's end, the arm a light beam (its mass centre 0.85 of the way out)
+        arm: W.arm ? (() => { const A = W.arm, m = (A.mass_g || 200) / 1000, L = mm(A.len), d = Math.PI / 180;
+          return { px: mm(A.px), pz: mm(A.pz), len: L, lo: A.lo_deg * d, hi: A.hi_deg * d, rest: (A.rest_deg !== undefined ? A.rest_deg : A.hi_deg) * d,
+                   Ts: A.stall_Nm || 3, w0: 1.4 * (A.hi_deg - A.lo_deg) * d / (A.swing_s || 0.15), m, cg: 0.85, Ia: m * L * L * 0.8 }; })() : null,
         // the ESC brakes the weapon when it is switched off (drag brake: the motor's phases shorted, up to this current).
         // Real 3 lb weapons heard in fights fall from 80 % to 40 % of their speed in 1.1 to 5.0 s (median 2.5 s, 7 clean
         // spin-downs in roborcv's tones); braking at the full ESC limit took 0.3 s, and a blade stopped that fast hands

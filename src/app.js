@@ -30,6 +30,9 @@
   // an analog keyboard (or any controller laid out its own way): its learned map belongs to this computer, not a robot
   const padStore = store.get("rds.padmap", null);
   if (padStore) { input.padmap = padStore.map || null; input.padKeysOff = padStore.keysOff !== false; }
+  // a radio set up before the arm channel existed gets it on its default (CH4), unless that channel already does something
+  { const rc0 = store.get("rds.radio", null), m = input.padmap;
+    if (rc0 && m && !m.armDown && !m.armUp && rc0.arm === undefined && ![rc0.a, rc0.b, rc0.w].includes(4)) { m.armDown = { a: 3, rest: 0, full: 1 }; m.armUp = { a: 3, rest: 0, full: -1 }; } }
   const savePad = () => store.set("rds.padmap", { map: input.padmap, keysOff: input.padKeysOff });
   // a radio in use (Setup → controller → Use the radio): its drive mode goes with it, and the sim passes its channels
   // straight through (rate 100, expo 0, deadband 0, no steering cut), as the receiver hands them to the ESCs: the radio
@@ -45,7 +48,7 @@
   applyRadio();
   // a radio used the way combat robots are wired (owner, 2026-12-08: everyone links theirs so): tank mode, CH1 the left
   // side, CH2 the right side, CH3 the weapon (-100 off, +100 full), every curve on the transmitter
-  const RADIO_DEFAULT = { mode: "tank", a: 1, b: 2, w: 3, arev: false, brev: false, wrev: false };
+  const RADIO_DEFAULT = { mode: "tank", a: 1, b: 2, w: 3, arm: 4, arev: false, brev: false, wrev: false, armrev: false };
   function useRadio(r) {
     store.set("rds.radio", r);
     const pos = (ch, rev) => ({ a: ch - 1, rest: 0, full: rev ? -1 : 1 }), neg = (ch, rev) => ({ a: ch - 1, rest: 0, full: rev ? 1 : -1 });
@@ -53,6 +56,9 @@
     if (r.mode === "tank") { m.tankLup = pos(r.a, r.arev); m.tankLdown = neg(r.a, r.arev); m.tankRup = pos(r.b, r.brev); m.tankRdown = neg(r.b, r.brev); }
     else { m.right = pos(r.a, r.arev); m.left = neg(r.a, r.arev); m.fwd = pos(r.b, r.brev); m.back = neg(r.b, r.brev); }
     if (r.w) m.weapon = { a: r.w - 1, rest: r.wrev ? 1 : -1, full: r.wrev ? -1 : 1 };
+    // a hammer saw's arm (a centred stick: up past centre swings the saw down, down past centre lifts it)
+    const arm = r.arm === undefined ? RADIO_DEFAULT.arm : r.arm;
+    if (arm) { m.armDown = pos(arm, r.armrev); m.armUp = neg(arm, r.armrev); }
     input.padmap = m; input.learning = null; savePad();
     applyRadio();
   }
@@ -604,6 +610,8 @@
         <div class="f"><label id="rdBLab">Throttle channel</label><select id="rdB">${chOpts}</select> <label><input type="checkbox" id="rdBrev"> reversed</label></div>
         <div class="f"><label>Weapon channel</label><select id="rdW"><option value="0">none</option>${chOpts}</select> <label><input type="checkbox" id="rdWrev"> reversed</label>
           <div class="hint">-100 % is off, +100 % is full (a switch or the throttle stick)</div></div>
+        <div class="f"><label>Arm channel</label><select id="rdArm"><option value="0">none</option>${chOpts}</select> <label><input type="checkbox" id="rdArmrev"> reversed</label>
+          <div class="hint">a hammer saw's arm: past centre one way swings the saw down, the other way lifts it; centred holds it</div></div>
         <div class="f"><button id="rdUse" class="prim"${gp ? "" : " disabled"}>Use the radio</button></div>
       </div>
       <div class="hint" id="padLive" style="font-family:var(--mono);font-size:11px;margin:4px 0 8px"></div>
@@ -621,11 +629,11 @@
     // the radio: channels straight to controls, no learning
     const rc = Object.assign({}, RADIO_DEFAULT, store.get("rds.radio", {}));
     const setLabels = () => { const t = $("rdMode").value === "tank"; $("rdALab").textContent = t ? "Left side channel" : "Steering channel"; $("rdBLab").textContent = t ? "Right side channel" : "Throttle channel"; };
-    $("rdMode").value = rc.mode; $("rdA").value = rc.a; $("rdB").value = rc.b; $("rdW").value = rc.w;
+    $("rdMode").value = rc.mode; $("rdA").value = rc.a; $("rdB").value = rc.b; $("rdW").value = rc.w; $("rdArm").value = rc.arm; $("rdArmrev").checked = rc.armrev;
     $("rdArev").checked = rc.arev; $("rdBrev").checked = rc.brev; $("rdWrev").checked = rc.wrev; setLabels();
     $("rdMode").onchange = setLabels;
     $("rdUse").onclick = () => {
-      const r = { mode: $("rdMode").value, a: +$("rdA").value, b: +$("rdB").value, w: +$("rdW").value, arev: $("rdArev").checked, brev: $("rdBrev").checked, wrev: $("rdWrev").checked };
+      const r = { mode: $("rdMode").value, a: +$("rdA").value, b: +$("rdB").value, w: +$("rdW").value, arm: +$("rdArm").value, armrev: $("rdArmrev").checked, arev: $("rdArev").checked, brev: $("rdBrev").checked, wrev: $("rdWrev").checked };
       useRadio(r); changed(); renderSetup(); if ($("padSec")) $("padSec").open = true;
       flash("Radio in use", r.mode === "tank" ? `CH${r.a} left, CH${r.b} right` + (r.w ? `, CH${r.w} weapon` : "") : `CH${r.a} steering, CH${r.b} throttle` + (r.w ? `, CH${r.w} weapon` : ""));
     };
@@ -684,10 +692,16 @@
     }
     padTick();
     let u = input.read(dt);
+    // a hammer saw's arm, from its radio channel (input.js knows nothing of it yet)
+    if (input.padmap && (input.padmap.armDown || input.padmap.armUp) && navigator.getGamepads) {
+      const gp = Array.from(navigator.getGamepads()).find(g => g && g.id === input.pad);
+      const sv = window.RDS.input.srcValue;
+      if (gp) u.A = sv(gp, input.padmap.armDown) - sv(gp, input.padmap.armUp);
+    }
     const ml = input.mouseLocked();                     // the mouse stick, shown while it drives
     $("mstick").hidden = !ml; $("bMouse").classList.toggle("on", ml);
     if (ml) { const d = $("mdot"); d.setAttribute("cx", input.mx.toFixed(3)); d.setAttribute("cy", (-input.my).toFixed(3)); }
-    if (sim && S.controls.auto_invert !== false && sim.state.upsideDown) u = { L: -u.R, R: -u.L, W: sim.c.wrev && sim.c.weapon.type !== "horizontal" ? -u.W : u.W, raw: u.raw };
+    if (sim && S.controls.auto_invert !== false && sim.state.upsideDown) u = { L: -u.R, R: -u.L, W: sim.c.wrev && sim.c.weapon.type !== "horizontal" ? -u.W : u.W, A: u.A, raw: u.raw };
     $("padInfo").textContent = input.pad ? (input.padmap ? "mapped: " : "controller: ") + input.pad.slice(0, 34) : "no controller (keyboard)";
     if (sim && !paused) {
       if (!matchT0 && (Math.abs(u.L) + Math.abs(u.R) + u.W) > 0.01) matchT0 = sim.t || 1e-9;

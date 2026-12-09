@@ -124,17 +124,22 @@
     if (norm(sub(X.p, Y.p)) > X.c.reach + SY.size) return;
     const wX = qrot(X.q, X.w), wY = qrot(Y.q, Y.w), qYc = qconj(Y.q);
     const ban = X.c.weapon ? qrot(qYc, qrot(X.q, X.c.waxis)) : null;           // X's spin axis in Y's frame
+    // a hammer saw's arm (physics.js armStep): its saw's points move with the swing too, and what they push on turns it
+    const arm = X.c.arm, armAx = arm ? qrot(X.q, [0, -1, 0]) : null, pivW = arm ? qrot(X.q, arm.piv) : null;
     for (let i = 0; i < SX.pts.length; i++) {
       const rX = qrot(X.q, SX.pts[i]), s = add(X.p, rX), rY = sub(s, Y.p), l = qrot(qYc, rY);
-      const out = prismOut(l, SY, i >= SX.nHull && i < SX.nHull + SX.nRim ? ban : null);
+      const onRim = i >= SX.nHull && i < SX.nHull + SX.nRim;
+      const out = prismOut(l, SY, onRim ? ban : null);
       if (!out) continue;
       const n = qrot(Y.q, out[1]);                                          // out of Y, toward X's point
-      const rv = sub(add(X.v, cross(wX, rX)), add(Y.v, cross(wY, rY))), vn = dot(rv, n);
+      const vX = arm && onRim ? add(add(X.v, cross(wX, rX)), cross(mul(armAx, X.armw), sub(rX, pivW))) : add(X.v, cross(wX, rX));
+      const rv = sub(vX, add(Y.v, cross(wY, rY))), vn = dot(rv, n);
       const N = k * out[0] - cd * vn; if (N <= 0) continue;
       const vt = sub(rv, mul(n, vn)), vm = norm(vt);
       const f = add(mul(n, N), vm > 1e-9 ? mul(vt, -mu * N * Math.tanh(vm / 0.02) / vm) : [0, 0, 0]);
       fx.F = add(fx.F, f); fx.M = add(fx.M, cross(rX, f));
       fy.F = sub(fy.F, f); fy.M = sub(fy.M, cross(rY, f));
+      if (arm && onRim) X.armExt = (X.armExt || 0) + dot(cross(sub(rX, pivW), f), armAx);
     }
   }
 
@@ -207,7 +212,7 @@
     // measured 7.17, until that class is refitted (owner, 2026-12-08: not now)
     const onW = best.pi === 1, bA = onW ? qrot(B.q, B.c.waxis) : null, bcw = onW ? add(B.p, qrot(B.q, B.c.wc)) : null;
     const lev = onW ? 1 : (W.hit_lever !== undefined ? W.hit_lever : 1), rB0 = sub(tp, B.p);
-    const rA = sub(tp, A.p), rB = [lev * rB0[0], lev * rB0[1], rB0[2]], rc = sub(cw, A.p);
+    const rA = sub(tp, A.p), rB = mul(rB0, lev), rc = sub(cw, A.p);
     const vA = add(A.v, cross(qrot(q, A.w), rA));
     const vB = add(add(B.v, cross(qrot(B.q, B.w), rB)), onW ? cross(mul(bA, B.ww), sub(tp, bcw)) : [0, 0, 0]);
     const vrel = sub(add(mul(tdir, ws * rr), vA), vB);  // the tooth against B there
@@ -229,7 +234,10 @@
       + dot(cross(sub(tp, bcw), e), bA) ** 2 / B.c.weapon.I; };
     // both blades bend out of their planes (physics.js tipFlex): the striker's, and B's if its blade face is struck
     const flexB = best.pi === 1 ? (e => P.tipFlex(B.c.weapon, qrot(B.q, B.c.waxis), e)) : (() => 0);
-    const kOf = e => 1 / B.R.m + (onW ? kBw(e) : invI(B.c.I, B.q, rB, e)) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + kA(e) + P.tipFlex(W, a, e) + flexB(e);
+    // a hammer saw's arm, off its top stop, gives way about its pivot: the saw is as light as the arm's inertia there
+    const armAx = c.arm ? qrot(q, [0, -1, 0]) : null, armR = c.arm ? sub(tp, add(A.p, qrot(q, c.arm.piv))) : null;
+    const kArm = c.arm && A.arm < c.arm.hi - 1e-6 ? (e => dot(cross(armR, e), armAx) ** 2 / c.arm.Ia) : (() => 0);
+    const kOf = e => 1 / B.R.m + (onW ? kBw(e) : invI(B.c.I, B.q, rB, e)) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + kA(e) + kArm(e) + P.tipFlex(W, a, e) + flexB(e);
     const take = W.hit_take !== undefined ? W.hit_take : 0.5;          // the share of its energy one tooth can take
     const Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
     const { Jv, caught } = P.toothPush(W, vrel, n, kOf, tdir, Jmax, best.r0, sub(A.v, B.v), period / ws, A.opts.catchAll ? 0 : A.rand());
@@ -244,7 +252,14 @@
     // the axle included (the entry point can sit off the blade's mid-plane): then angular momentum is kept exactly
     A.ww = sg * Math.max(0, ws - Jt * rr / W.I);
     A.v = sub(A.v, mul(Jv, 1 / A.R.m));
-    const mo = moOf(Jv);
+    let mo = moOf(Jv);
+    // a hammer saw's saw is on a swinging arm: the push's moment about the arm's pivot turns the arm (its motor gives way),
+    // not the chassis, unless the arm is against a stop it is pushed into. Rigid, a bite threw Usawgi itself 0.95 m up
+    if (c.arm) {
+      const ax = armAx, tA = -dot(cross(armR, Jv), ax);
+      const atLo = A.arm <= c.arm.lo + 1e-6, atHi = A.arm >= c.arm.hi - 1e-6;
+      if (!(atLo && tA < 0) && !(atHi && tA > 0)) { A.armw += tA / c.arm.Ia; mo = add(mo, mul(ax, tA)); }
+    }
     const dA = qrot(qconj(q), mo); A.w = [A.w[0] - dA[0] / c.I[0], A.w[1] - dA[1] / c.I[1], A.w[2] - dA[2] / c.I[2]];
     if (floor) {                                        // the floor pushes back during the hit (see weaponHit)
       A.floorReact(A.v, A.w, A.q, A.R.m, c.I, A.groundPoints());

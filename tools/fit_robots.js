@@ -150,6 +150,79 @@ const THREE = {
             motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
+// TurboFIEND (builder Dima), from the NHRL wiki photo; no CAD, and roborcv keeps no footprint for it, so every size is
+// scaled from the photo against a typical 3 lb robot (about +/- 20 %). A "wide vert": a wide red TPU box lying across
+// the robot, one wheel at each end inside a yellow guard, a narrow two-tooth steel disc in a slot at the middle of the
+// front with its orange pulley beside it, and two long red-and-yellow forks running forward and down from the front
+// corners to the floor. The disc sits low, its rim 4 mm off the floor (assumed). Its wiki lists the body, weapon drive
+// and power as TBA: the motors and battery are assumed (common 3 lb parts) and the fit sets their gearing and currents
+// to its fights. The disc's top stands a little above the box (photo): 72 mm across, its axle 40 mm up. No weapon tone
+// of its own: the class's median for vertical spinners (about 17,600 rpm: a 148 mph tip, inside the tip-speed rule)
+const TURBO = {
+  name: "TurboFIEND", archetype: "3 lb wide vertical spinner: a wide 2WD box, a narrow two-tooth disc in a slot at the front, two long forks",
+  mass_g: 1341, cog: { x: 6, y: 0, h: 26 }, moi_auto: true,
+  body: { pts: [[-42, 100], [-42, -100], [40, -100], [40, -10], [12, -10], [12, 10], [40, 10], [40, 100]], z0: 6, z1: 52 },
+  wheels: [w(-6, 112, 54, "L", { w: 20 }), w(-6, -112, 54, "R", { w: 20 })], linked: false, motors_per_side: 1, wheel_color: 0x2b2b2b,
+  // how it looks (drawing only): the red box with its corners eased, two strips of black tape across the top and a pink
+  // dot; the yellow guards outside the wheels; the forks as side profiles, a yellow outer layer and a red inner one;
+  // the red TPU shroud under the disc's front and the orange pulley on the disc's left
+  look: [{ pts: [[-42, 100], [-42, -100], [40, -100], [40, -10], [12, -10], [12, 10], [40, 10], [40, 100]], z0: 6, z1: 52, chamfer: 4, color: 0xc8231e },
+         ...[[-20, -8], [10, 22]].map(([y0, y1]) => ({ pts: [[-42, y0], [36, y0], [36, y1], [-42, y1]], z0: 52, z1: 52.6, color: 0x1a1a1a })),
+         { pts: [...Array(12).keys()].map(i => [-14 + 7 * Math.cos(i * Math.PI / 6), 62 + 7 * Math.sin(i * Math.PI / 6)].map(v => +v.toFixed(1))), z0: 52, z1: 52.8, color: 0xff3d8b },
+         ...[1, -1].map(s => ({ side: true, pts: [[-40, 12], [-34, 50], [22, 56], [52, 40], [50, 22], [20, 8]], y0: s > 0 ? 123 : -131, y1: s > 0 ? 131 : -123, color: 0xd8ef1c })),
+         ...[1, -1].map(s => ({ side: true, pts: [[24, 46], [40, 50], [150, 6], [150, 0], [138, 0], [30, 30]], y0: s > 0 ? 88 : -100, y1: s > 0 ? 100 : -88, color: 0xd8ef1c })),
+         ...[1, -1].map(s => ({ side: true, pts: [[28, 42], [40, 46], [148, 4.5], [148, 1.5], [36, 34]], y0: s > 0 ? 91 : -97, y1: s > 0 ? 97 : -91, color: 0xc8231e })),
+         { side: true, pts: [[14, 6], [44, 6], [58, 14], [60, 24], [40, 22], [16, 18]], y0: -10, y1: 10, color: 0xb81e1a },
+         { side: true, pts: [...Array(16).keys()].map(i => [36 + 12 * Math.cos(i * Math.PI / 8), 40 + 12 * Math.sin(i * Math.PI / 8)].map(v => +v.toFixed(1))), y0: -16, y1: -6, color: 0xe08a2c, metal: true }],
+  // the fork tips on the floor (1 mm up, so the wheels carry it; they meet walls too)
+  tire: "urethane", skids: [{ x: 148, y: 94, type: "uhmw", gap: 1, wall: true }, { x: 148, y: -94, type: "uhmw", gap: 1, wall: true }],
+  drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 20, brake: true, drive_V: 0 },
+  battery: { cells: 4, mAh: 650, R_mohm: 45 },
+  weapon: { type: "vertical", x: 36, y: 0, z: 40, d: 72, mass_g: 150, shape: "disc", thick: 8, teeth: 2, dir: 1, color: 0x34363a,
+            motor: "rep_2207_antweight_battle_ready_hubmotor_1800kv", motors: 1, ratio: 1.5, esc_A: 50 },
+};
+
+// Usawgi ("Usagi", a hammer saw), from the NHRL wiki photo; no CAD and no footprint from roborcv, so sizes are scaled
+// from the photo against a typical 3 lb robot (about +/- 20 %). A narrow white TPU chassis on four small wheels at the
+// back (4WD, a Just 'Cuz Blitz Lite on each: wiki), a wide steel wedge in front with a big opening in its middle, and a
+// white arm rising from the back of the chassis with a one-tooth saw on its end. Swung down, the saw comes through the
+// wedge's opening to the floor ahead of the chassis, onto whatever is on the wedge. The wedge is drawn, and its front
+// corners meet the floor and walls (skids), but it is not a solid an opponent drives onto (ground game: not modelled yet).
+// The arm's motor, speed and torque are assumed (a geared arm that swings top to bottom in 0.12 s and can lift the robot
+// about off its saw: 1.5 N m stall, so a press on a robot does not rear it up). Battery 4S 530 mAh LiHV (wiki). The saw's speed: the class's median vertical-spinner tone
+const USAWGI = {
+  name: "Usawgi", archetype: "3 lb hammer saw: a white 4WD chassis, a wide open steel wedge, a one-tooth saw on a swinging arm",
+  mass_g: 1350, cog: { x: -30, y: 0, h: 34 }, moi_auto: true,
+  body: { pts: [[-118, 52], [-118, -52], [40, -52], [40, 52]], z0: 6, z1: 46 },
+  wheels: [w(-95, 68, 36, "L", { w: 14 }), w(-50, 68, 36, "L", { w: 14 }), w(-95, -68, 36, "R", { w: 14 }), w(-50, -68, 36, "R", { w: 14 })],
+  linked: false, motors_per_side: 1, wheel_color: 0x9a2f3a,
+  // how it looks (drawing only): the white chassis; the wedge as a thin steel slope from the chassis' front (50 mm up)
+  // to the floor 98 mm ahead, solid at its sides, a lip across the front and a strip at the back, open between; its
+  // triangular steel cheeks; two white rails from the chassis along the wedge's top
+  look: (() => {
+    const zs = x => 50 * (138 - x) / 98, slope = (x0, x1, y0, y1, color, metal) => ({ side: true, pts: [[x0, zs(x0)], [x1, zs(x1)], [x1, zs(x1) + 2.5], [x0, zs(x0) + 2.5]].map(p => p.map(v => +v.toFixed(1))), y0, y1, color, metal });
+    const steel = 0xb9c0c6;
+    return [{ pts: [[-118, 52], [-118, -52], [40, -52], [40, 52]], z0: 6, z1: 46, chamfer: 3, color: 0xf2f2f0 },
+            { pts: [[-110, 40], [-110, -40], [-20, -40], [-20, 40]], z0: 46, z1: 46.6, color: 0xf4c6d8 },
+            slope(40, 138, 55, 96, steel), slope(40, 138, -96, -55, steel),
+            slope(116, 138, -55, 55, steel), slope(40, 58, -55, 55, steel),
+            { side: true, pts: [[40, 0], [136, 0], [40, 50]], y0: 96, y1: 98.5, color: steel },
+            { side: true, pts: [[40, 0], [136, 0], [40, 50]], y0: -98.5, y1: -96, color: steel },
+            ...[1, -1].map(s => ({ side: true, pts: [[20, 46], [40, 54], [112, 18], [100, 14], [40, 44]], y0: s > 0 ? 44 : -54, y1: s > 0 ? 54 : -44, color: 0xf2f2f0 }))];
+  })(),
+  // the wedge's front corners on the floor (1 mm up: the wheels carry it; they meet walls too)
+  tire: "urethane", skids: [{ x: 136, y: 94, type: "steel", gap: 1, wall: true }, { x: 136, y: -94, type: "steel", gap: 1, wall: true }],
+  drive: { motor: "jus_blitz_lite_1604_2850kv", esc_A: 10, brake: true, drive_V: 0 },
+  battery: { cells: 4, mAh: 530, R_mohm: 50 },
+  // the saw: 90 mm, one hooked tooth, about 70 g of thin steel (assumed), on a direct-drive hub motor at the arm's end (the photo's bronze hub). The arm: its
+  // pivot at the back of the chassis 58 mm up, 125 mm to the saw's axle; it rests up at 75 degrees and stops at -8 (the
+  // saw meets the floor first, at about -5)
+  // x, z: where the saw strikes, swung down (the arm places it; the drills and the AI read where its weapon is from these)
+  weapon: { type: "vertical", x: 79, y: 0, z: 41, d: 90, mass_g: 70, shape: "disc", thick: 4, teeth: 1, dir: 1,
+            motor: "rep_2207_antweight_battle_ready_hubmotor_2400kv", motors: 1, ratio: 1, esc_A: 40,
+            arm: { px: -45, pz: 58, len: 125, lo_deg: -8, hi_deg: 75, rest_deg: 75, swing_s: 0.12, stall_Nm: 1.5, mass_g: 260, w: 14, plate: 6, color: 0xf2f2f0, ears: true } },
+};
+
 // Whopper, from its owner's CAD (Whop4r_Assy_2.step, Dec 2026). Every shape below is the CAD's, in mm in the sim's
 // frame (x forward, y left, z up from the floor): the floor sits 24 mm under the wheel axles, the 48 mm 40A urethane
 // treads (owner) over the CAD's 34 mm hubs. That puts the fork tips 0.2 mm off the floor and the chassis bottom 4.3 mm
@@ -259,6 +332,20 @@ const ROBOTS = [
     sources: { layout: "the owner's top-view picture, scaled from its blade (190 mm assumed, the owner's 7 to 8 in; about +/- 10 %); COG from the owner's mark",
                tire: "owner: foam", mass: "assumed 98.5 % of 3 lb", motors: "assumed (as Zenith's)", battery: "assumed",
                weapon_speed: "pooled 3 lb undercutter tone (none of its own heard yet)", spinup: "pooled class spin-up (none of its own heard yet)" } },
+  { key: "turbofiend", data: "turbofiend", base: TURBO, weight: 3,
+    sources: { layout: "NHRL wiki photo; sizes scaled against a typical 3 lb robot (about +/- 20 %: roborcv keeps no footprint for it)",
+               mass: "assumed 98.5 % of 3 lb", cog: "assumed: the disc and its motor at the front middle",
+               motors: "assumed (wiki: weapon drive TBA, 2WD): Repeat Compact 1806 drive, a 2207 1800 KV weapon motor on a belt; gear ratios and current limits fitted",
+               battery: "assumed 4S 650 mAh (wiki: TBA)",
+               weapon_speed: "the 3 lb class's median vertical-spinner tone (none of its own heard yet)", spinup: "pooled 3 lb spin-up (none of its own heard yet)",
+               launch: "its best fight (1.86 m) left out as a tracking glitch: over 1.5 times its next best (0.98 m)" } },
+  { key: "usawgi", data: "usawgi", base: USAWGI, weight: 3,
+    sources: { layout: "NHRL wiki photo; sizes scaled against a typical 3 lb robot (about +/- 20 %: roborcv keeps no footprint for it)",
+               mass: "assumed 99 % of 3 lb", cog: "assumed: low, toward the back (the drive and battery), the arm up",
+               motors: "drive: Just 'Cuz Blitz Lite, one per wheel (wiki); saw: an assumed 2207 hub motor, direct; arm: assumed (0.12 s swing, 1.5 N m stall: pressing its saw on a robot at full stick, it about lifts its own front)",
+               battery: "4S 530 mAh LiHV (wiki)",
+               weapon_speed: "the 3 lb class's median vertical-spinner tone (none of its own heard yet)", spinup: "pooled 3 lb spin-up (none of its own heard yet)",
+               arm: "assumed: no arm speeds measured yet" } },
   { key: "whopper", data: "whopper", base: WHOPPER, weight: 3, cad: true,
     sources: { layout: "the owner's CAD (Whop4r_Assy_2.step): chassis, forks, plates, ears, wheel places, hoop shape and axle",
                tire: "owner: 48 mm 40A urethane treads over the CAD's 34 mm hubs (40A grip estimated from the measured 20-30A)",
@@ -332,7 +419,10 @@ for (const RB of ROBOTS) {
   const M = D.robots[RB.data || RB.key]; if (!M) { console.log("no data for", RB.key); continue; }
   const S = clone(RB.base); S.base = RB.key; S.nhrl = RB.data || RB.key; S.drive.adv = S.drive.adv || {};
   const few = M.fights < 6, floor = M.floor_m;
-  const tLaunch = RB.pooled ? q(M.launch_all, 0.9) : Math.max(...M.launch_all);
+  // a lone best launch over 1.5 times the next is a tracking glitch (TurboFIEND: 1.86 m, its next 0.98 m), as speeds
+  // over 8 m/s are below: no other robot's best is that far out
+  const la = M.launch_all.length > 1 && M.launch_all[M.launch_all.length - 1] > 1.5 * M.launch_all[M.launch_all.length - 2] ? M.launch_all.slice(0, -1) : M.launch_all;
+  const tLaunch = RB.pooled ? q(la, 0.9) : Math.max(...la);
   const tSpeed = q(M.v99_all.filter(v => v < 8), few ? 0.5 : 0.75);  // over 8 m/s is a tracking glitch
   // weapon: the tone sets the speed limit, and the gearing gives 30 % in hand
   const Dc = D.classes[String(RB.weight)];
@@ -350,7 +440,9 @@ for (const RB of ROBOTS) {
     S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
     // the blade: its mass spins up in the measured time at a typical ESC limit (60 A at 3 lb, 150 A at 12 lb)
     S.weapon.esc_A = RB.weight === 3 ? 60 : 150;
-    S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
+    // a hammer saw's saw is a thin cutting disc, not a spinner's blade: it keeps its own (assumed) mass; the pooled
+    // spin-up of spinners would make it a 170 g blade that hits like one
+    if (!S.weapon.arm) S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
   }
   const run = s => Dr.drill(B.build(s), { weight: RB.weight, floor });
   const old = process.env.WEAPON_ONLY && fs.existsSync(OUTF) ? require(OUTF)[RB.key] : null;
@@ -396,7 +488,7 @@ for (const RB of ROBOTS) {
     tractionLimited ? { drive_esc: `assumed ${DRIVE_A[RB.weight]} A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)` } : {}); if (bounded.length) S.fit_limits = bounded;
   S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), ...(RB.cad ? {} : { rpm: Math.round(rpm), t90: +t90.toFixed(3) }), ...(wup ? { turn_up: +wup.toFixed(2) } : {}) },
             got: { v99: +got.v99.toFixed(3), launch: +got.launch.toFixed(3), t90: +spinup(S).toFixed(3), ...(RB.cad ? { rpm: Math.round(freeRpm(S)) } : {}), ...(wup ? { turn_up: +turnUp(S).toFixed(2) } : {}), acc99: +got.acc99.toFixed(2), dec99: +got.dec99.toFixed(2), turn99: +got.turn99.toFixed(2) } };
-  if (!RB.cad && Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
+  if (!RB.cad && !S.weapon.arm && Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
   out[RB.key] = S;
 }
 // hits, per weight class: the hit size (percent) to the class's measured dv p90, the tooth's lever (hit_lever) to the

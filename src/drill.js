@@ -90,7 +90,10 @@
       m.reset({ x: -gap, y: 0, psi: -wa }, { x: 0, y: off, psi }); A.ww = wTop; Bt.ww = tTop[ti];
       const z0 = Bt.p[2], za = A.p[2];
       const aim = thr => { const e = Math.atan2(Bt.p[1] - A.p[1], Bt.p[0] - A.p[0]) - A.state.psi - wa;
-        const s = Math.max(-0.5, Math.min(0.5, 2 * Math.atan2(Math.sin(e), Math.cos(e)) - 0.1 * A.state.r)); return { L: back * thr - s, R: back * thr + s, W: 1 }; };
+        const s = Math.max(-0.5, Math.min(0.5, 2 * Math.atan2(Math.sin(e), Math.cos(e)) - 0.1 * A.state.r));
+        // a hammer saw swings its saw down once the target is under its arm's reach, and holds it up until then
+        const arm = A.c.arm ? { A: Math.hypot(Bt.p[0] - A.p[0], Bt.p[1] - A.p[1]) < A.c.arm.len + W.radius + 0.12 ? 1 : -1 } : {};
+        return Object.assign({ L: back * thr - s, R: back * thr + s, W: 1 }, arm); };
       const still = { L: 0, R: 0, W: 1 };
       let v0 = Bt.v.slice(), wz0 = 0, wz = null;
       for (let j = 0; j < 20000 && !m.nHits[0]; j++) { v0 = Bt.v.slice(); wz0 = P.qrot(Bt.q, Bt.w)[2]; m.step(aim(thr), still); }

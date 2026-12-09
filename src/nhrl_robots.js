@@ -1432,6 +1432,1041 @@
    }
   }
  },
+ "turbofiend": {
+  "name": "TurboFIEND",
+  "archetype": "3 lb wide vertical spinner: a wide 2WD box, a narrow two-tooth disc in a slot at the front, two long forks",
+  "mass_g": 1341,
+  "cog": {
+   "x": 6,
+   "y": 0,
+   "h": 26
+  },
+  "moi_auto": true,
+  "body": {
+   "pts": [
+    [
+     -42,
+     100
+    ],
+    [
+     -42,
+     -100
+    ],
+    [
+     40,
+     -100
+    ],
+    [
+     40,
+     -10
+    ],
+    [
+     12,
+     -10
+    ],
+    [
+     12,
+     10
+    ],
+    [
+     40,
+     10
+    ],
+    [
+     40,
+     100
+    ]
+   ],
+   "z0": 6,
+   "z1": 52
+  },
+  "wheels": [
+   {
+    "x": -6,
+    "y": 112,
+    "d": 54,
+    "side": "L",
+    "driven": true,
+    "w": 20
+   },
+   {
+    "x": -6,
+    "y": -112,
+    "d": 54,
+    "side": "R",
+    "driven": true,
+    "w": 20
+   }
+  ],
+  "linked": false,
+  "motors_per_side": 1,
+  "wheel_color": 2829099,
+  "look": [
+   {
+    "pts": [
+     [
+      -42,
+      100
+     ],
+     [
+      -42,
+      -100
+     ],
+     [
+      40,
+      -100
+     ],
+     [
+      40,
+      -10
+     ],
+     [
+      12,
+      -10
+     ],
+     [
+      12,
+      10
+     ],
+     [
+      40,
+      10
+     ],
+     [
+      40,
+      100
+     ]
+    ],
+    "z0": 6,
+    "z1": 52,
+    "chamfer": 4,
+    "color": 13116190
+   },
+   {
+    "pts": [
+     [
+      -42,
+      -20
+     ],
+     [
+      36,
+      -20
+     ],
+     [
+      36,
+      -8
+     ],
+     [
+      -42,
+      -8
+     ]
+    ],
+    "z0": 52,
+    "z1": 52.6,
+    "color": 1710618
+   },
+   {
+    "pts": [
+     [
+      -42,
+      10
+     ],
+     [
+      36,
+      10
+     ],
+     [
+      36,
+      22
+     ],
+     [
+      -42,
+      22
+     ]
+    ],
+    "z0": 52,
+    "z1": 52.6,
+    "color": 1710618
+   },
+   {
+    "pts": [
+     [
+      -7,
+      62
+     ],
+     [
+      -7.9,
+      65.5
+     ],
+     [
+      -10.5,
+      68.1
+     ],
+     [
+      -14,
+      69
+     ],
+     [
+      -17.5,
+      68.1
+     ],
+     [
+      -20.1,
+      65.5
+     ],
+     [
+      -21,
+      62
+     ],
+     [
+      -20.1,
+      58.5
+     ],
+     [
+      -17.5,
+      55.9
+     ],
+     [
+      -14,
+      55
+     ],
+     [
+      -10.5,
+      55.9
+     ],
+     [
+      -7.9,
+      58.5
+     ]
+    ],
+    "z0": 52,
+    "z1": 52.8,
+    "color": 16727435
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      -40,
+      12
+     ],
+     [
+      -34,
+      50
+     ],
+     [
+      22,
+      56
+     ],
+     [
+      52,
+      40
+     ],
+     [
+      50,
+      22
+     ],
+     [
+      20,
+      8
+     ]
+    ],
+    "y0": 123,
+    "y1": 131,
+    "color": 14216988
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      -40,
+      12
+     ],
+     [
+      -34,
+      50
+     ],
+     [
+      22,
+      56
+     ],
+     [
+      52,
+      40
+     ],
+     [
+      50,
+      22
+     ],
+     [
+      20,
+      8
+     ]
+    ],
+    "y0": -131,
+    "y1": -123,
+    "color": 14216988
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      24,
+      46
+     ],
+     [
+      40,
+      50
+     ],
+     [
+      150,
+      6
+     ],
+     [
+      150,
+      0
+     ],
+     [
+      138,
+      0
+     ],
+     [
+      30,
+      30
+     ]
+    ],
+    "y0": 88,
+    "y1": 100,
+    "color": 14216988
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      24,
+      46
+     ],
+     [
+      40,
+      50
+     ],
+     [
+      150,
+      6
+     ],
+     [
+      150,
+      0
+     ],
+     [
+      138,
+      0
+     ],
+     [
+      30,
+      30
+     ]
+    ],
+    "y0": -100,
+    "y1": -88,
+    "color": 14216988
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      28,
+      42
+     ],
+     [
+      40,
+      46
+     ],
+     [
+      148,
+      4.5
+     ],
+     [
+      148,
+      1.5
+     ],
+     [
+      36,
+      34
+     ]
+    ],
+    "y0": 91,
+    "y1": 97,
+    "color": 13116190
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      28,
+      42
+     ],
+     [
+      40,
+      46
+     ],
+     [
+      148,
+      4.5
+     ],
+     [
+      148,
+      1.5
+     ],
+     [
+      36,
+      34
+     ]
+    ],
+    "y0": -97,
+    "y1": -91,
+    "color": 13116190
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      14,
+      6
+     ],
+     [
+      44,
+      6
+     ],
+     [
+      58,
+      14
+     ],
+     [
+      60,
+      24
+     ],
+     [
+      40,
+      22
+     ],
+     [
+      16,
+      18
+     ]
+    ],
+    "y0": -10,
+    "y1": 10,
+    "color": 12066330
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      48,
+      40
+     ],
+     [
+      47.1,
+      44.6
+     ],
+     [
+      44.5,
+      48.5
+     ],
+     [
+      40.6,
+      51.1
+     ],
+     [
+      36,
+      52
+     ],
+     [
+      31.4,
+      51.1
+     ],
+     [
+      27.5,
+      48.5
+     ],
+     [
+      24.9,
+      44.6
+     ],
+     [
+      24,
+      40
+     ],
+     [
+      24.9,
+      35.4
+     ],
+     [
+      27.5,
+      31.5
+     ],
+     [
+      31.4,
+      28.9
+     ],
+     [
+      36,
+      28
+     ],
+     [
+      40.6,
+      28.9
+     ],
+     [
+      44.5,
+      31.5
+     ],
+     [
+      47.1,
+      35.4
+     ]
+    ],
+    "y0": -16,
+    "y1": -6,
+    "color": 14715436,
+    "metal": true
+   }
+  ],
+  "tire": "urethane",
+  "skids": [
+   {
+    "x": 148,
+    "y": 94,
+    "type": "uhmw",
+    "gap": 1,
+    "wall": true
+   },
+   {
+    "x": 148,
+    "y": -94,
+    "type": "uhmw",
+    "gap": 1,
+    "wall": true
+   }
+  ],
+  "drive": {
+   "motor": "rep_compact_1806_mk2_gearmotor",
+   "esc_A": 20,
+   "brake": true,
+   "drive_V": 0,
+   "adv": {
+    "G": 29.25
+   }
+  },
+  "battery": {
+   "cells": 4,
+   "mAh": 650,
+   "R_mohm": 45
+  },
+  "weapon": {
+   "type": "vertical",
+   "x": 36,
+   "y": 0,
+   "z": 40,
+   "d": 72,
+   "mass_g": 225,
+   "shape": "disc",
+   "thick": 8,
+   "teeth": 2,
+   "dir": 1,
+   "color": 3421754,
+   "motor": "rep_2207_antweight_battle_ready_hubmotor_1800kv",
+   "motors": 1,
+   "ratio": 1.163,
+   "esc_A": 60,
+   "rpm_cap": 17626,
+   "adv": {
+    "hit_take": 37.6,
+    "catch_mu": 0.02,
+    "hit_lever": 0.598
+   }
+  },
+  "base": "turbofiend",
+  "nhrl": "turbofiend",
+  "note": "Built from roborcv's measurements of 21 NHRL fights (pulled 2026-12-07). Fitted to: top speed 3.30 m/s, launch 0.98 m in 0.5 s, weapon 17626 rpm, spin-up 0.95 s.",
+  "sources": {
+   "layout": "NHRL wiki photo; sizes scaled against a typical 3 lb robot (about +/- 20 %: roborcv keeps no footprint for it)",
+   "mass": "assumed 98.5 % of 3 lb",
+   "cog": "assumed: the disc and its motor at the front middle",
+   "motors": "assumed (wiki: weapon drive TBA, 2WD): Repeat Compact 1806 drive, a 2207 1800 KV weapon motor on a belt; gear ratios and current limits fitted",
+   "battery": "assumed 4S 650 mAh (wiki: TBA)",
+   "weapon_speed": "the 3 lb class's median vertical-spinner tone (none of its own heard yet)",
+   "spinup": "pooled 3 lb spin-up (none of its own heard yet)",
+   "launch": "its best fight (1.86 m) left out as a tracking glitch: over 1.5 times its next best (0.98 m)",
+   "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
+   "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
+   "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
+   "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+  },
+  "fit_limits": [
+   "drive: even a 5 A limit launches further than this robot ever did (0.98 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.19 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+  ],
+  "fit": {
+   "target": {
+    "v99": 3.297,
+    "launch": 0.979,
+    "rpm": 17626,
+    "t90": 0.946,
+    "hit": {
+     "dv90": 5.15,
+     "dyaw50": 10.65,
+     "thrown": 0.122
+    }
+   },
+   "got": {
+    "v99": 3.285,
+    "launch": 1.189,
+    "t90": 0.944,
+    "acc99": 4.58,
+    "dec99": 3.7,
+    "turn99": 0,
+    "hit": {
+     "dv90": 5.16,
+     "dyaw50": 10.4,
+     "dyaw90": 29,
+     "thrown": 0.22,
+     "rise90": 0.22,
+     "glance": 0.52
+    }
+   }
+  }
+ },
+ "usawgi": {
+  "name": "Usawgi",
+  "archetype": "3 lb hammer saw: a white 4WD chassis, a wide open steel wedge, a one-tooth saw on a swinging arm",
+  "mass_g": 1350,
+  "cog": {
+   "x": -30,
+   "y": 0,
+   "h": 34
+  },
+  "moi_auto": true,
+  "body": {
+   "pts": [
+    [
+     -118,
+     52
+    ],
+    [
+     -118,
+     -52
+    ],
+    [
+     40,
+     -52
+    ],
+    [
+     40,
+     52
+    ]
+   ],
+   "z0": 6,
+   "z1": 46
+  },
+  "wheels": [
+   {
+    "x": -95,
+    "y": 68,
+    "d": 36,
+    "side": "L",
+    "driven": true,
+    "w": 14
+   },
+   {
+    "x": -50,
+    "y": 68,
+    "d": 36,
+    "side": "L",
+    "driven": true,
+    "w": 14
+   },
+   {
+    "x": -95,
+    "y": -68,
+    "d": 36,
+    "side": "R",
+    "driven": true,
+    "w": 14
+   },
+   {
+    "x": -50,
+    "y": -68,
+    "d": 36,
+    "side": "R",
+    "driven": true,
+    "w": 14
+   }
+  ],
+  "linked": false,
+  "motors_per_side": 1,
+  "wheel_color": 10104634,
+  "look": [
+   {
+    "pts": [
+     [
+      -118,
+      52
+     ],
+     [
+      -118,
+      -52
+     ],
+     [
+      40,
+      -52
+     ],
+     [
+      40,
+      52
+     ]
+    ],
+    "z0": 6,
+    "z1": 46,
+    "chamfer": 3,
+    "color": 15921904
+   },
+   {
+    "pts": [
+     [
+      -110,
+      40
+     ],
+     [
+      -110,
+      -40
+     ],
+     [
+      -20,
+      -40
+     ],
+     [
+      -20,
+      40
+     ]
+    ],
+    "z0": 46,
+    "z1": 46.6,
+    "color": 16041688
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      40,
+      50
+     ],
+     [
+      138,
+      0
+     ],
+     [
+      138,
+      2.5
+     ],
+     [
+      40,
+      52.5
+     ]
+    ],
+    "y0": 55,
+    "y1": 96,
+    "color": 12173510
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      40,
+      50
+     ],
+     [
+      138,
+      0
+     ],
+     [
+      138,
+      2.5
+     ],
+     [
+      40,
+      52.5
+     ]
+    ],
+    "y0": -96,
+    "y1": -55,
+    "color": 12173510
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      116,
+      11.2
+     ],
+     [
+      138,
+      0
+     ],
+     [
+      138,
+      2.5
+     ],
+     [
+      116,
+      13.7
+     ]
+    ],
+    "y0": -55,
+    "y1": 55,
+    "color": 12173510
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      40,
+      50
+     ],
+     [
+      58,
+      40.8
+     ],
+     [
+      58,
+      43.3
+     ],
+     [
+      40,
+      52.5
+     ]
+    ],
+    "y0": -55,
+    "y1": 55,
+    "color": 12173510
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      40,
+      0
+     ],
+     [
+      136,
+      0
+     ],
+     [
+      40,
+      50
+     ]
+    ],
+    "y0": 96,
+    "y1": 98.5,
+    "color": 12173510
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      40,
+      0
+     ],
+     [
+      136,
+      0
+     ],
+     [
+      40,
+      50
+     ]
+    ],
+    "y0": -98.5,
+    "y1": -96,
+    "color": 12173510
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      20,
+      46
+     ],
+     [
+      40,
+      54
+     ],
+     [
+      112,
+      18
+     ],
+     [
+      100,
+      14
+     ],
+     [
+      40,
+      44
+     ]
+    ],
+    "y0": 44,
+    "y1": 54,
+    "color": 15921904
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      20,
+      46
+     ],
+     [
+      40,
+      54
+     ],
+     [
+      112,
+      18
+     ],
+     [
+      100,
+      14
+     ],
+     [
+      40,
+      44
+     ]
+    ],
+    "y0": -54,
+    "y1": -44,
+    "color": 15921904
+   }
+  ],
+  "tire": "urethane",
+  "skids": [
+   {
+    "x": 136,
+    "y": 94,
+    "type": "steel",
+    "gap": 1,
+    "wall": true
+   },
+   {
+    "x": 136,
+    "y": -94,
+    "type": "steel",
+    "gap": 1,
+    "wall": true
+   }
+  ],
+  "drive": {
+   "motor": "jus_blitz_lite_1604_2850kv",
+   "esc_A": 20,
+   "brake": true,
+   "drive_V": 0,
+   "adv": {
+    "G": 19.63
+   }
+  },
+  "battery": {
+   "cells": 4,
+   "mAh": 530,
+   "R_mohm": 50
+  },
+  "weapon": {
+   "type": "vertical",
+   "x": 79,
+   "y": 0,
+   "z": 41,
+   "d": 90,
+   "mass_g": 70,
+   "shape": "disc",
+   "thick": 4,
+   "teeth": 1,
+   "dir": 1,
+   "motor": "rep_2207_antweight_battle_ready_hubmotor_2400kv",
+   "motors": 1,
+   "ratio": 1.55,
+   "esc_A": 60,
+   "arm": {
+    "px": -45,
+    "pz": 58,
+    "len": 125,
+    "lo_deg": -8,
+    "hi_deg": 75,
+    "rest_deg": 75,
+    "swing_s": 0.12,
+    "stall_Nm": 1.5,
+    "mass_g": 260,
+    "w": 14,
+    "plate": 6,
+    "color": 15921904,
+    "ears": true
+   },
+   "rpm_cap": 17626,
+   "adv": {
+    "hit_take": 37.6,
+    "catch_mu": 0.02,
+    "hit_lever": 0.598
+   }
+  },
+  "base": "usawgi",
+  "nhrl": "usawgi",
+  "note": "Built from roborcv's measurements of 8 NHRL fights (pulled 2026-12-07). Fitted to: top speed 4.04 m/s, launch 0.87 m in 0.5 s, weapon 17626 rpm, spin-up 0.95 s.",
+  "sources": {
+   "layout": "NHRL wiki photo; sizes scaled against a typical 3 lb robot (about +/- 20 %: roborcv keeps no footprint for it)",
+   "mass": "assumed 99 % of 3 lb",
+   "cog": "assumed: low, toward the back (the drive and battery), the arm up",
+   "motors": "drive: Just 'Cuz Blitz Lite, one per wheel (wiki); saw: an assumed 2207 hub motor, direct; arm: assumed (0.12 s swing, 1.5 N m stall: pressing its saw on a robot at full stick, it about lifts its own front)",
+   "battery": "4S 530 mAh LiHV (wiki)",
+   "weapon_speed": "the 3 lb class's median vertical-spinner tone (none of its own heard yet)",
+   "spinup": "pooled 3 lb spin-up (none of its own heard yet)",
+   "arm": "assumed: no arm speeds measured yet",
+   "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
+   "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
+   "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
+   "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+  },
+  "fit_limits": [
+   "drive: even a 5 A limit launches further than this robot ever did (0.87 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.37 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+  ],
+  "fit": {
+   "target": {
+    "v99": 4.043,
+    "launch": 0.874,
+    "rpm": 17626,
+    "t90": 0.946,
+    "hit": {
+     "dv90": 5.15,
+     "dyaw50": 10.65,
+     "thrown": 0.122
+    }
+   },
+   "got": {
+    "v99": 4.036,
+    "launch": 1.372,
+    "t90": 0.383,
+    "acc99": 11.8,
+    "dec99": 11.15,
+    "turn99": 14.63,
+    "hit": {
+     "dv90": 5.16,
+     "dyaw50": 10.4,
+     "dyaw90": 29,
+     "thrown": 0.22,
+     "rise90": 0.22,
+     "glance": 0.52
+    }
+   }
+  }
+ },
  "whopper": {
   "name": "Whopper",
   "archetype": "3 lb vertical hoop spinner: a wide white 4WD slab, two sloping forks ahead, the hoop between tall plates",
