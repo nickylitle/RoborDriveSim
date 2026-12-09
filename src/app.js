@@ -684,7 +684,8 @@
       }
       const st = sim.state;
       topSpeed = Math.max(topSpeed, st.speed);
-      if (!trail.length || sim.t - trail[trail.length - 1][3] > 0.02) { trail.push([st.xcog, st.ycog, st.speed, sim.t]); if (trail.length > 600) trail.shift(); }
+      // the trail: the last second of driving (owner: longer gets in the way)
+      if (!trail.length || sim.t - trail[trail.length - 1][3] > 0.02) { trail.push([st.xcog, st.ycog, st.speed, sim.t]); while (trail.length && sim.t - trail[0][3] > 1) trail.shift(); }
       if (match && !matchT0) matchT0 = sim.t || 1e-9;
       // new teeth (yours, and the opponent's in a match), by time: a sim keeps only its last 50
       for (const [k, s] of match ? [[0, match.a], [1, match.b]] : [[0, sim]]) for (const hh of s.hits) {
