@@ -11,6 +11,9 @@
  *   backoff  reverse away (weapon still toward the opponent) to the standoff distance, drifting off the walls
  *   wait     face the opponent; go again once the weapon has spun back up and its pause is over
  *   unstick  it is driving but not moving (a wall, a corner, the other robot): reverse out, turning toward the middle
+ * Hammer saw (Usawgi, u.A): the arm stays up until the opponent is under it and in front, then chops: down at full
+ * stick, and once the arm has rested low for 0.12 s (on the floor or the opponent) it lifts for 0.12 s and chops again,
+ * since a saw held down on a robot lifts its own front. Each bite flings the arm back up by itself.
  * Chaos self-righting (Pinevictus, Whopper): tipped or upside down, it runs its weapon flat out and jabs the drive forward and
  * back until it lands upright, then lets the weapon go and sits still a moment before fighting on.
  *
@@ -32,7 +35,9 @@
   // righted it 6 of 6, in 1.1 to 3.9 s; the weapon alone or the jabs alone never did; reversed weapon 2 of 6
   // Whopper (owner, 2026-12-08): the same. Since 87a8aff (a ring's whole I/r² behind a floor strike) the weapon alone
   // rights both, more slowly than with the jabs (see cmd)
-  const CHAOS_RIGHT = { pinevictus: true, whopper: true };
+  // Usawgi (a hammer saw): mostly it rolls back over by itself; where it stays down, chopping its arm (0.3 s down, 0.3 s
+  // up) with the saw spinning rights it in 2 to 3 s; the saw alone, the arm alone or the jabs never did (8 starts)
+  const CHAOS_RIGHT = { pinevictus: true, whopper: true, usawgi: true };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
   // level "typical": the median fight. "best": its best fights (p95 for speeds, turns, going first and driving in, p5 for
@@ -136,7 +141,7 @@
     }
     reset() {
       this.state = "spinup"; this.t0 = this.sim.t; this.tState = this.sim.t; this.tCmd = -1;
-      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined; this.tEnd = undefined; this.tTip = undefined; this.tLand = undefined; this.righting = false;
+      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined; this.tEnd = undefined; this.tTip = undefined; this.tLand = undefined; this.righting = false; this.armLow = undefined; this.armLift = undefined;
     }
     go(s) { this.state = s; this.tState = this.sim.t; this.stuck = 0; }
 
@@ -283,7 +288,7 @@
           const dt = t - this.tTip - 0.3, hold = k.chaosHold !== undefined ? k.chaosHold : 0, s = dt < hold ? 0 : (Math.floor((dt - hold) / 0.4) % 2 ? 1 : -1);
           this.righting = true; this.tLand = undefined; this.trail = [];
           if (this.wOn === null) this.wOn = t;
-          this.u = { L: s, R: s, W: dt > 6 && dt % 1.2 >= 0.8 ? 0 : 1 };
+          this.u = me.c.arm ? { L: 0, R: 0, W: 1, A: Math.floor(dt / 0.3) % 2 ? -1 : 1 } : { L: s, R: s, W: dt > 6 && dt % 1.2 >= 0.8 ? 0 : 1 };
           return this.u;
         }
         if (this.righting && this.tTip === undefined) {
@@ -306,6 +311,17 @@
       // forward on a flipped Flapjack drives it backward, so swapping the sides alone would send it the wrong way
       if (st.upsideDown) u = { L: -u.R, R: -u.L };
       this.u = { L: u.L, R: u.R, W: this.wOn !== null && this.o.weapon ? wsg : 0 };
+      // hammer saw: chop once the opponent's centre is within the arm's reach (arm, saw radius and 0.12 m, as drive-sim's
+      // drill, which landed 19 of 24 approaches) and within 30 deg of the saw; held up otherwise
+      const arm = me.c.arm;
+      if (arm) {
+        const near = this.o.weapon && dist < arm.len + (W ? W.radius : 0) + 0.12 && Math.abs(err) < 0.52 && !st.upsideDown;
+        const low = me.arm < arm.lo + 0.15;
+        this.armLow = low ? (this.armLow === undefined ? t : this.armLow) : undefined;
+        if (this.armLift !== undefined && t - this.armLift > 0.12) this.armLift = undefined;
+        if (near && this.armLift === undefined && this.armLow !== undefined && t - this.armLow > 0.12) { this.armLift = t; this.armLow = undefined; }
+        this.u.A = near && this.armLift === undefined ? 1 : -1;
+      }
       return this.u;
     }
   }
