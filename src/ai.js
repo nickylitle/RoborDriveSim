@@ -11,7 +11,7 @@
  *   backoff  reverse away (weapon still toward the opponent) to the standoff distance, drifting off the walls
  *   wait     face the opponent; go again once the weapon has spun back up and its pause is over
  *   unstick  it is driving but not moving (a wall, a corner, the other robot): reverse out, turning toward the middle
- * Chaos self-righting (Pinevictus): tipped or upside down, it runs its weapon flat out and jabs the drive forward and
+ * Chaos self-righting (Pinevictus, Whopper): tipped or upside down, it runs its weapon flat out and jabs the drive forward and
  * back until it lands upright, then lets the weapon go and sits still a moment before fighting on.
  *
  * Its knobs come from how the real robot drove in NHRL fights (roborcv's measurements, src/nhrl_data.js): its own
@@ -30,8 +30,8 @@
   // robots that chaos self-right (owner, 2026-12-08): weapon flat out and the drive jabbing until it lands upright.
   // Sim test (6 tumbled starts, Pinevictus): weapon full forward and the drive jabbing forward / back every 0.4 s
   // righted it 6 of 6, in 1.1 to 3.9 s; the weapon alone or the jabs alone never did; reversed weapon 2 of 6
-  // Whopper (owner, 2026-12-08): the same, 6 of 6 in 0.7 s; there the jabs alone right it too (0.5 s), the hoop alone
-  // (21000 rpm) does not: it settles inverted at 30 deg pitch
+  // Whopper (owner, 2026-12-08): the same. Since 87a8aff (a ring's whole I/r² behind a floor strike) the weapon alone
+  // rights both, more slowly than with the jabs (see cmd)
   const CHAOS_RIGHT = { pinevictus: true, whopper: true };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
@@ -270,16 +270,20 @@
       const upZ = 1 - 2 * (st.q[1] * st.q[1] + st.q[2] * st.q[2]);
       // once it has let the weapon go it waits until it is really flat (within 10 deg): a tipped spinner wobbles like a
       // coin (15 to 40 deg on Flapjack), and ending at 25 deg spun the weapon back up while it was still on its side
-      // chaos self-righting (CHAOS_RIGHT): tipped past 25 deg or upside down for 0.3 s, weapon flat out (forward, whichever
-      // way up) and the drive jabbing forward and back every 0.4 s; after 4 s without luck the weapon pulses too (0.8 s
-      // on, 0.4 s off). Once upright (within 18 deg) it lets the weapon go and sits still 0.4 s, then fights on
+      // chaos self-righting (CHAOS_RIGHT): tipped past 25 deg or upside down for 0.3 s, weapon flat out, always forward
+      // (reversed it never rights either robot), and the drive jabbing forward and back every 0.4 s (after k.chaosHold s,
+      // default 0); after 6 s the weapon pulses too (0.8 s on, 0.4 s off). Once upright (within 18 deg) it lets the
+      // weapon go and sits still 0.4 s, then fights on. On 87a8aff the weapon alone rights both, but slower: AI driving
+      // 8 tumbled starts each, time to upright (s), jabs from the start / after 2 s / never:
+      //   Whopper     1.1 every time / 1.9 to 6.0 / 1.9 to 6.1, one still down at 12 s
+      //   Pinevictus  1.9 to 8.7, median 2.1 / 2.0 to 10.0 / 2.0 to 8.3, median 6
       if (this.chaosRight && this.o.weapon) {
         if (upZ < 0.9) { if (this.tTip === undefined) this.tTip = t; } else if (upZ > 0.95) this.tTip = undefined;
         if (this.tTip !== undefined && t - this.tTip > 0.3) {
-          const dt = t - this.tTip - 0.3, s = Math.floor(dt / 0.4) % 2 ? 1 : -1;
+          const dt = t - this.tTip - 0.3, hold = k.chaosHold !== undefined ? k.chaosHold : 0, s = dt < hold ? 0 : (Math.floor((dt - hold) / 0.4) % 2 ? 1 : -1);
           this.righting = true; this.tLand = undefined; this.trail = [];
           if (this.wOn === null) this.wOn = t;
-          this.u = { L: s, R: s, W: dt > 4 && dt % 1.2 >= 0.8 ? 0 : 1 };
+          this.u = { L: s, R: s, W: dt > 6 && dt % 1.2 >= 0.8 ? 0 : 1 };
           return this.u;
         }
         if (this.righting && this.tTip === undefined) {
