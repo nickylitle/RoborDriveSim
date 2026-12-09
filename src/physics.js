@@ -150,7 +150,8 @@
     });
     // a group's spin axis: its wheels' axles together (one side's wheels share a toe)
     for (const g of groups) { const s = g.wheels.reduce((a, i) => add(a, c.wheels[i].ax), v3()); g.ax = mul(s, 1 / norm(s)); }
-    c.skids = R.skids.map(s => ({ p: rel(s.x, s.y, s.z || 0), muk: s.muk, mus: s.mus }));
+    // a skid flagged wall (a fork tip past the body) also meets the walls and the ceiling, like a corner of the body
+    c.skids = R.skids.map(s => ({ p: rel(s.x, s.y, s.z || 0), muk: s.muk, mus: s.mus, wall: !!s.wall }));
     // the body's corners (bottom and top of the outline) and edge midpoints at the bottom
     const pts = [];
     // the body only: the wheels make their own contacts (a big wheel's square footprint would poke through the floor)
@@ -200,7 +201,7 @@
       c.wrev = !!W.reverse;
     }
     c.I = R.I.slice(); c.Iinv = R.I.map(v => 1 / v);
-    c.reach = Math.max(...c.hull.map(norm), ...(c.wrim || []).map(norm), ...c.wheels.map(w => norm(w.c) + w.r)) + 0.01;
+    c.reach = Math.max(...c.hull.map(norm), ...c.skids.filter(k => k.wall).map(k => norm(k.p)), ...(c.wrim || []).map(norm), ...c.wheels.map(w => norm(w.c) + w.r)) + 0.01;
     return c;
   }
 
@@ -355,6 +356,7 @@
         if (ceil) { const N = o.k_hard * (sz - o.ceiling) + o.c_hard * vz; if (N > 0) applyS(0, 0, -N, rx, ry, rz); }
       };
       for (const r0 of c.hull) hard(r0, o.mu_body);
+      for (const sk of c.skids) if (sk.wall) hard(sk.p, o.mu_body, true);
       // the weapon's rim: its surface moves with the spin, so touching the floor or a wall drags on the blade and
       // kicks the robot (an undercutter tipped onto its blade, a vertical clipping the wall)
       let wtau = 0;

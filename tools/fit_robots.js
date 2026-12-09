@@ -136,54 +136,72 @@ const THREE = {
             motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
-// Whopper (no wiki page): measured off roborcv's 4K frames of nhrl_oct26_3lb W-9, the overhead camera at 76.3 s (still,
-// from above) and the Blue camera at 76.6 to 77.1 s (low, from its sides). Scaled to its width, 265 mm: the long side
-// of roborcv's overhead footprint (p25 over its 4 fights; the short side reads the body and part of its thin forks).
-// About +/- 10 % on that scale; ratios off the overhead frame about +/- 5 %.
-//  - body: a white slab much wider than long, 265 x 160 mm, 25 mm thick, its top edges chamfered
-//  - wheels: foam, about 42 mm. The front pair sit 61 mm behind the front edge, each in a pocket with a guard wall
-//    outside it (the tread shows through a window in the wall, and from above through a window in the top). The rear
-//    pair stand in open notches at the rear corners, a little proud of the sides and the back
-//  - forks: two plates 26 mm wide, 137 mm apart, bolted on the body top at its front edge and sloping down to the floor
-//    120 mm ahead of it (a ramp of about 14 degrees)
-//  - weapon: a hoop about 84 mm across and 12 mm wide on a cross axle 45 mm up, its bottom just off the floor, running
-//    in a slot through the front of the body between two tall plates (vertical back edge, sloped front edge, rounded
-//    tops with a hole, 95 mm up). Its front is about flush with the body (8 mm proud is taken: the overhead camera
-//    leans tall parts back, and the sim does not yet lift a robot up the forks into it)
-//  - a white C-shaped housing behind the hoop, the dark weapon motor showing through its top
-// COG assumed from the parts (hoop, uprights and forks ahead; battery and electronics behind): 10 mm ahead of the
-// centre. Motors and battery assumed. No tone of its own is resolved, so its weapon speed is the class's
-// horizontal-axis tone
-const WH = { L: [[80, 7], [80, 132], [-40, 132], [-40, 110], [-80, 110]] };
-WH.pts = [...WH.L, ...WH.L.slice().reverse().map(([x, y]) => [x, -y]), [2, -7], [2, 7]];
-// the look's slab: the same outline less the front wheels' pockets (their guard walls drawn on their own)
-WH.slab = [[80, 7], [80, 132], [42, 132], [42, 101], [-4, 101], [-4, 132], [-40, 132], [-40, 110], [-80, 110]];
-WH.slab = [...WH.slab, ...WH.slab.slice().reverse().map(([x, y]) => [x, -y]), [2, -7], [2, 7]];
-const whFork = s => [[55, 52], [55, 85], [80, 85], [80, 81.5], [188, 81.5], [204, 68], [196, 55.5], [80, 55.5], [80, 52]].map(([x, y]) => [x, s * y]);
-const whUpright = [[22, 30], [22, 85], ...[150, 120, 90, 60, 30, 0].map(a => [32 + 10 * Math.cos(a * Math.PI / 180), 85 + 10 * Math.sin(a * Math.PI / 180)].map(v => +v.toFixed(1))), [72, 30]];
-const WHITE = 0xebe9e3;
+// Whopper, from its owner's CAD (Whop4r_Assy_2.step, Dec 2026). Every shape below is the CAD's, in mm in the sim's
+// frame (x forward, y left, z up from the floor): the floor sits 24 mm under the wheel axles, the 48 mm 40A urethane
+// treads (owner) over the CAD's 34 mm hubs. That puts the fork tips 0.2 mm off the floor and the chassis bottom 4.3 mm
+// up. Mass, COG and inertia are the CAD's parts summed in the sim's frame (scratch build-up, Dec 2026):
+//  - chassis TPU (owner), 381 cm3 solid; hoop steel (owner); screws steel; every other part aluminium (owner: "steel or
+//    aluminium": all aluminium already weighs more than the robot can); drive motors 42 g each and the 2315 70 g
+//    (catalogue); 4S 850 mAh battery 95 g; treads 19 g each; ESCs and receiver 30 g (not in the CAD: assumed, centred)
+//  - the chassis comes out at 32 % of solid TPU for 1341 g in all: a printed shell with infill. The COG is 17.7 mm ahead
+//    of the chassis centre, 8.3 mm left (the weapon motor and its pulley are on the left) and 34.4 mm up
+//  - the hoop, its pulley, spacers and bearing races about the axle: 1.56e-4 kg m2 (the hoop alone 1.42e-4); one tooth
+//    at 50.8 mm, the rest of the ring at 44 mm; belted from the 2315 at about 1.3 to 1 (belt pitch radii 18.7 and 14.2)
+//  - drive: one Repeat Compact 1806 per side, belted to both wheels of its side
+// The forks stay out of the body's outline (the sim does not lift a robot up them yet, so in the outline they would
+// hold every robot off the hoop); their tips are skids that also meet the walls and the ceiling
+const WHC = {
+  plan: [[-79.2,126.4],[64.6,126.4],[75.6,113.7],[75.6,80.0],[79.2,79.1],[79.2,62.0],[75.6,61.0],[75.6,29.2],[-30.5,29.2],[-33.7,32.4],[-37.5,32.4],[-40.7,29.2],[-40.7,-11.0],[-37.5,-14.2],[-33.7,-14.2],[-32.1,-12.6],[-24.0,-12.6],[-21.3,-11.0],[75.6,-11.0],[75.6,-42.8],[79.2,-43.7],[79.2,-60.7],[75.6,-61.8],[75.6,-113.7],[64.6,-126.4],[-79.2,-126.4],[-79.2,-119.4],[-46.6,-119.3],[-44.2,-117.8],[-42.8,-114.7],[-43.1,-87.8],[-79.2,-87.4],[-79.2,-64.4],[-78.3,-62.0],[-78.3,62.0],[-79.2,64.4],[-79.2,87.4],[-43.2,87.7],[-42.6,113.0],[-43.7,117.2],[-46.5,119.3],[-79.2,119.4]],
+  body: [[-79.2,126.4],[64.6,126.4],[75.6,113.7],[75.6,80.0],[79.2,79.1],[79.2,62.0],[75.6,61.0],[75.6,29.2],[75.6,-11.0],[75.6,-42.8],[79.2,-43.7],[79.2,-60.7],[75.6,-61.8],[75.6,-113.7],[64.6,-126.4],[-79.2,-126.4],[-79.2,-119.4],[-46.6,-119.3],[-44.2,-117.8],[-42.8,-114.7],[-43.1,-87.8],[-79.2,-87.4],[-79.2,-64.4],[-78.3,-62.0],[-78.3,62.0],[-79.2,64.4],[-79.2,87.4],[-43.2,87.7],[-42.6,113.0],[-43.7,117.2],[-46.5,119.3],[-79.2,119.4]],
+  pockets: [[[0.3,-87.4],[-1.2,-88.6],[-1.2,-113.0],[1.4,-118.8],[38.7,-119.4],[42.6,-117.4],[43.9,-113.0],[43.9,-87.4]],[[3.4,119.4],[0.3,117.8],[-1.2,113.9],[-0.8,87.8],[43.9,87.4],[43.9,113.0],[42.0,118.1],[38.7,119.4]]],
+  top: [[-79.2,36.8],[-74.2,41.9],[53.9,41.9],[62.4,27.4],[68.7,25.0],[79.2,4.3]],
+  forkL: [[53.9,55.9],[53.9,81.7],[59.9,86.4],[115.0,86.4],[150.0,79.5],[151.8,77.8],[151.8,63.3],[150.0,61.5],[115.0,54.6],[57.6,54.6]],
+  forkR: [[53.9,-63.5],[53.9,-37.7],[57.6,-36.4],[115.0,-36.4],[150.0,-43.3],[151.8,-45.1],[151.8,-59.4],[151.0,-60.9],[115.0,-68.2],[59.9,-68.2]],
+  forkTop: [[53.9,41.9],[60.0,40.3],[78.7,22.8],[82.2,20.6],[147.8,3.6],[151.8,0.2]], forkBot: [[53.9,41.9],[75.6,4.3],[151.8,0.2]],
+  plateL: { pts: [[-39.4,38.4],[-38.8,40.5],[-37.3,41.5],[-21.9,41.8],[-13.9,48.7],[-1.3,49.1],[26.1,58.7],[29.1,61.1],[33.6,69.5],[45.1,73.7],[48.8,72.4],[56.1,61.7],[57.6,58.0],[57.0,52.8],[53.7,48.6],[6.6,23.7],[4.9,20.6],[4.3,11.2],[2.0,9.3],[-9.8,14.8],[-32.3,9.2],[-34.4,9.8],[-35.7,12.5],[-32.9,25.7]], holes: [[[43.3,57.5],[43.9,53.9],[46.7,51.6],[51.0,52.3],[53.1,55.3],[52.5,58.9],[49.7,61.2],[45.4,60.5]],[[12.1,35.8],[14.6,35.8],[36.9,47.4],[38.0,49.3],[37.0,51.9],[34.0,53.0],[9.8,44.4],[8.9,41.5]],[[-5.3,35.6],[-6.0,32.9],[-4.2,31.2],[3.1,31.5],[5.1,33.4],[3.1,38.8],[1.5,40.1],[-0.5,39.8]],[[-24.7,17.8],[-25.1,16.1],[-23.4,15.1],[-12.1,17.7],[-11.2,19.4],[-14.7,22.7],[-19.6,22.6]],[[-17.3,24.3],[-15.1,25.6],[-14.3,28.0],[-15.8,30.7],[-18.3,31.2],[-20.5,30.0],[-21.3,27.5],[-19.8,24.9]],[[-31.4,30.4],[-29.8,26.1],[-30.1,21.1],[-28.0,20.1],[-23.1,25.1],[-23.3,28.3],[-29.4,32.3],[-30.9,31.9]]], y: [26.0,29.2] },
+  plateR: { pts: [[-39.4,38.4],[-38.8,40.5],[-37.3,41.5],[-21.9,41.8],[-13.9,48.7],[-1.3,49.1],[26.1,58.7],[29.1,61.1],[33.6,69.5],[45.1,73.7],[48.8,72.4],[56.1,61.7],[57.6,58.0],[57.0,52.8],[53.7,48.6],[6.6,23.7],[4.9,20.6],[4.3,11.2],[2.0,9.3],[-9.8,14.8],[-32.3,9.2],[-34.4,9.8],[-35.7,12.5],[-32.9,25.7]], holes: [[[43.2,56.8],[44.3,53.3],[47.5,51.5],[51.6,52.7],[53.2,56.0],[52.1,59.5],[48.9,61.3],[45.4,60.5]],[[9.0,43.3],[8.9,41.5],[11.3,36.6],[13.9,35.5],[36.6,47.2],[37.9,50.0],[36.6,52.5],[34.4,53.1],[10.5,44.7]],[[-5.9,30.8],[1.7,30.8],[3.6,31.7],[4.0,34.1],[1.1,39.5],[-1.5,39.8],[-6.9,35.4],[-7.5,33.3]],[[-13.9,24.6],[-12.8,28.1],[-14.4,31.4],[-18.5,32.7],[-21.7,30.9],[-22.8,27.4],[-21.2,24.1],[-17.0,22.8]],[[-22.0,17.7],[-20.4,16.0],[-16.2,16.6],[-15.2,18.1],[-16.2,19.5],[-19.7,19.9]],[[-30.4,28.4],[-29.4,24.1],[-27.2,23.7],[-25.7,25.7],[-26.2,30.6],[-28.7,33.8],[-31.6,34.7],[-32.7,32.7]]], y: [-11.0,-7.8] },
+  earL: { pts: [[26.6,54.4],[30.6,62.1],[30.8,67.6],[32.8,72.7],[31.3,101.7],[33.2,104.6],[37.3,105.5],[40.6,103.0],[51.3,83.3],[57.8,81.7],[63.2,78.9],[67.6,75.2],[71.2,70.6],[73.8,65.3],[75.0,59.8],[74.4,49.8],[71.4,42.5],[65.6,35.7],[61.3,40.7],[54.0,41.9],[48.2,41.2],[55.6,50.4],[57.5,54.2],[57.7,57.0],[56.6,61.0],[52.6,64.8],[48.6,65.9],[44.5,65.2]], holes: [[[35.4,102.6],[34.2,100.0],[35.4,98.6],[37.0,98.6],[38.2,101.2],[37.0,102.6]]], y: [10.2,38.7] },
+  earR: { pts: [[26.6,54.4],[30.6,62.1],[30.8,67.6],[32.8,72.7],[31.3,101.7],[33.2,104.6],[37.3,105.5],[40.6,103.0],[61.8,63.8],[63.4,59.5],[63.3,52.8],[61.6,48.6],[57.0,43.6],[53.9,41.9],[48.8,41.9],[56.4,51.6],[57.7,57.0],[57.1,59.7],[54.9,63.2],[52.6,64.8],[48.6,65.9],[43.2,64.5]], holes: [[[37.3,102.4],[34.5,101.8],[34.2,100.0],[35.2,98.8],[37.9,99.4],[38.3,100.9]]], y: [-20.5,-11.0] },
+  supL: { pts: [[10.1,38.6],[10.1,44.3],[44.5,65.2],[48.6,65.9],[51.5,65.3],[54.9,63.2],[56.7,60.7],[57.7,57.0],[57.0,52.9],[48.2,41.2],[48.2,38.6]], holes: [[[45.0,59.9],[43.5,56.8],[44.5,53.4],[48.2,51.6],[51.4,52.9],[52.9,56.0],[51.9,59.4],[48.2,61.2]]], y: [29.2,49.5] },
+  supR: { pts: [[10.1,44.3],[45.8,65.6],[50.0,65.8],[52.8,64.8],[55.8,62.1],[57.2,59.4],[57.7,55.6],[56.9,52.5],[48.2,41.2],[48.2,38.6],[10.1,38.6]], holes: [[[43.5,56.0],[45.0,52.9],[48.2,51.6],[51.9,53.4],[52.9,56.8],[51.4,59.9],[48.2,61.2],[44.5,59.4]]], y: [-31.3,-11.0] },
+  cover: [[-33.4,41.9],[-33.4,43.1],[19.5,68.1],[20.3,66.3],[18.4,60.9],[6.9,55.5],[5.2,50.7],[9.3,41.9]],
+  hoop: { pts: [[-44.3,4.6],[-42.8,11.1],[-40.4,17.3],[-37.1,23.1],[-33.0,28.3],[-28.2,32.9],[-22.8,36.7],[-16.9,39.7],[-10.6,41.9],[-4.1,43.1],[2.6,43.3],[9.2,42.6],[15.6,40.9],[21.7,38.3],[27.4,34.9],[23.7,24.4],[22.0,16.6],[21.1,8.7],[21.0,0.8],[21.7,-7.2],[23.3,-15.0],[25.7,-22.6],[28.2,-27.0],[31.9,-30.6],[37.9,-33.9],[31.1,-40.2],[26.2,-43.2],[4.3,-36.5],[2.2,-34.9],[-5.0,-26.2],[-15.3,-19.0],[-25.1,-8.2],[-36.1,0.2]], holes: [[[15.0,19.3],[13.8,19.3],[12.9,18.5],[12.9,17.1],[13.8,16.2],[15.0,16.2],[15.9,17.1],[15.9,18.5]],[[-10.2,16.7],[-5.9,18.6],[8.7,21.5],[11.2,22.6],[13.0,24.6],[15.6,31.0],[15.8,32.4],[15.2,34.1],[13.6,35.2],[7.7,36.6],[1.7,37.1],[-4.4,36.7],[-10.3,35.4],[-16.0,33.2],[-21.3,30.2],[-26.1,26.4],[-30.2,22.0],[-33.7,17.0],[-34.1,15.2],[-33.7,13.8],[-32.4,12.5],[-26.2,9.5],[-23.5,9.3],[-20.9,10.2]],[[-8.5,-7.8],[-5.8,-9.9],[-0.9,-11.5],[4.1,-10.7],[7.1,-9.0],[10.3,-5.1],[11.5,-0.1],[11.0,3.3],[8.5,7.8],[5.8,9.9],[0.9,11.5],[-4.1,10.7],[-7.1,9.0],[-10.3,5.1],[-11.5,0.1],[-11.0,-3.3]],[[6.7,-20.6],[6.6,-21.8],[7.4,-22.8],[8.8,-22.9],[9.7,-22.1],[9.8,-20.9],[9.0,-19.9],[7.8,-19.7]],[[-23.2,2.0],[-22.0,2.0],[-21.1,2.8],[-21.1,4.3],[-22.0,5.1],[-23.2,5.1],[-24.1,4.3],[-24.2,3.1]]] },
+};
+// the shell: the chassis's plan with its front wheel pockets opened through the sides (their guard walls drawn on
+// their own, lower), its top flat at 41.9 mm from the rear edge's chamfer to x 54, then one chamfer to the front edge
+WHC.shell = WHC.plan.flatMap(p => p[0] === -79.2 && p[1] === 126.4 ? [p, [-1.2, 126.4], [-1.2, 87.4], [43.9, 87.4], [43.9, 126.4]]
+  : p[0] === 64.6 && p[1] === -126.4 ? [p, [43.9, -126.4], [43.9, -87.4], [-1.2, -87.4], [-1.2, -126.4]] : [p]);
+WHC.top = [[-79.2, 36.8], [-74.2, 41.9], [54, 41.9], [75.6, 4.3]];
+const WHITE = 0xebe9e3, WH_ALU = 0xb9bdc3;
+const whSide = (P, color, metal, y) => ({ side: true, pts: P.pts, holes: P.holes, y0: (y || P.y)[0], y1: (y || P.y)[1], color, metal });
 const WHOPPER = {
   name: "Whopper", archetype: "3 lb vertical hoop spinner: a wide white 4WD slab, two sloping forks ahead, the hoop between tall plates",
-  mass_g: 1341, cog: { x: 10, y: 0, h: 22 }, moi_auto: true,
-  body: { pts: WH.pts, z0: 5, z1: 30 },
-  wheels: [w(19, 116, 42, "L", { w: 20 }), w(-63, 123, 42, "L", { w: 20 }), w(19, -116, 42, "R", { w: 20 }), w(-63, -123, 42, "R", { w: 20 })],
-  linked: false, motors_per_side: 1, wheel_color: 0xd9c4a0,
-  // how it looks (drawing only)
-  look: [{ pts: WH.slab, z0: 5, z1: 17, color: WHITE },
-         { pts: WH.slab, z0: 10, z1: 30, chamfer: 6, color: WHITE },
-         ...[1, -1].map(s => ({ side: true, pts: [[-4, 6], [-4, 28], [42, 28], [42, 6]], holes: [{ c: [19, 17], r: 9 }], y0: s > 0 ? 127 : -132, y1: s > 0 ? 132 : -127, color: WHITE })),
-         ...[1, -1].map(s => ({ pts: whFork(s), ztop: [[55, 36], [80, 36], [204, 4]], zbot: [[55, 30], [80, 30], [204, 0]], color: 0xdedcd5 })),
-         ...[[7, 17], [-17, -7]].map(([y0, y1]) => ({ side: true, pts: whUpright, holes: [{ c: [46, 45], r: 4.5 }, { c: [32, 85], r: 3.5 }], y0, y1, color: 0xf3f1ec })),
-         { pts: [[-50, -22], [-50, 22], [2, 22], [2, -22]], holes: [[[-40, -13], [-8, -13], [-8, 13], [-40, 13]]], z0: 30, z1: 60, color: WHITE },
-         { pts: [[-42, -15], [-42, 15], [-6, 15], [-6, -15]], z0: 30, z1: 55, color: 0x34373d, metal: true }],
-  // the forks' tips rest 1 mm off the floor; their middles are 16 mm up; upside down it lands on the uprights' tops
-  tire: "foam", skids: [{ x: 198, y: 66, type: "steel", gap: 1 }, { x: 198, y: -66, type: "steel", gap: 1 },
-                        { x: 140, y: 68, type: "steel", gap: 16 }, { x: 140, y: -68, type: "steel", gap: 16 },
-                        { x: 32, y: 12, type: "uhmw", gap: 95 }, { x: 32, y: -12, type: "uhmw", gap: 95 }],
-  drive: { motor: "rep_pro_brushless_2006_1900kv_drive_27_1", esc_A: 12, brake: true, drive_V: 0 },
-  battery: { cells: 6, mAh: 550, R_mohm: 45 },
-  weapon: { type: "vertical", x: 46, y: 0, z: 45, d: 84, mass_g: 200, shape: "ring", thick: 12, teeth: 2, dir: 1, color: 0xa47a45, axle_len: 36,
-            motor: "ba2315_1110", motors: 1, ratio: 1.5, esc_A: 60 },
+  mass_g: 1341, cog: { x: 17.7, y: 8.3, h: 34.4 }, moi_gmm2: 8013000, moi_roll: 5617000, moi_pitch: 3570000, moi_auto: false,
+  body: { pts: WHC.body, z0: 4.3, z1: 41.9 },
+  wheels: [w(23.2, 103.7, 48, "L", { w: 20 }), w(-65.3, 103.7, 48, "L", { w: 20 }), w(23.2, -103.7, 48, "R", { w: 20 }), w(-65.3, -103.7, 48, "R", { w: 20 })],
+  linked: true, motors_per_side: 1, wheel_color: 0xd9c4a0,
+  // how it looks (drawing only): the chassis shell (an open tub in the CAD) over a bottom plate (not in the CAD: so
+  // nothing shows from below when it flips) open under the whole weapon bay and the wheels, the front wheels' guard
+  // walls, the forks, the hoop's plates, ears and bearing supports, the motor cover and the weapon motor
+  look: [{ pts: WHC.shell, z0: 4.3, z1: 5.8, color: 0xd6d4ce },
+         { pts: WHC.shell, ztop: WHC.top, zbot: [[0, 5.8]], color: WHITE },
+         ...[1, -1].map(s => ({ side: true, pts: [[-1.2, 4.3], [-1.2, 25.7], [43.9, 25.7], [43.9, 4.3]], y0: s > 0 ? 119.4 : -126.4, y1: s > 0 ? 126.4 : -119.4, color: WHITE })),
+         { pts: WHC.forkL, ztop: WHC.forkTop, zbot: WHC.forkBot, color: 0xdedcd5 },
+         { pts: WHC.forkR, ztop: WHC.forkTop, zbot: WHC.forkBot, color: 0xdedcd5 },
+         whSide(WHC.plateL, WH_ALU, true), whSide(WHC.plateR, WH_ALU, true),
+         whSide(WHC.earL, 0xf3f1ec, false, [29.2, 38.7]), whSide(WHC.earR, 0xf3f1ec, false),
+         whSide(WHC.supL, WHITE, false), whSide(WHC.supR, WHITE, false),
+         { side: true, pts: WHC.cover, y0: 8.6, y1: 37.2, color: WHITE }, { side: true, pts: WHC.cover, y0: -19, y1: -8.9, color: WHITE },
+         { side: true, pts: [...Array(20).keys()].map(i => [-20 + 15.5 * Math.cos(i * Math.PI / 10), 27.8 + 15.5 * Math.sin(i * Math.PI / 10)].map(v => +v.toFixed(1))), y0: -23.4, y1: 27.6, color: 0x34373d, metal: true }],
+  // the fork tips rest 0.2 mm off the floor and meet the walls; the forks' undersides are 2.4 mm up halfway along;
+  // upside down it lands on the ears' tops (and the hoop's rim, 1.6 mm higher)
+  tire: "urethane40", skids: [{ x: 150, y: 70.5, type: "steel", gap: 0.3, wall: true }, { x: 150, y: -52.3, type: "steel", gap: 0.3, wall: true },
+                              { x: 110, y: 70.5, type: "steel", gap: 2.4 }, { x: 110, y: -52.3, type: "steel", gap: 2.4 },
+                              { x: 36, y: 34, type: "steel", gap: 105.6 }, { x: 36, y: -15.8, type: "steel", gap: 105.6 }],
+  drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 80, brake: true, drive_V: 0 },   // 22.6:1 gearbox, 17T to 17T belts; Vortex 80, no limit set
+  battery: { cells: 4, mAh: 850, R_mohm: 35 },
+  weapon: { type: "vertical", x: 48.2, y: 0, z: 56.4, d: 101.6, mass_g: 140, I_override: 1.56e-4, shape: "ring", thick: 7.6, teeth: 1, dir: 1,
+            color: 0xa47a45, axle_len: 80, profile: WHC.hoop, motor: "ba2315_1110", motors: 1, ratio: 1.3, esc_A: 60 },
 };
 
 const ROBOTS = [
@@ -221,22 +239,36 @@ const ROBOTS = [
     sources: { layout: "the owner's top-view picture, scaled from its blade (190 mm assumed, the owner's 7 to 8 in; about +/- 10 %); COG from the owner's mark",
                tire: "owner: foam", mass: "assumed 98.5 % of 3 lb", motors: "assumed (as Zenith's)", battery: "assumed",
                weapon_speed: "pooled 3 lb undercutter tone (none of its own heard yet)", spinup: "pooled class spin-up (none of its own heard yet)" } },
-  { key: "whopper", data: "whopper", base: WHOPPER, weight: 3,
-    sources: { layout: "roborcv's 4K frames of nhrl_oct26_3lb W-9 (overhead at 76.3 s, Blue camera at 76.6 to 77.1 s; no wiki page), scaled to its width (265 mm, the long side of roborcv's overhead footprint, p25 over its 4 fights; about +/- 10 %)",
-               tire: "tan wheels read as foam", mass: "assumed 98.5 % of 3 lb", motors: "assumed (as Pinevictus's)", battery: "assumed",
-               forks: "skids at their tips and middles; the sim does not lift a robot up them yet, so the hoop is taken 8 mm proud of the body (it reads about flush)", cog: "assumed from the parts",
-               weapon_speed: "the 3 lb class's horizontal-axis tone (vertical spinners, drums, beaters; none of its own resolved)", spinup: "pooled class spin-up (none of its own resolved)" } },
+  { key: "whopper", data: "whopper", base: WHOPPER, weight: 3, cad: true,
+    sources: { layout: "the owner's CAD (Whop4r_Assy_2.step): chassis, forks, plates, ears, wheel places, hoop shape and axle",
+               tire: "owner: 48 mm 40A urethane treads over the CAD's 34 mm hubs (40A grip estimated from the measured 20-30A)",
+               mass: "1341 g: the CAD's parts at the owner's materials (TPU chassis, steel hoop, the rest aluminium), catalogue motors and battery, ESCs assumed; the chassis's TPU fill set to make the total",
+               cog: "the CAD's parts summed", moi: "the CAD's parts summed (yaw, roll and pitch about the COG)",
+               motors: "CAD: one Repeat Compact 1806 Mk2 (22.6:1) per side, belted 17T to 17T (1:1) to both wheels; a 2315 weapon motor (1110 KV assumed)",
+               drive_esc: "owner: Vortex 80 ESCs with no current limit set (80 A here: the motor and battery set the current)",
+               battery: "CAD: a 4S 850 mAh pack",
+               weapon: "CAD: hoop inertia 1.56e-4 kg m2 with its pulley, one tooth, belt about 1.3 to 1; weapon ESC limit 60 A assumed; no tone of its own resolved, so its speed is its motor's",
+               forks: "skids at their tips (also meeting walls) and middles; the sim does not lift a robot up them yet" } },
 ];
 // ONLY=<key>[,<key>] fits just those robots: every other robot and the class hit values stay as in src/nhrl_robots.js
 const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null;
 
-// time for the weapon to reach 90 % of its speed limit from rest, robot sitting still
+// time for the weapon to reach 90 % of its speed limit from rest, robot sitting still (with no limit, 90 % of the
+// speed it settles at in 8 s)
 function spinup(S) {
   const R = B.build(S), sim = new P.Sim(R, { arena: 0, ceiling: 0 }); sim.reset({ x: 0, y: 0, psi: 0 });
   for (let i = 0; i < 3000; i++) sim.step({ L: 0, R: 0, W: 0 });
-  const cap = R.weapon.rpm_cap * Math.PI / 30, t0 = sim.t;
+  const t0 = sim.t, tr = [];
+  let cap = R.weapon.rpm_cap * Math.PI / 30;
+  if (!cap) { while (sim.t - t0 < 8) { sim.step({ L: 0, R: 0, W: 1 }); tr.push([sim.t - t0, sim.ww]); } cap = tr[tr.length - 1][1]; const hit = tr.find(p => p[1] >= 0.9 * cap); return hit ? hit[0] : Infinity; }
   while (sim.t - t0 < 6) { sim.step({ L: 0, R: 0, W: 1 }); if (sim.ww >= 0.9 * cap) return sim.t - t0; }
   return Infinity;
+}
+// the weapon's free speed (rpm): where it settles with the trigger held, robot sitting still
+function freeRpm(S) {
+  const sim = new P.Sim(B.build(S), { arena: 0, ceiling: 0 }); sim.reset({ x: 0, y: 0, psi: 0 });
+  for (let i = 0; i < 8000 * 10; i++) sim.step({ L: 0, R: 0, W: 1 });
+  return sim.ww * 30 / Math.PI;
 }
 // best on-the-spot turn with the weapon at speed (any of a few sticks; true yaw rate 0.5 to 1.5 s in), as drivers
 // reach it near the limit: what roborcv's p90 turn rate with the weapon at full speed measures
@@ -291,49 +323,60 @@ for (const RB of ROBOTS) {
     : (RB.weight === 3 && pool3 && pool3.tone_rpm && M.axis === pool3.axis ? pool3.tone_rpm[1] : Dc.tone_rpm_by_axis[M.axis][1]));
   const t90 = M.spinup_t90 ? M.spinup_t90[1] : (RB.weight === 12 && D.robots.maximizer ? D.robots.maximizer.spinup_t90[1] : (RB.weight === 3 && pool3 && pool3.spinup_t90 ? pool3.spinup_t90[1] : 1.0));
   const wm = B.WEAPON_MOTORS[S.weapon.motor], V = S.battery.cells * 3.7;
-  S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
-  // the blade: its mass spins up in the measured time at a typical ESC limit (60 A at 3 lb, 150 A at 12 lb)
-  S.weapon.esc_A = RB.weight === 3 ? 60 : 150;
-  S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
+  // a weapon from the owner's CAD (RB.cad) keeps its own gearing and blade inertia: with no tone of its own,
+  // its speed is what its motor gives, and its spin-up is reported, not fitted
+  if (RB.cad) S.weapon.rpm_cap = 0;
+  else {
+    S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
+    // the blade: its mass spins up in the measured time at a typical ESC limit (60 A at 3 lb, 150 A at 12 lb)
+    S.weapon.esc_A = RB.weight === 3 ? 60 : 150;
+    S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
+  }
   const run = s => Dr.drill(B.build(s), { weight: RB.weight, floor });
   const old = process.env.WEAPON_ONLY && fs.existsSync(OUTF) ? require(OUTF)[RB.key] : null;
-  if (old) { S.drive.adv = old.drive.adv; S.drive.esc_A = old.drive.esc_A; }
+  // a robot built whole from its owner's CAD (RB.cad) is not fitted at all: its fights only check it
+  if (RB.cad) {}
+  else if (old) { S.drive.adv = old.drive.adv; S.drive.esc_A = old.drive.esc_A; }
   else for (let it = 0; it < 2; it++) {                       // speed and launch pull on each other a little: twice
     S.drive.adv = Object.assign({}, S.drive.adv, { G: solve(4, 120, G => { const s = clone(S); s.drive.adv.G = G; return run(s).v99; }, tSpeed, false) });
     S.drive.esc_A = +solve(5, 150, A => { const s = clone(S); s.drive.esc_A = A; return run(s).launch; }, tLaunch, true).toFixed(1);
   }
-  S.drive.adv.G = +S.drive.adv.G.toFixed(2);
+  if (S.drive.adv.G) S.drive.adv.G = +S.drive.adv.G.toFixed(2);
   // traction-limited: even the search's 5 A floor launches further than the robot ever did, so its launches do not
   // set its drive current. A 5 A limit would starve it everywhere else (with a weapon up it cannot break its loaded
   // wheels loose to turn), so it gets a typical drive ESC limit instead (assumed; turning barely changes above 15 A).
   const DRIVE_A = { 3: 20, 12: 40 };
   // (a weapon-only rerun keeps the drive fit, so it keeps that finding too)
-  const tractionLimited = old ? /traction-limited/.test((old.sources || {}).drive_esc || "") : S.drive.esc_A <= 5.5 && run(S).launch > tLaunch * 1.05;   // test_nhrl allows 5 % over
+  const tractionLimited = RB.cad ? false : old ? /traction-limited/.test((old.sources || {}).drive_esc || "") : S.drive.esc_A <= 5.5 && run(S).launch > tLaunch * 1.05;   // test_nhrl allows 5 % over
   if (tractionLimited) S.drive.esc_A = DRIVE_A[RB.weight];
   // a horizontal-axis weapon (vertical disc, drum, beater) heard at speed in enough of its own fights: its blade's
   // angular momentum H sets how fast it can turn with the weapon up (gyro), so the blade is fitted to that turn rate,
   // and the weapon ESC limit to the spin-up time. (The turn rate falls as the blade gets heavier, until the robot
   // tips onto one side in the turn; the search starts below that.)
-  const wup = M.weapon_up_turn && M.weapon_up_turn_n >= 3 && S.weapon.type !== "horizontal" ? M.weapon_up_turn[1] : null;
+  const wup = M.weapon_up_turn && M.weapon_up_turn_n >= 3 && S.weapon.type !== "horizontal" && !RB.cad ? M.weapon_up_turn[1] : null;
   if (wup) {
     S.weapon.esc_A = 150;                                   // spin-up never limits it here: the turn test waits 3 s
     S.weapon.mass_g = Math.round(solve(40, Math.max(80, S.weapon.mass_g), m => { const s = clone(S); s.weapon.mass_g = m; return turnUp(s); }, wup, false, 8));
     S.weapon.esc_A = +solve(5, 150, A => { const s = clone(S); s.weapon.esc_A = A; return spinup(s); }, t90, false).toFixed(1);
   }
   const got = run(S), bounded = [];
+  { const v = M.v99_all.filter(x => x < 8);
+    if (RB.cad && (got.v99 < q(v, 0.25) || got.v99 > Math.max(...v) * 1.05)) bounded.push(`drive: built from CAD, not fitted: its top speed is ${got.v99.toFixed(2)} m/s against ${q(v, 0.25).toFixed(2)} to ${Math.max(...v).toFixed(2)} m/s in its fights (the battery's cell count is read off the CAD's pack size; on 3S it would be about 25 % slower)`); }
+  if (RB.cad && (got.launch < q(M.launch_all, 0.25) || got.launch > tLaunch * 1.05)) bounded.push(`drive: built from CAD, not fitted: it launches ${got.launch.toFixed(2)} m in 0.5 s against ${q(M.launch_all, 0.25).toFixed(2)} to ${tLaunch.toFixed(2)} m in its fights (its drive ESCs run without a current limit)`);
   if (tractionLimited) bounded.push(`drive: even a 5 A limit launches further than this robot ever did (${tLaunch.toFixed(2)} m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed ${DRIVE_A[RB.weight]} A; the sim launches ${got.launch.toFixed(2)} m). Grip is not the limit: 30 lb robots launch ${D.classes["30"].launch[2].toFixed(2)} m at p95 in the 16 ft cage.`);
   if (S.drive.esc_A >= 145) bounded.push("drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones");
   S.note = (RB.pooled ? `Built from roborcv's measurements of ${M.fights} fights by 3 lb horizontal spinners and undercutters (Zenith's own are not processed yet; pulled ${D.pulled}).` :
-    `Built from roborcv's measurements of ${M.fights} NHRL fights (pulled ${D.pulled}).`) +
-    ` Fitted to: top speed ${tSpeed.toFixed(2)} m/s, launch ${tLaunch.toFixed(2)} m in 0.5 s, weapon ${Math.round(rpm)} rpm, spin-up ${t90.toFixed(2)} s.`;
-  S.sources = Object.assign({}, RB.sources, wup
+    RB.cad ? `Built from its owner's CAD; roborcv's measurements of its ${M.fights} NHRL fights (pulled ${D.pulled}) only check it.` :
+    `Built from roborcv's measurements of ${M.fights} NHRL fights (pulled ${D.pulled}).`) + (RB.cad ? ` Its fights: top speed ${tSpeed.toFixed(2)} m/s, launch ${tLaunch.toFixed(2)} m in 0.5 s.` :
+    ` Fitted to: top speed ${tSpeed.toFixed(2)} m/s, launch ${tLaunch.toFixed(2)} m in 0.5 s, weapon ${Math.round(rpm)} rpm, spin-up ${t90.toFixed(2)} s.`);
+  S.sources = Object.assign({}, RB.sources, RB.cad ? {} : wup
     ? { blade_mass: `fitted to its own turning with the weapon at speed: ${wup.toFixed(2)} rad/s p90 over ${M.weapon_up_turn_n} fights (the weapon's angular momentum resists turning)`,
         weapon_esc: `fitted: the current limit that spins that blade up in ${t90.toFixed(2)} s with the assumed motor` }
     : { blade_mass: `fitted: the mass that spins up in ${t90.toFixed(2)} s with the assumed motor at an assumed ${S.weapon.esc_A} A ESC limit` },
     tractionLimited ? { drive_esc: `assumed ${DRIVE_A[RB.weight]} A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)` } : {}); if (bounded.length) S.fit_limits = bounded;
-  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), rpm: Math.round(rpm), t90: +t90.toFixed(3), ...(wup ? { turn_up: +wup.toFixed(2) } : {}) },
-            got: { v99: +got.v99.toFixed(3), launch: +got.launch.toFixed(3), t90: +spinup(S).toFixed(3), ...(wup ? { turn_up: +turnUp(S).toFixed(2) } : {}), acc99: +got.acc99.toFixed(2), dec99: +got.dec99.toFixed(2), turn99: +got.turn99.toFixed(2) } };
-  if (Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
+  S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), ...(RB.cad ? {} : { rpm: Math.round(rpm), t90: +t90.toFixed(3) }), ...(wup ? { turn_up: +wup.toFixed(2) } : {}) },
+            got: { v99: +got.v99.toFixed(3), launch: +got.launch.toFixed(3), t90: +spinup(S).toFixed(3), ...(RB.cad ? { rpm: Math.round(freeRpm(S)) } : {}), ...(wup ? { turn_up: +turnUp(S).toFixed(2) } : {}), acc99: +got.acc99.toFixed(2), dec99: +got.dec99.toFixed(2), turn99: +got.turn99.toFixed(2) } };
+  if (!RB.cad && Math.abs(S.fit.got.t90 / t90 - 1) > 0.1) (S.fit_limits = S.fit_limits || []).push(`weapon: spin-up ${S.fit.got.t90} s, not ${t90.toFixed(2)} s: the blade-mass search ran out of range`);
   out[RB.key] = S;
 }
 // hits, per weight class: the hit size (percent) to the class's measured dv p90, the tooth's lever (hit_lever) to the

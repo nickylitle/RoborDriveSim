@@ -108,8 +108,43 @@
           m = new T.Mesh(new T.ExtrudeGeometry(shapeOf(L), { depth: mm(L.y1 - L.y0), bevelEnabled: false }), mat);
           m.rotation.x = Math.PI / 2; m.position.y = mm(L.y1);                 // shape y -> world z, extruded toward -y
         } else if (L.ztop) {
-          const geo = new T.ExtrudeGeometry(shapeOf(L), { depth: 1, bevelEnabled: false }), a = geo.attributes.position;
-          for (let i = 0; i < a.count; i++) a.setZ(i, lerpX(a.getZ(i) > 0.5 ? L.ztop : L.zbot, a.getX(i)));
+          // top and bottom are flat between the tables' breaks, so the faces are cut at every break: a face spanning one
+          // would tilt the whole top (its corners alone set its plane)
+          const bx = [...new Set([...L.ztop, ...L.zbot].map(p => p[0]))].sort((u, v) => u - v);
+          const ring = h => h.r ? [...Array(24).keys()].map(i => [h.c[0] + h.r * Math.cos(i * Math.PI / 12), h.c[1] + h.r * Math.sin(i * Math.PI / 12)]) : h;
+          const rings = [L.pts, ...(L.holes || []).map(ring)], all = [].concat(...rings);
+          const tris = T.ShapeUtils.triangulateShape(rings[0].map(p => new T.Vector2(p[0], p[1])), rings.slice(1).map(r => r.map(p => new T.Vector2(p[0], p[1]))));
+          const zt = x => lerpX(L.ztop, mm(x)), zb = x => lerpX(L.zbot, mm(x)), pos = [];
+          const clip = (poly, x0, keepAbove) => {                              // Sutherland-Hodgman on one vertical line
+            const out = [];
+            for (let i = 0; i < poly.length; i++) {
+              const P = poly[i], Q = poly[(i + 1) % poly.length], pin = keepAbove ? P[0] >= x0 : P[0] <= x0, qin = keepAbove ? Q[0] >= x0 : Q[0] <= x0;
+              if (pin) out.push(P);
+              if (pin !== qin) { const t = (x0 - P[0]) / (Q[0] - P[0]); out.push([x0, P[1] + t * (Q[1] - P[1])]); }
+            }
+            return out;
+          };
+          const put = (p, z) => pos.push(mm(p[0]), mm(p[1]), z);
+          for (const t of tris) {
+            const tri = t.map(i => all[i]);
+            for (let k = 0; k <= bx.length; k++) {
+              let pc = tri;
+              if (k > 0) pc = clip(pc, bx[k - 1], true);
+              if (k < bx.length && pc.length) pc = clip(pc, bx[k], false);
+              for (let j = 1; j + 1 < pc.length; j++) {
+                put(pc[0], zt(pc[0][0])); put(pc[j], zt(pc[j][0])); put(pc[j + 1], zt(pc[j + 1][0]));
+                put(pc[0], zb(pc[0][0])); put(pc[j + 1], zb(pc[j + 1][0])); put(pc[j], zb(pc[j][0]));
+              }
+            }
+          }
+          for (const r of rings) for (let i = 0; i < r.length; i++) {               // the walls, cut at the breaks too
+            const P = r[i], Q = r[(i + 1) % r.length], cut = [0, 1, ...bx.map(x => (x - P[0]) / (Q[0] - P[0])).filter(t => t > 0 && t < 1)].sort((u, v) => u - v);
+            for (let j = 0; j + 1 < cut.length; j++) {
+              const A = [P[0] + cut[j] * (Q[0] - P[0]), P[1] + cut[j] * (Q[1] - P[1])], B = [P[0] + cut[j + 1] * (Q[0] - P[0]), P[1] + cut[j + 1] * (Q[1] - P[1])];
+              put(A, zb(A[0])); put(B, zb(B[0])); put(B, zt(B[0])); put(A, zb(A[0])); put(B, zt(B[0])); put(A, zt(A[0]));
+            }
+          }
+          const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
           geo.computeVertexNormals(); m = new T.Mesh(geo, mat);
         } else {
           const lz0 = mm(L.z0 !== undefined ? L.z0 : S.body.z0), lz1 = mm(L.z1 !== undefined ? L.z1 : S.body.z1), c = mm(L.chamfer || 0);
@@ -165,6 +200,11 @@
             const side = new T.Mesh(new T.BoxGeometry(b, b, 2 * r), metal); side.position.set(0, s * (t / 2 - b / 2), 0); part.add(side);
           }
           part.add(new T.Mesh(new T.CylinderGeometry(0.004, 0.004, t * 1.3, 12), metal));     // the axle
+        } else if (W.profile) {                                              // its real outline (mm, [x, z] about the axle), from CAD
+          part = new T.Mesh(new T.ExtrudeGeometry(shapeOf(W.profile), { depth: t, bevelEnabled: false }),
+            new T.MeshStandardMaterial({ color: W.color || COL.metal, metalness: 0.8, roughness: 0.35, side: T.DoubleSide }));
+          part.rotation.x = Math.PI / 2; part.position.y = t / 2;              // shape y -> world z, extruded toward -y
+          const axle = new T.Mesh(new T.CylinderGeometry(0.003, 0.003, mm(W.axle_len || 40), 12), metal); wg.add(axle);
         } else if (W.shape === "ring" || W.shape === "tube") {               // a hoop on a cross axle: band, hub, spokes
           const band = new T.MeshStandardMaterial({ color: W.color || COL.metal, metalness: 0.8, roughness: 0.35, side: T.DoubleSide });
           part = new T.Group();

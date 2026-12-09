@@ -17,6 +17,7 @@
     foam:      { label: "Foam (estimate)", muk: 1.0, mus: 1.1, sigp: 0.15, crr: 0.03 },
     tpu:       { label: "Printed TPU, no tread (estimate)", muk: 0.8, mus: 0.9, sigp: 0.10, crr: 0.015 },
     rubber:    { label: "Hard rubber / O-ring (estimate)", muk: 0.9, mus: 1.0, sigp: 0.10, crr: 0.015 },
+    urethane40: { label: "Urethane 40A on painted wood (estimate: harder than the measured 20-30A, so less grip)", muk: 1.4, mus: 1.65, sigp: 0.12, crr: 0.02 },
     cleats:    { label: "Urethane + steel cleats on painted wood (estimate: they bite the wood)", muk: 2.2, mus: 2.7, sigp: 0.06, crr: 0.025 },
   };
   const SKIDS = {
@@ -187,7 +188,7 @@
       linked: !!S.linked, motorsPerSide: S.motors_per_side || 1,
       skids: (S.skids || []).map(q => { const base = SKIDS[q.type] || SKIDS.steel, k = Object.assign({}, base, q.adv || {}); // a hand-set μ keeps the material's static-to-sliding ratio
         if (q.adv && q.adv.muk !== undefined && q.adv.mus === undefined) k.mus = q.adv.muk * base.mus / base.muk;
-        return { x: mm(q.x), y: mm(q.y), z: mm(q.gap || 0), muk: k.muk, mus: k.mus }; }),
+        return { x: mm(q.x), y: mm(q.y), z: mm(q.gap || 0), muk: k.muk, mus: k.mus, wall: !!q.wall }; }),
       tire: { muk: tire.muk, mus: tire.mus, sigp: tire.sigp, vmin: 0.05, crr: tire.crr },
       drive: { kv: da.kv || dm.kv, R: da.R || dm.R, G: da.G || (dm.tangent_d ? tangentRatio(S, dm) : dm.G), eta: da.eta || dm.eta, etab: da.eta || dm.eta,
                Jrot: da.Jrot || dm.Jrot, Imax: S.drive.esc_A, brake: S.drive.brake, vmax: S.drive.drive_V || 0 },
