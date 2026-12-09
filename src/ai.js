@@ -75,15 +75,16 @@
     //   best     the best real drivers: its best fights (p95), 0.12 s to react
     //   peak     no human limits: it sees the opponent as it is now, decides every 10 ms, drives at full stick and turns
     //            as fast as the robot can; only the physics holds it back (motors, grip, gyro, its COG)
-    //   insane   peak, played to win: decides every 5 ms, cruises at full speed, goes again the moment its weapon is
-    //            back up, pounces when the opponent's weapon is down (after a hit, or not yet spun up), and backs out of
-    //            reach after each hit as far as its typical fight does. Pinevictus against a best-AI Flapjack, 5 x 60 s:
-    //            peak dealt 18.6 kJ and took 30.8 kJ (27 s upside down); insane 19.1 kJ and 28.0 kJ (3 s). Coming round
-    //            the side of a spinning weapon instead of into it was tried: it landed a third as many hits
+    //   insane   peak, played to win: goes again the moment its weapon is back up, pounces when the opponent's weapon
+    //            is down (after a hit, or not yet spun up), aims within 12 deg and backs out of reach after each hit as
+    //            far as its typical fight does. After the class hit refit (87a8aff) it is no stronger than peak:
+    //            Pinevictus v a best-AI Flapjack, 5 x 60 s, dealt / took: peak 8.1 / 29.6 kJ; insane with these 7.3 to
+    //            8.0 / 27.7 to 28.9 kJ (each change alone). Deciding every 5 ms (2.6 kJ dealt), cruising at full speed
+    //            (3.6 kJ) and coming round the side of the opponent's weapon (a third of the hits) all made it weaker
     constructor(sim, S, o) {
       const level = (o && o.level) || "typical";
       this.sim = sim; this.o = Object.assign({ reaction: { typical: 0.2, best: 0.12, peak: 0, insane: 0 }[level], weapon: true, level }, o || {});
-      this.dtCmd = level === "insane" ? 0.005 : 0.01;
+      this.dtCmd = 0.01;
       const key = String((S && (S.base || S.nhrl || S.name)) || "").toLowerCase();
       this.chaosRight = !!(sim.c.weapon && CHAOS_RIGHT[key]);
       const R = sim.R, c = sim.c;
@@ -129,7 +130,7 @@
         aimTol: 15 * Math.PI / 180, initiative: 1 });
       if (level === "insane") Object.assign(this.k, {
         from: this.k.from.replace(", peak: its hardware's limits", ", insane: played to win"), level: "insane",
-        cruise: this.vFull, aimTol: 12 * Math.PI / 180, backoff: styleFor(S, R, null, "typical").backoff });
+        aimTol: 12 * Math.PI / 180, backoff: styleFor(S, R, null, "typical").backoff });
       Object.assign(this.k, this.o.knobs || {});
       this.fol = new F.Follower(null, 0.1, this.vFull, { ks: 2.2, kd: 0.06 });
       this.reset();
@@ -167,7 +168,7 @@
       // insane pounces when the opponent's weapon is under 40 % of its top speed: ready at 35 % of its own top energy
       const oW = opp.c.weapon, oR = opp.R;
       if (this.oTop === undefined) this.oTop = oW ? Math.min(oW.motor.kv * oR.battery.V * 2 * Math.PI / 60 / oW.G, oW.rpm_cap > 0 ? oW.rpm_cap * Math.PI / 30 : Infinity) : 0;
-      const pounce = k.level === "insane" && !!oW && Math.abs(opp.ww) < 0.4 * this.oTop;
+      const pounce = k.level === "insane" && k.pounce !== false && !!oW && Math.abs(opp.ww) < 0.4 * this.oTop;
       const wsg = st.upsideDown && me.c.wrev && W && W.type !== "horizontal" ? -1 : 1, wNow = me.ww * wsg;
       const ready = !W || !this.o.weapon || wNow >= Math.sqrt(pounce ? 0.35 : eFrac) * this.wTop
         || (this.wOn !== null && t - this.wOn > 2 * k.spinup && wNow > 0.4 * this.wTop);
