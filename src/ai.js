@@ -75,12 +75,11 @@
     //   best     the best real drivers: its best fights (p95), 0.12 s to react
     //   peak     no human limits: it sees the opponent as it is now, decides every 10 ms, drives at full stick and turns
     //            as fast as the robot can; only the physics holds it back (motors, grip, gyro, its COG)
-    //   insane   peak, played to win: goes again the moment its weapon is back up, pounces when the opponent's weapon
-    //            is down (after a hit, or not yet spun up), aims within 12 deg and backs out of reach after each hit as
-    //            far as its typical fight does. After the class hit refit (87a8aff) it is no stronger than peak:
-    //            Pinevictus v a best-AI Flapjack, 5 x 60 s, dealt / took: peak 8.1 / 29.6 kJ; insane with these 7.3 to
-    //            8.0 / 27.7 to 28.9 kJ (each change alone). Deciding every 5 ms (2.6 kJ dealt), cruising at full speed
-    //            (3.6 kJ) and coming round the side of the opponent's weapon (a third of the hits) all made it weaker
+    //   insane   for now plays exactly as peak. No knob change beat peak (6994bb8, Pinevictus v a best-AI Flapjack,
+    //            5 x 60 s, every hit counted, dealt / taken): peak 19.1 / 28.1 kJ (0.68); aim 12 deg, backing off as its
+    //            typical fight and pouncing when the opponent's weapon is down 17.9 / 30.2 (0.59); those plus deciding
+    //            every 5 ms and cruising at full speed 16.1 / 32.4 (0.50); coming round the side of the opponent's
+    //            weapon landed a third as many hits. The pounce stays as a knob (k.pounce, off by default)
     constructor(sim, S, o) {
       const level = (o && o.level) || "typical";
       this.sim = sim; this.o = Object.assign({ reaction: { typical: 0.2, best: 0.12, peak: 0, insane: 0 }[level], weapon: true, level }, o || {});
@@ -130,7 +129,7 @@
         aimTol: 15 * Math.PI / 180, initiative: 1 });
       if (level === "insane") Object.assign(this.k, {
         from: this.k.from.replace(", peak: its hardware's limits", ", insane: played to win"), level: "insane",
-        aimTol: 12 * Math.PI / 180, backoff: styleFor(S, R, null, "typical").backoff });
+        pounce: false });
       Object.assign(this.k, this.o.knobs || {});
       this.fol = new F.Follower(null, 0.1, this.vFull, { ks: 2.2, kd: 0.06 });
       this.reset();
