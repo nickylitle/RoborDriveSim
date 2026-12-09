@@ -146,7 +146,8 @@ const THREE = {
 //  - the chassis comes out at 32 % of solid TPU for 1341 g in all: a printed shell with infill. The COG is 17.7 mm ahead
 //    of the chassis centre, 8.3 mm left (the weapon motor and its pulley are on the left) and 34.4 mm up
 //  - the hoop, its pulley, spacers and bearing races about the axle: 1.56e-4 kg m2 (the hoop alone 1.42e-4); one tooth
-//    at 50.8 mm, the rest of the ring at 44 mm; belted from the 2315 at about 1.3 to 1 (belt pitch radii 18.7 and 14.2)
+//    at 50.8 mm, the rest of the ring at 44 mm; belted from the 2315 at 1.2 to 1 (pulleys 33.3 and 27.6 mm across, about 36T
+//    and 30T HTD 3M, from circles fitted to the belt's two wraps)
 //  - drive: one Repeat Compact 1806 per side, belted to both wheels of its side
 // The forks stay out of the body's outline (the sim does not lift a robot up them yet, so in the outline they would
 // hold every robot off the hoop); their tips are skids that also meet the walls and the ceiling
@@ -201,7 +202,11 @@ const WHOPPER = {
   drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 80, brake: true, drive_V: 0 },   // 22.6:1 gearbox, 17T to 17T belts; Vortex 80, no limit set
   battery: { cells: 4, mAh: 850, R_mohm: 35 },
   weapon: { type: "vertical", x: 48.2, y: 0, z: 56.4, d: 101.6, mass_g: 140, I_override: 1.56e-4, shape: "ring", thick: 7.6, teeth: 1, dir: 1,
-            color: 0xa47a45, axle_len: 80, profile: WHC.hoop, motor: "ba2315_1110", motors: 1, ratio: 1.3, esc_A: 60 },
+            color: 0xa47a45, axle_len: 80, profile: WHC.hoop, motor: "ba2315_1110", motors: 1, ratio: 1.2, esc_A: 60,
+            // its tip held at 250 mph (owner, to confirm with the builder): 21,000 rpm at the tooth's 50.8 mm (the cap is a soft
+            // governor that settles about 2 % under it, so it is set at 21,400). The 2315's KV is
+            // not known: 2000 lets it get there through the 1.2:1 belt on 4S (its winding resistance scaled as 1 / KV^2)
+            rpm_cap: 21400, adv: { kv: 2000, R: +(0.158 * (1110 / 2000) ** 2).toFixed(4) } },
 };
 
 const ROBOTS = [
@@ -244,10 +249,10 @@ const ROBOTS = [
                tire: "owner: 48 mm 40A urethane treads over the CAD's 34 mm hubs (40A grip estimated from the measured 20-30A)",
                mass: "1341 g: the CAD's parts at the owner's materials (TPU chassis, steel hoop, the rest aluminium), catalogue motors and battery, ESCs assumed; the chassis's TPU fill set to make the total",
                cog: "the CAD's parts summed", moi: "the CAD's parts summed (yaw, roll and pitch about the COG)",
-               motors: "CAD: one Repeat Compact 1806 Mk2 (22.6:1) per side, belted 17T to 17T (1:1) to both wheels; a 2315 weapon motor (1110 KV assumed)",
+               motors: "CAD: one Repeat Compact 1806 Mk2 (22.6:1) per side, belted 17T to 17T (1:1) to both wheels; a 2315 weapon motor (2000 KV assumed: see weapon)",
                drive_esc: "owner: Vortex 80 ESCs with no current limit set (80 A here: the motor and battery set the current)",
                battery: "owner: 4S; CAD: an 850 mAh pack",
-               weapon: "CAD: hoop inertia 1.56e-4 kg m2 with its pulley, one tooth, belt about 1.3 to 1; weapon ESC limit 60 A assumed; no tone of its own resolved, so its speed is its motor's",
+               weapon: "CAD: hoop inertia 1.56e-4 kg m2 with its pulley, one tooth, belted 1.2 to 1 (about 36T to 30T); weapon ESC limit 60 A assumed; its speed capped at 21,000 rpm, a 250 mph tip (owner, to confirm with the builder; no tone of its own resolved)",
                forks: "skids at their tips (also meeting walls) and middles; the sim does not lift a robot up them yet" } },
 ];
 // ONLY=<key>[,<key>] fits just those robots: every other robot and the class hit values stay as in src/nhrl_robots.js
@@ -325,7 +330,7 @@ for (const RB of ROBOTS) {
   const wm = B.WEAPON_MOTORS[S.weapon.motor], V = S.battery.cells * 3.7;
   // a weapon from the owner's CAD (RB.cad) keeps its own gearing and blade inertia: with no tone of its own,
   // its speed is what its motor gives, and its spin-up is reported, not fitted
-  if (RB.cad) S.weapon.rpm_cap = 0;
+  if (RB.cad) S.weapon.rpm_cap = RB.base.weapon.rpm_cap || 0;
   else {
     S.weapon.rpm_cap = Math.round(rpm); S.weapon.ratio = +((wm.kv * V) / (1.3 * rpm)).toFixed(3);
     // the blade: its mass spins up in the measured time at a typical ESC limit (60 A at 3 lb, 150 A at 12 lb)

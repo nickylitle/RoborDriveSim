@@ -235,8 +235,8 @@
         brake: W.brake !== false, brake_A: W.brake_A || 0.15 * (W.esc_A || 40),
       };
       // air drag: about 3 % of the motor's stall-limited torque at the theoretical top speed
-      const wtop = (wm.kv * V * 2 * Math.PI / 60) / (W.ratio || 1);
-      const Tlim = (W.motors || 1) * (60 / (2 * Math.PI * wm.kv)) * (W.esc_A || 40) * (W.ratio || 1);
+      const wtop = ((wa.kv || wm.kv) * V * 2 * Math.PI / 60) / (W.ratio || 1);
+      const Tlim = (W.motors || 1) * (60 / (2 * Math.PI * (wa.kv || wm.kv))) * (W.esc_A || 40) * (W.ratio || 1);
       R.weapon.drag = wa.drag !== undefined ? wa.drag : 0.03 * Tlim / (wtop * wtop);
       if (W.type === "horizontal") {
         R.weaponFootprint = [];
