@@ -30,7 +30,9 @@
   // robots that chaos self-right (owner, 2026-12-08): weapon flat out and the drive jabbing until it lands upright.
   // Sim test (6 tumbled starts, Pinevictus): weapon full forward and the drive jabbing forward / back every 0.4 s
   // righted it 6 of 6, in 1.1 to 3.9 s; the weapon alone or the jabs alone never did; reversed weapon 2 of 6
-  const CHAOS_RIGHT = { pinevictus: true };
+  // Whopper (owner, 2026-12-08): the same, 6 of 6 in 0.7 s; there the jabs alone right it too (0.5 s), the hoop alone
+  // (21000 rpm) does not: it settles inverted at 30 deg pitch
+  const CHAOS_RIGHT = { pinevictus: true, whopper: true };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
   // level "typical": the median fight. "best": its best fights (p95 for speeds, turns, going first and driving in, p5 for
