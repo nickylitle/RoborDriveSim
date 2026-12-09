@@ -152,6 +152,7 @@
     // first: it is fixed to B through its bearing, so B takes the impulse; its spin is not changed). Each gives the
     // point nearest a point l (l itself if inside)
     const S = liftSolid(B), qBc = qconj(B.q);
+    let seek = null;
     const parts = [l => { const xy = nearestInSolid(l[0], l[1], S); return [xy[0], xy[1], Math.max(S.zlo, Math.min(S.zhi, l[2]))]; }];
     if (B.c.weapon) {
       // B's weapon: along its width, the place nearest A's blade that lies in A's blade's plane. The point nearest A's
@@ -160,22 +161,26 @@
       const bW = B.c.weapon, n = B.c.waxis, aB = qrot(qBc, a), slab = W.thick / 2 + 0.002;
       const onDisc = (l, off) => { const e = sub(l, add(B.c.wc, mul(n, off))), inP = sub(e, mul(n, dot(e, n))), r = norm(inP);
         return add(add(B.c.wc, mul(n, off)), r > bW.radius ? mul(inP, bW.radius / r) : inP); };
-      parts.push(l => {
-        const off0 = Math.max(-bW.thick / 2, Math.min(bW.thick / 2, dot(sub(l, B.c.wc), n)));
-        let best = onDisc(l, off0), bs = Infinity;
+      // the plain nearest point (what the struck face's normal comes from: from the searched point it read the face
+      // edge-on, every strike glanced, and a still Whopper's hoop was ground at for seconds instead of struck, owner)
+      const nearW = l => onDisc(l, Math.max(-bW.thick / 2, Math.min(bW.thick / 2, dot(sub(l, B.c.wc), n))));
+      parts.push(nearW);
+      // where A's tooth meets it (for finding the contact only)
+      seek = l => {
+        let best = nearW(l), bs = Infinity;
         for (let i = 0; i <= 8; i++) {
           const pt = onDisc(l, -bW.thick / 2 + bW.thick * i / 8), d = sub(pt, l), ax = dot(d, aB);
           if (Math.abs(ax) > slab) continue;
           const r0 = norm(sub(d, mul(aB, ax))); if (r0 < bs) { bs = r0; best = pt; }
         }
         return best;
-      });
+      };
     }
     // the part whose point nearest the blade's centre is inside the tip's circle (the closest one if both are)
     const lc = qrot(qBc, sub(cw, B.p));
     let best = null;
     for (const near of parts) {
-      const qp = add(B.p, qrot(B.q, near(lc))), d = sub(qp, cw), ax = dot(d, a), rad0 = sub(d, mul(a, ax)), r0 = norm(rad0);
+      const qp = add(B.p, qrot(B.q, (near !== parts[0] && seek ? seek : near)(lc))), d = sub(qp, cw), ax = dot(d, a), rad0 = sub(d, mul(a, ax)), r0 = norm(rad0);
       if (Math.abs(ax) > W.thick / 2 + 0.004 || r0 > W.radius || r0 < 0.25 * W.radius) continue;
       if (!best || r0 < best.r0) best = { near, ax, rad0, r0, pi: parts.indexOf(near) };
     }
@@ -206,6 +211,10 @@
     const vA = add(A.v, cross(qrot(q, A.w), rA));
     const vB = add(add(B.v, cross(qrot(B.q, B.w), rB)), onW ? cross(mul(bA, B.ww), sub(tp, bcw)) : [0, 0, 0]);
     const vrel = sub(add(mul(tdir, ws * rr), vA), vB);  // the tooth against B there
+    // on B's weapon, a tooth that B's blade outruns does not strike: B's blade is the one striking there (its own
+    // toothHit), and the push goes its way. Before, Pinevictus's tooth (46 m/s up) on Whopper's hoop (87 m/s up)
+    // threw Whopper up along the tooth's way, where the hoop drags the beater up
+    if (onW && dot(vrel, tdir) <= 0) return null;
     // how hard each body resists a push along e (inverse effective mass): B at the tooth, the blade (it only turns),
     // and A, which takes the push at the bearing and the moment the blade does not (moOf, as applied below): how fast
     // that moves the tooth along e (the chassis' turn included). With the bearing's lever alone, a push along the
