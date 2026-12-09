@@ -167,7 +167,9 @@
         const r = mm(q.d / 2), w = mm(q.w || 16), wg = new T.Group();
         const tire = new T.Mesh(new T.CylinderGeometry(r, r, w, 28), new T.MeshStandardMaterial({ color: S.wheel_color || (q.driven ? COL.wheel : 0x3a3f4a), roughness: 0.8, emissive: 0x000000 }));
         tire.castShadow = true; wg.add(tire);
-        const spoke = new T.Mesh(new T.BoxGeometry(r * 1.7, w * 1.04, r * 0.16), new T.MeshBasicMaterial({ color: COL.red }));
+        // a coloured hub (S.hub_color), its spoke drawn across the hub only; else a red spoke across the wheel
+        if (S.hub_color) wg.add(new T.Mesh(new T.CylinderGeometry(r * 0.62, r * 0.62, w * 1.04, 20), new T.MeshStandardMaterial({ color: S.hub_color, roughness: 0.6 })));
+        const spoke = new T.Mesh(new T.BoxGeometry(r * (S.hub_color ? 0.9 : 1.7), w * 1.06, r * 0.16), new T.MeshBasicMaterial({ color: S.hub_color ? 0xf4f4f4 : COL.red }));
         wg.add(spoke);
         wg.position.set(mm(q.x), mm(q.y), r); g.add(wg);
         wg.rotation.order = "ZYX"; wg.rotation.z = -(q.y < 0 ? -1 : 1) * (q.toe || 0) * Math.PI / 180;   // toe: front of the wheel in
@@ -216,8 +218,9 @@
           for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n + Math.PI / 2, tooth = new T.Mesh(new T.BoxGeometry(0.008, t * 1.05, 0.008), band); tooth.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); spin.add(tooth); }
           const axle = new T.Mesh(new T.CylinderGeometry(0.003, 0.003, mm(W.axle_len || 40), 12), metal); wg.add(axle);
         } else {
-          part = new T.Mesh(new T.CylinderGeometry(r, r, t, 48), metal);       // axis y: across the robot
+          part = new T.Mesh(new T.CylinderGeometry(r, r, t, 48), W.color ? new T.MeshStandardMaterial({ color: W.color, metalness: 0.35, roughness: 0.35 }) : metal);       // axis y: across the robot
           for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n, tooth = new T.Mesh(new T.BoxGeometry(0.014, t * 1.1, 0.014), teethM); tooth.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); spin.add(tooth); }
+          if (W.hub_color) spin.add(new T.Mesh(new T.CylinderGeometry(r * 0.36, r * 0.36, t * 2.2, 24), new T.MeshStandardMaterial({ color: W.hub_color, metalness: 0.5, roughness: 0.4 })));
         }
         part.castShadow = true; spin.add(part);
         // a blur disc when it is fast
@@ -232,7 +235,10 @@
             const bar = new T.Mesh(new T.BoxGeometry(mm(A.len) + aw, mm(A.plate || 6), aw), am);
             bar.position.set(mm(A.len) / 2, s * (t / 2 + mm(A.plate || 6) / 2 + 0.001), 0); bar.castShadow = true; armG.add(bar);
           }
-          const hub = new T.Mesh(new T.CylinderGeometry(aw * 0.6, aw * 0.6, t + 2 * mm(A.plate || 6) + 0.004, 16), am); armG.add(hub);
+          // the pivot's hub, and the saw's hub between the plates
+          const hm = A.hub_color ? new T.MeshStandardMaterial({ color: A.hub_color, roughness: 0.6 }) : am;
+          const hub = new T.Mesh(new T.CylinderGeometry(mm(A.hub_d || 14) / 2, mm(A.hub_d || 14) / 2, mm(A.hub_w || 30), 20), hm); armG.add(hub);
+          const sh = new T.Mesh(new T.CylinderGeometry(aw * 0.55, aw * 0.55, t + 2 * mm(A.plate || 6) + 0.006, 16), hm); sh.position.x = mm(A.len); armG.add(sh);
           if (A.ears) for (const s of [-1, 1]) {                             // Usagi's two loop "ears" on the arm's back
             const ear = new T.Mesh(new T.TorusGeometry(mm(17), mm(3.5), 8, 20, Math.PI), am);
             ear.rotation.x = Math.PI / 2; ear.rotation.y = -0.35;

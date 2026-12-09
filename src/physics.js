@@ -642,7 +642,7 @@
       const tdir = mul(cross(a, rad), sg / rr);          // where the tooth is going there
       const rR = sub(qp, this.p), vR = add(this.v, cross(qrot(q, this.w), rR));
       // the box turns with hit_lever of the tooth's sideways offset from its centre (as a struck robot: match.js)
-      const lev = W.hit_lever !== undefined ? W.hit_lever : 1, rT0 = sub(qp, T.p), rT = [lev * rT0[0], lev * rT0[1], rT0[2]];
+      const lev = W.hit_lever !== undefined ? W.hit_lever : 1, rT0 = sub(qp, T.p), rT = mul(rT0, lev);
       const vT = add(T.v, cross(qrot(T.q, T.w), rT));
       // the tooth's speed against the box there, and how hard each body resists a push along a direction (inverse
       // effective mass): the box, the blade (it only turns: what the push does about its axle), the robot behind the bearing

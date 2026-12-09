@@ -77,7 +77,10 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
   // real hits launch a robot
   // (12 lb left out for now, owner 2026-12-08: its hit values predate the weapon-on-weapon change in match.js and wait
   // for a refit; put [12, ["buzzzzkill", "maximizer"]] back with it)
-  for (const [wc, keys] of [[3, ["pinevictus", "zenith", "three"]]]) {
+  // the same robots the fit uses: every NHRL robot of the class but a hammer saw (its cuts take the class's hit values,
+  // they do not set them)
+  const fitMix = wc => Object.keys(B.PRESETS).filter(k => B.PRESETS[k].nhrl && B.weightClass(B.PRESETS[k].mass_g) === wc && !(B.PRESETS[k].weapon || {}).arm);
+  for (const [wc, keys] of [[3, fitMix(3)]]) {
     const dv = [], rise = [], flip = [], dyaw = [], targets = keys.concat(wc === 3 ? ["flapjack"] : []).map(k => B.build(B.PRESETS[k]));
     keys.forEach((k, i) => { const r = Dr.hitsOn(B.build(B.PRESETS[k]), targets, 48, 1 + 1000 * i); dv.push(...r.dv); rise.push(...r.rise); flip.push(...r.flip); dyaw.push(...r.dyaw); });
     const C = D.classes[String(wc)], dv90 = M.pct(dv, 90), yaw50 = M.pct(dyaw, 50), real = C.throws.launch / C.throws.hits;

@@ -19,10 +19,14 @@ Nothing to install, no internet needed: it is one page and plain JavaScript (thr
 
 ## Set up your robot
 
-Press **Setup**. It works in three steps:
+Press **Setup**. It works in four steps:
 
 1. **Pick a robot:** click one of the stock robots (drawn from above).
-2. **Your hardware:** type in the real parts, and it works out the rest:
+2. **Your controller:** RC transmitter, game pad or analog keyboard. Plug a controller in and move a stick: the sim
+   picks the kind by itself (a game pad says so in its name; anything else is taken for a radio, wired tank, CH1 left,
+   CH2 right, CH3 weapon, CH4 arm). Every channel's live bar shows which one moves; changes apply as you make them.
+   The chip at the top right says what drives the robot now; click it to come here.
+3. **Your hardware:** type in the real parts, and it works out the rest:
 
 | You enter | It works out |
 |---|---|
@@ -31,7 +35,7 @@ Press **Setup**. It works in three steps:
 
    "What that gives you" under the inputs shows the results as you type.
    **Back to stock** undoes every knob. Your controls stay when you switch robots.
-3. **Controls and arena:** driving curves, the controller / radio map, the arena and the target box.
+4. **Driving feel and arena:** driving curves, the arena and the target box.
 
 | Stock robot | Layout |
 |---|---|
@@ -40,18 +44,20 @@ Press **Setup**. It works in three steps:
 | Maximizer (12 lb) | thagomizer: wedge box, two toed-in wheels, a Hardox key blade at the end of a long tail |
 | Pinevictus (3 lb) | beater: low 4WD rectangle, a steel loop beater in a slot at the front, hinged forks, UHMW "bunny ears" it rides on upside down |
 | Zenith (3 lb) | wheeled undercutter: a T, wheels in rounded end caps on a wide rear bar, a 140 mm blade at the front of a neck |
+| TurboFIEND (3 lb) | wide vertical spinner: a wide red 2WD box, a 72 mm two-tooth disc in a slot at the front middle, two long forks down to the floor |
+| Usawgi (3 lb) | hammer saw, as it ran in December 2026: a low white chassis, four wheels belt-linked in pairs, two long orange forks, a black ramp between them, a 76 mm one-tooth saw on an arm that rests folded back and swings 168 degrees over the top (radio CH4) |
 | Whopper (3 lb) | vertical hoop spinner, built from its owner's CAD: a white TPU 4WD slab much wider than long, 48 mm 40A urethane wheels, two forks sloping from its top to the floor ahead, a 102 mm one-tooth hoop between two tall plates, one belted drive motor per side |
 
 The real NHRL robots are built from roborcv's measurements of their fights (see below); their layouts come
-from CAD (Buzzzz-Kill, Whopper) or photos (sizes about ±20 %; Pinevictus's overall size is roborcv's overhead
-footprint). Whopper's mass, centre of mass, inertia, hoop and belt ratio are its CAD's too, so only its drive gearing
+from CAD (Buzzzz-Kill, Whopper) or photos and fight video (sizes about ±20 %; Pinevictus's overall size is roborcv's overhead
+footprint; TurboFIEND from its wiki photo, Usawgi from the event's mobile-camera close-ups). Whopper's mass, centre of mass, inertia, hoop and belt ratio are its CAD's too, so only its drive gearing
 and current are fitted to its fights. No weapon tone of Zenith's own has been resolved yet, so its weapon speed and
 spin-up are its class's. The sim does not lift a robot up Whopper's forks yet (their tips do meet the walls).
 
 **Building your own:** open **Edit every number** at the bottom of Setup. It has every position, wheel, skid, motor and
 weapon field. Measure in mm from one point on your robot (the drive axle centre is handy), x forward and y left;
 heights are above the floor. Tick **advanced** for motor constants, tire curve, pack resistance and weapon inertia.
-**Save** keeps a robot in your browser; **Export** and **Import** move it around as a `.robot.json` file.
+**Save to my robots** keeps a robot in your browser; **Download** and **Open file** move it around as a `.robot.json` file.
 
 ## Motors
 
@@ -87,11 +93,11 @@ published free speed.
 
 Ctrl+W closes a browser tab and no page can block it, so the sim asks "Leave site?" first. Click **Cancel** to keep driving.
 
-**RC transmitter (EdgeTX / OpenTX, e.g. Radiomaster):** plug the radio in by USB and pick "USB Joystick (HID)". In
-Setup, open "Analog keyboard / controller map", choose the drive channels (steering + throttle mixed in the sim, or left +
-right already mixed on the radio), the weapon channel (-100 % off, +100 % full), tick "reversed" on any that run
-backwards, and press "Use the radio". Set the sim's rates to 100 % and expo to 0 % so the radio's own curves aren't
-applied twice.
+**RC transmitter (EdgeTX / OpenTX, e.g. Radiomaster):** plug the radio in by USB, pick "USB Joystick (HID)" and
+move a stick. The sim takes it for a radio wired the usual way (tank: CH1 left, CH2 right, CH3 weapon -100 % off to
++100 % full, CH4 a hammer saw's arm). If yours differs, change it in **Setup → 2 · Your controller**: drive mode,
+channels and "reversed" take effect at once. With a radio the sim passes the channels straight through (rates 100 %,
+expo 0 %), so the radio's own curves apply once.
 
 **After a hit:** the weapon stays where you leave it: a hit does not switch it off. Switch it off yourself (Space, or
 your weapon channel) and, with "ESC brakes the weapon when off" in Setup, the ESC's drag brake slows the blade.
@@ -103,7 +109,7 @@ throttle (10 % a notch), left click switches the weapon on / off. **Esc** lets t
 
 **Analog keyboards** (Wooting, Razer Huntsman V3 Pro, Keychron HE and similar): browsers cannot read how far a key is
 pressed, but in the keyboard's gamepad mode (Wootility: Xbox or classic controller; Razer Synapse; Keychron Launcher)
-it shows up as a controller, which they can. Turn that on, then in **Setup → Analog keyboard / controller map** press
+it shows up as a controller, which they can. Turn that on, then in **Setup → 2 · Your controller → Analog keyboard** press
 **Learn** beside each control and press its key all the way, then let go. Each control reads from where its stick or
 trigger rests to where a full press takes it, so any layout works (XInput sticks, DirectInput axes, analog triggers).
 Leave "ignore ordinary key presses" on: analog boards send the normal key too, which would read full the moment the key
@@ -170,7 +176,9 @@ roborcv measures NHRL fights from BrettZone video and audio. The sim uses its nu
    random (at 3 lb, Flapjack is a target too): the hit size (`hit_take`, the share of the blade's energy one tooth
    can take), so the struck robot's dv p90 is roborcv's measured p90; the tooth's lever (`hit_lever`, the share of
    its sideways offset from the struck robot's COG that turns it: a real tooth bites in and armour crushes, so the
-   load acts nearer the face's middle), so the struck robot spins at roborcv's measured p50; and a caught tooth's
+   load acts nearer the face's middle; it softens the tipping as well as the turn: a low undercutter tooth at the
+   struck robot's bottom edge tipped it over far more often than real hits launch robots), so the struck robot spins
+   at roborcv's measured p50; and a caught tooth's
    grip (`catch_mu`), so the share of hits that throw a robot matches the launches roborcv logged per measured hit.
    Every robot in that class uses them, so a heavier or faster blade still hits harder. With the bare tooth point
    as the lever, struck 3 lb robots spun at twice the real rate, and Pinevictus's beater gyro turned that spin into
@@ -293,6 +301,11 @@ The big-wheel archetype also shows the drive-while-spinning-up effect harder. Sp
 round; its big wheels are gyros, so the yaw rolls it onto one wheel. Spin up first, then drive, and it is fine.
 
 ## Limits
+
+- A hammer saw's arm (Usawgi) is a joint driven by a geared DC motor (stall torque, free speed, holding when the
+  stick is centred). What its saw touches pushes the arm back; a bite flings it up. Its swing time (0.15 s for 168
+  degrees) and stall torque (1.2 N m) are assumed: no arm speeds are measured yet. Its forks and ramp are not solid
+  yet, so an opponent does not ride up onto them.
 
 - A flat, rigid floor and walls. Contacts are springs and dampers (tires 20 kN/m, metal 200 kN/m). A hit is an
   impulse at one tooth, not a deformation.
