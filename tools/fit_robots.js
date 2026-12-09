@@ -182,52 +182,81 @@ const TURBO = {
             motor: "rep_2207_antweight_battle_ready_hubmotor_1800kv", motors: 1, ratio: 1.5, esc_A: 50 },
 };
 
-// Usawgi ("Usagi", a hammer saw), as it ran at NHRL in December 2026: from close-ups on the event's mobile cameras
-// (its fight with Pinevictus, nhrl_dec26pro_3lb; also May 2026). No CAD and no footprint from roborcv, so sizes are
-// scaled from those frames against its wheels and the cage floor's markings (about +/- 20 %; roborcv's low cameras
-// put it 0.12 m tall). A low white TPU chassis; four red-tyred wheels with mint hubs at the back, belt-linked in pairs
-// (one Just 'Cuz Blitz Lite a side: wiki); a long orange TPU fork down each side to the floor ahead; between them a
-// black ramp up from a black comb at the floor. The arm pivots on a big mint hub in the middle of the chassis and
-// rests folded back, the saw up over the tail between two white posts; swung, it comes about 165 degrees over the top
-// and down onto whatever is on the forks. The forks and ramp are drawn and their tips meet the floor and walls
-// (skids), but they are not a solid an opponent drives onto (ground game: not modelled yet). The arm's speed and
-// torque are assumed. Battery 4S 530 mAh LiHV (wiki). The saw's speed: the class's median vertical-spinner tone
-const USAWGI = {
-  name: "Usawgi", archetype: "3 lb hammer saw: a low white 4WD chassis, two long orange forks, a saw on an arm that rests folded back and swings over the top",
-  mass_g: 1350, cog: { x: -35, y: 0, h: 32 }, moi_auto: true,
-  body: { pts: [[-122, 48], [-122, -48], [42, -48], [42, 48]], z0: 6, z1: 38 },
-  wheels: [w(-102, 69, 40, "L", { w: 18 }), w(-58, 69, 40, "L", { w: 18 }), w(-102, -69, 40, "R", { w: 18 }), w(-58, -69, 40, "R", { w: 18 })],
-  linked: true, motors_per_side: 1, wheel_color: 0xd8344f, hub_color: 0x86e3c8,
-  // how it looks (drawing only): the white chassis with a red and white label on top; the white block under the pivot;
-  // the two white posts at the back the saw rests between; the black ramp and its cheeks, the black comb at its foot;
-  // the orange forks, each with a black bunny face
-  look: (() => {
-    const white = 0xf2f2f0, black = 0x1d1d1f, orange = 0xff6a1a;
-    return [{ pts: [[-122, 48], [-122, -48], [42, -48], [42, 48]], z0: 6, z1: 38, chamfer: 3, color: white },
-            { pts: [[-112, 30], [-112, -30], [-70, -30], [-70, 30]], z0: 38, z1: 38.6, color: 0xd8344f },
-            { pts: [[-108, 22], [-108, -22], [-76, -22], [-76, 22]], z0: 38.6, z1: 39, color: white },
-            { side: true, pts: [[-8, 38], [30, 38], [24, 58], [-2, 58]], y0: -38, y1: 38, color: white },
-            ...[1, -1].map(s => ({ side: true, pts: [[-104, 38], [-66, 38], [-70, 84], [-86, 96], [-100, 84]], y0: s > 0 ? 9 : -17, y1: s > 0 ? 17 : -9, color: white })),
-            { side: true, pts: [[42, 6], [116, 3], [118, 7], [50, 54], [40, 54]], y0: -40, y1: 40, color: black },
-            ...[1, -1].map(s => ({ side: true, pts: [[40, 6], [118, 3], [50, 56], [40, 56]], y0: s > 0 ? 40 : -44, y1: s > 0 ? 44 : -40, color: black })),
-            ...[-30, -15, 0, 15, 30].map(y => ({ pts: [[108, y - 3], [108, y + 3], [128, y + 3], [128, y - 3]], z0: 0.5, z1: 7, color: black })),
-            ...[1, -1].map(s => ({ side: true, pts: [[-36, 8], [-36, 30], [-10, 32], [152, 3], [152, 0.5], [110, 0.5]], y0: s > 0 ? 55 : -77, y1: s > 0 ? 77 : -55, color: orange })),
-            ...[1, -1].map(s => ({ side: true, pts: [[38, 19], [52, 15], [44, 26]], y0: s > 0 ? 77 : -77.6, y1: s > 0 ? 77.6 : -77, color: black }))];
-  })(),
-  // the forks' tips on the floor (1 mm up: the wheels carry it; they meet walls too)
-  tire: "urethane", skids: [{ x: 150, y: 66, type: "uhmw", gap: 1, wall: true }, { x: 150, y: -66, type: "uhmw", gap: 1, wall: true }],
-  drive: { motor: "jus_blitz_lite_1604_2850kv", esc_A: 10, brake: true, drive_V: 0 },
-  battery: { cells: 4, mAh: 530, R_mohm: 50 },
-  // the saw: 76 mm, one hooked tooth, about 60 g of thin steel with an orange hub (assumed mass), on a direct-drive hub
-  // motor at the arm's end. The arm: pivot 10 mm ahead of the chassis' middle, 62 mm up; 85 mm to the saw's axle; it
-  // rests at 150 degrees (folded back, the saw up over the tail) and stops at -18 (the saw meets the floor first, at
-  // about -16, 92 mm ahead of the pivot). x, z: where the saw strikes, swung down (the drills and the AI read where its
-  // weapon is from these)
-  weapon: { type: "vertical", x: 92, y: 0, z: 38, d: 76, mass_g: 60, shape: "disc", thick: 4, teeth: 1, dir: 1, color: 0xc9ced3, hub_color: 0xe0662a,
-            motor: "rep_2207_antweight_battle_ready_hubmotor_2400kv", motors: 1, ratio: 1, esc_A: 40,
-            arm: { px: 10, pz: 62, len: 85, lo_deg: -18, hi_deg: 150, rest_deg: 150, swing_s: 0.15, stall_Nm: 1.2, mass_g: 220, w: 12, plate: 5,
-                   color: 0xf2f2f0, hub_color: 0x86e3c8, hub_d: 26, hub_w: 62 } },
-};
+// Sting Operation (a hammer saw), its metal-fork build (Feb 2025 to May 2026), built up part by part with its owner
+// checking each against the robot. Plan sizes from the cage's overhead camera: still frames before the fight, mapped
+// onto the floor 40 mm up through roborcv's calibration for that cage (nhrl_feb25_3lb EX-eaaf8da40a3a4f94, 3 s before
+// the start; about +/- 5 mm). Side shapes and heights from the mobile cameras' close-ups before the fights (W-61 and
+// nhrl_may26pro_3lb EX-f194b0583e354b7f; about +/- 20 %). Robot frame: mm, x forward, y left, z up; the origin the
+// carbon body's lateral middle.
+//  - body: a box of two carbon plates on standoffs, black between; the top plate in two lobes either side of the arm
+//  - wheels: four 40 mm tan wheels, 30 wide, in two pairs just outside the body, belt-linked a side
+//  - bumper: one neon-yellow TPU shell, a U round the body and wheels (a divider between each pair's wheels), its
+//    front corners standing out past its sides; the front a shallow wedge (70 mm ahead at the floor, 50 at its top)
+//  - forks: two 6.35 mm steel plates on edge at y +-60, each a long thin triangle: a thick hook up the bumper's face
+//    curling forward at its top (it keeps robots from riding up over the forks), a bar from it to the floor at x 214
+//    with a hook standing up and back at its tip, and a thin brace along the floor back to the bumper's foot. Their
+//    tips meet the floor and walls (skids); they are not a solid an opponent drives onto (ground game: not modelled)
+//  - arm: one black plate on the blade's +y side, from a yellow gear at the pivot (x 8, 52 up), 155 mm to the blade's
+//    axle; it rests lying back (173 degrees), the blade low past the tail, and swings over the top until the blade
+//    meets the floor between the fork tips (3 degrees)
+//  - blade: measured on the W-61 front-left frame (15 s before the start): the spoked ring bolted beside it is a true
+//    circle on the axle, so its ellipse (0.59 as wide as tall) undoes the camera's angle; the tooth tip 63.5 mm (a 5 in
+//    swing). One big tooth (an 18 mm slanted tip); the body round and serrated (4 mm teeth every 10 degrees) on its
+//    counterweight side, 49 mm out, close round the ring (41 mm) on the tooth's trailing side and cut straight down
+//    from the tooth on its leading side. It balances to 1.9 mm (the reading's error). 4 mm steel (front-on, the
+//    tooth's edge 18 px against the 95 px hub): 201 g, 2.19e-4 kg m2, with the hub motor's can 2.24e-4. Its outline is
+//    turned half a turn from the frame's, so it stands as filmed with the arm lying back; it spins with dir -1 (owner).
+//    The spoked ring is left out
+//  - cog: the parts placed (the blade, its hub and the arm, 427 g, rest behind the tail): assumed
+// The drive motors, battery, weapon motor and the arm's speed and torque are assumed
+const STING = (() => {
+  const round = (x0, x1, y0, y1, r, n = 4) => {                       // a rounded rectangle's outline
+    const P = [], c = [[x1 - r, y1 - r, 0], [x0 + r, y1 - r, 90], [x0 + r, y0 + r, 180], [x1 - r, y0 + r, 270]];
+    for (const [cx, cy, a0] of c) for (let i = 0; i <= n; i++) { const a = (a0 + 90 * i / n) * Math.PI / 180; P.push([+(cx + r * Math.cos(a)).toFixed(1), +(cy + r * Math.sin(a)).toFixed(1)]); }
+    return P;
+  };
+  const arc = (cx, cy, r, a0, a1) => [...Array(5).keys()].map(i => { const a = (a0 + (a1 - a0) * i / 4) * Math.PI / 180; return [+(cx + r * Math.cos(a)).toFixed(1), +(cy + r * Math.sin(a)).toFixed(1)]; });
+  const circ = r => [...Array(20).keys()].map(i => [+(r * Math.cos(i * Math.PI / 10)).toFixed(2), +(r * Math.sin(i * Math.PI / 10)).toFixed(2)]);
+  const YEL = 0xd4f01a, CARBON = 0x26272b, PLATE = 0x3a3b40, STEEL = 0x8e9298;
+  const shell = [[70, 160], [50, 172], [20, 172], [20, 155], ...arc(-60, 143, 12, 90, 180), [-72, 131], [-30, 131], [-30, 101], [-12, 101], [-12, 131],
+                 [25, 131], [25, -131], [-12, -131], [-12, -101], [-30, -101], [-30, -131], [-72, -131], ...arc(-60, -143, 12, 180, 270), [20, -155],
+                 [20, -172], [50, -172], [70, -160]];
+  const fork = [[69, 2.5], [66, 12], [63, 26], [61, 38], [61, 48], [63, 55], [68, 60], [75, 62], [78, 57], [72, 53], [70, 45], [70.5, 35], [73, 22],
+                [188, 7], [198, 16], [202, 14], [214, 1], [210, 0.5]], forkHole = [[84, 8], [148, 4.6], [84, 14]];
+  const blade = [[-45.6, -44.2],[-33.9, -34.8],[-29.1, -28.9],[-33.3, -24.0],[-35.6, -20.4],[-37.8, -15.9],[-40.0, -9.1],[-41.0, -2.0],[-40.8, 4.5],[-40.1, 8.7],[-38.5, 14.2],[-38.4, 18.1],[-34.4, 23.4],[-37.2, 26.3],[-32.0, 31.2],[-34.2, 34.5],[-27.9, 38.7],[-29.4, 42.3],[-25.5, 42.9],[-20.8, 43.0],[-21.5, 46.6],[-17.6, 46.5],[-12.9, 45.8],[-13.0, 49.5],[-9.2, 48.6],[-4.8, 47.1],[-4.2, 50.7],[1.0, 48.3],[3.5, 46.8],[4.6, 50.3],[8.6, 47.6],[11.4, 45.1],[13.2, 48.4],[16.6, 44.9],[18.9, 42.0],[21.2, 44.9],[22.9, 42.6],[25.7, 37.7],[28.4, 40.2],[31.5, 32.4],[34.6, 34.3],[36.3, 26.1],[39.6, 27.5],[39.9, 24.7],[39.8, 19.2],[43.4, 20.0],[42.2, 11.9],[45.8, 12.1],[44.8, 8.5],[43.2, 4.4],[46.8, 3.9],[45.7, 1.4],[43.0, -3.2],[46.5, -4.2],[43.8, -7.9],[33.0, -27.3],[4.2, -37.7],[-30.6, -52.0]];
+  const wh = (x, y, side) => w(x, y, 40, side, { w: 30 });
+  const L = 155, LO = 3, REST = 173, PX = 8, PZ = 52, rad = Math.PI / 180;
+  return {
+    name: "Sting Operation", archetype: "3 lb hammer saw: a wide 4WD carbon box in a neon-yellow TPU wedge, two long steel forks, a one-tooth blade on one arm that rests lying back and swings over the top",
+    // inertia: the estimate for the chassis alone (robots.js estimateMoi3), held here so the forks in the outline below
+    // do not count as a slab of chassis
+    mass_g: 1355, cog: { x: -30, y: -3, h: 34 }, moi_auto: false, moi_gmm2: 2.271e7, moi_roll: 1.206e7, moi_pitch: 1.150e7,
+    // the solid: the bumper's outline and the two fork plates out to their tips, so weapons and robots meet the forks.
+    // Between the forks and beside them it is open (match.js pockets: what drives in there meets the forks and the
+    // bumper's face, not a wall across the fork tips)
+    body: { pts: [[-72, 155], [-72, -155], [20, -155], [20, -172], [50, -172], [70, -160],
+                  [70, -63.2], [214, -63.2], [214, -56.8], [70, -56.8], [70, 56.8], [214, 56.8], [214, 63.2], [70, 63.2],
+                  [70, 160], [50, 172], [20, 172], [20, 155]], z0: 3, z1: 44 },
+    wheels: [wh(-50, 116, "L"), wh(4, 116, "L"), wh(-50, -116, "R"), wh(4, -116, "R")],
+    linked: true, motors_per_side: 1, wheel_color: 0xb59b7a, hub_color: 0x1d1d1f,
+    look: [{ pts: round(-64, 34, -97, 97, 10), z0: 6, z1: 8, color: CARBON },
+           { pts: round(-62, 32, -95, 95, 9), z0: 8, z1: 38, color: 0x141416 },
+           { pts: round(-62, 28, 25, 87, 12), z0: 38, z1: 40.5, color: PLATE },
+           { pts: round(-60, 24, -93, -7, 12), z0: 38, z1: 40.5, color: PLATE },
+           { pts: shell, ztop: [[-72, 44], [50, 44], [70, 4]], zbot: [[-72, 3], [70, 3]], color: YEL },
+           ...[1, -1].map(s => ({ side: true, pts: fork, holes: [forkHole], y0: s * 60 - 3.175, y1: s * 60 + 3.175, color: STEEL, metal: true }))],
+    tire: "urethane", skids: [{ x: 210, y: 60, type: "steel", gap: 1, wall: true }, { x: 210, y: -60, type: "steel", gap: 1, wall: true }],
+    drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 20, brake: true, drive_V: 0 },
+    battery: { cells: 4, mAh: 650, R_mohm: 45 },
+    // x, z: where the blade strikes, swung down (the drills and the AI read where its weapon is)
+    weapon: { type: "vertical", x: +(PX + L * Math.cos(LO * rad)).toFixed(1), y: -12, z: +(PZ + L * Math.sin(LO * rad)).toFixed(1), d: 127,
+              mass_g: 226, shape: "disc", I_override: 2.24e-4, thick: 4, teeth: 1, dir: -1, color: 0xa8acb2,
+              profile: { pts: blade, holes: [circ(6)] }, axle_len: 26,
+              motor: "rep_2207_antweight_battle_ready_hubmotor_1800kv", motors: 1, ratio: 1, esc_A: 40, brake_A: 2,
+              arm: { px: PX, pz: PZ, len: L, lo_deg: LO, hi_deg: REST, rest_deg: REST, swing_s: 0.2, stall_Nm: 2.0, mass_g: 200, w: 26, plate: 8, side: 1,
+                     color: 0x1d1d1f, hub_color: YEL, hub_d: 50, hub_w: 18, saw_hub_color: 0xe0662a, saw_hub_d: 30 } },
+  };
+})();
 
 // Whopper, from its owner's CAD (Whop4r_Assy_2.step, Dec 2026). Every shape below is the CAD's, in mm in the sim's
 // frame (x forward, y left, z up from the floor): the floor sits 24 mm under the wheel axles, the 48 mm 40A urethane
@@ -238,8 +267,9 @@ const USAWGI = {
 //    (catalogue); 4S (owner) 850 mAh battery 95 g; treads 19 g each; ESCs and receiver 30 g (not in the CAD: assumed, centred)
 //  - the chassis comes out at 32 % of solid TPU for 1341 g in all: a printed shell with infill. The COG is 17.7 mm ahead
 //    of the chassis centre, 8.3 mm left (the weapon motor and its pulley are on the left) and 34.4 mm up
-//  - the hoop, its pulley, spacers and bearing races about the axle: 1.56e-4 kg m2 (the hoop alone 1.42e-4); one tooth
-//    at 50.8 mm, the rest of the ring at 44 mm; belted from the 2315 at 1.2 to 1 (pulleys 33.3 and 27.6 mm across, about 36T
+//  - the weapon (CAD: "hoop"; a one-tooth disc with a counterweight opposite the tooth, not a ring), its pulley, spacers
+//    and bearing races about the axle: 1.56e-4 kg m2 (the disc alone 1.42e-4); the tooth at 50.8 mm, the rim at 44 mm.
+//    Its floor strikes take a disc's share of that at the tooth (physics.js floorTeeth), not a ring's whole; belted from the 2315 at 1.2 to 1 (pulleys 33.3 and 27.6 mm across, about 36T
 //    and 30T HTD 3M, from circles fitted to the belt's two wraps)
 //  - drive: one Repeat Compact 1806 per side, belted to both wheels of its side
 // The forks stay out of the body's outline (the sim does not lift a robot up them yet, so in the outline they would
@@ -269,7 +299,7 @@ WHC.top = [[-79.2, 36.8], [-74.2, 41.9], [54, 41.9], [75.6, 4.3]];
 const WHITE = 0xebe9e3, WH_ALU = 0xb9bdc3;
 const whSide = (P, color, metal, y) => ({ side: true, pts: P.pts, holes: P.holes, y0: (y || P.y)[0], y1: (y || P.y)[1], color, metal });
 const WHOPPER = {
-  name: "Whopper", archetype: "3 lb vertical hoop spinner: a wide white 4WD slab, two sloping forks ahead, the hoop between tall plates",
+  name: "Whopper", archetype: "3 lb vertical spinner: a wide white 4WD slab, two sloping forks ahead, a one-tooth disc between tall plates",
   mass_g: 1341, cog: { x: 17.7, y: 8.3, h: 34.4 }, moi_gmm2: 8013000, moi_roll: 5617000, moi_pitch: 3570000, moi_auto: false,
   body: { pts: WHC.body, z0: 4.3, z1: 41.9 },
   wheels: [w(23.2, 103.7, 48, "L", { w: 20 }), w(-65.3, 103.7, 48, "L", { w: 20 }), w(23.2, -103.7, 48, "R", { w: 20 }), w(-65.3, -103.7, 48, "R", { w: 20 })],
@@ -295,7 +325,7 @@ const WHOPPER = {
                               { x: 36, y: 34, type: "steel", gap: 105.6 }, { x: 36, y: -15.8, type: "steel", gap: 105.6 }],
   drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 80, brake: true, drive_V: 0 },   // 22.6:1 gearbox, 17T to 17T belts; Vortex 80, no limit set
   battery: { cells: 4, mAh: 850, R_mohm: 35 },
-  weapon: { type: "vertical", x: 48.2, y: 0, z: 56.4, d: 101.6, mass_g: 140, I_override: 1.56e-4, shape: "ring", thick: 7.6, teeth: 1, dir: 1,
+  weapon: { type: "vertical", x: 48.2, y: 0, z: 56.4, d: 101.6, mass_g: 140, I_override: 1.56e-4, shape: "disc", thick: 7.6, teeth: 1, dir: 1,
             color: 0xa47a45, axle_len: 80, profile: WHC.hoop, motor: "ba2315_1110", motors: 1, ratio: 1.2,
             // its driver (2026-12-08): the sim's hoop coasted too long (the real one loses more in its belt) and had a little
             // too much torque (upside down it launched itself too easily). The belt now takes 15 % of the motor's torque
@@ -351,13 +381,16 @@ const ROBOTS = [
                battery: "assumed 4S 650 mAh (wiki: TBA)",
                weapon_speed: "the 3 lb class's median vertical-spinner tone (none of its own heard yet)", spinup: "pooled 3 lb spin-up (none of its own heard yet)",
                launch: "its best fight (1.86 m) left out as a tracking glitch: over 1.5 times its next best (0.98 m)" } },
-  { key: "usawgi", data: "usawgi", base: USAWGI, weight: 3,
-    sources: { layout: "NHRL mobile-camera close-ups, December 2026 (and May 2026); sizes scaled from those against its wheels (about +/- 20 %: roborcv keeps no footprint for it; its low cameras put it 0.12 m tall)",
-               mass: "assumed 99 % of 3 lb", cog: "assumed: low, toward the back (the drive and battery), the arm folded back",
-               motors: "drive: Just 'Cuz Blitz Lite, one a side, each driving its two wheels by a belt (wiki; belts seen in the video); saw: an assumed 2207 hub motor, direct; arm: assumed (165 degrees in 0.15 s, 1.2 N m stall: pressing its saw on a robot at full stick, it about lifts its own front)",
-               battery: "4S 530 mAh LiHV (wiki)",
-               weapon_speed: "the 3 lb class's median vertical-spinner tone (none of its own heard yet)", spinup: "pooled 3 lb spin-up (none of its own heard yet)",
-               arm: "assumed: no arm speeds measured yet" } },
+  { key: "stingoperation", data: "stingoperation", base: STING, weight: 3,
+    sources: { layout: "NHRL's overhead cameras (plan, mapped onto the floor through roborcv's cage calibration, about +/- 5 mm) and mobile-camera close-ups (side shapes and heights, about +/- 20 %), built part by part with the owner checking each",
+               blade: "measured on a mobile-camera frame before W-61, the camera's angle undone by the spoked ring's ellipse; the tooth tip at 63.5 mm (a 5 in swing); 4 mm steel (front-on: its edge against the hub); 201 g, 2.24e-4 kg m2 with the hub motor's can",
+               mass: "assumed 99.6 % of 3 lb", cog: "the parts placed (the blade, hub and arm rest behind the tail): assumed",
+               motors: "assumed: Repeat Compact 1806 drive, one a side, belted to both wheels; a 2207 1800 KV hub motor in the blade; the arm (173 degrees in 0.2 s, 2 N m stall)",
+               battery: "assumed 4S 650 mAh",
+               weapon_speed: "its own tone if heard, else the 3 lb class's median vertical-spinner tone", spinup: "its own if heard, else pooled 3 lb spin-up",
+               arm: "assumed: no arm speeds measured yet",
+               spindown: "owner: let off, the blade coasts for seconds (a light 2 A brake; roborcv's tone stops with the power, so it measures none)",
+               data: "all its NHRL fights in roborcv, every fork build pooled (the forks change little of how it drives)" } },
   { key: "whopper", data: "whopper", base: WHOPPER, weight: 3, cad: true,
     sources: { layout: "the owner's CAD (Whop4r_Assy_2.step): chassis, forks, plates, ears, wheel places, hoop shape and axle",
                tire: "owner: 48 mm 40A urethane treads over the CAD's 34 mm hubs (40A grip estimated from the measured 20-30A)",
@@ -512,6 +545,11 @@ for (const RB of ROBOTS) {
 // class's launches come from its verticals and flippers) takes the grip fitted for the other classes (the grip is
 // tooth on armour, not size), and only its hit size is fitted
 const hitTake = {}, catchMu = {}, hitLever = {}, hitFit = {}, CMU_MAX = 3, LEV0 = 0.5;
+// the share of hits that lift the struck robot 10 cm or more: at 3 lb, the share of video hits followed within
+// -0.3 to +1.0 s by a lift (roborcv two-camera lifts, 129 fights, 2026-12-09; 2.7 % within -0.1 to +0.3 s). The class's
+// launches per hit (12.2 % at 3 lb) counted every lift over hits video sees, mostly the bigger ones: only 60 of 284
+// lifts start near a detected hit. 12 lb keeps launches per hit until it is measured the same way
+const LIFT_PER_HIT = { 3: 0.048 };
 if (kept) {                                                    // ONLY: the new robots take their class's fitted hits
   Object.assign(hitTake, kept.hit_take); Object.assign(catchMu, kept.catch_mu); Object.assign(hitLever, kept.hit_lever);
   const ref = Object.values(kept);
@@ -529,7 +567,7 @@ const classes = kept ? [] : [...new Set(ROBOTS.map(r => r.weight))].map(wc => {
   // spinner's hits until the three spinners in test_nhrl threw robots on 22 % of hits, not 12 %)
   const all = ROBOTS.filter(r => r.weight === wc && out[r.key]).map(r => r.key);
   const keys = all.filter(k => !out[k].weapon.arm), rs = keys.map(k => out[k]);
-  const C = D.classes[String(wc)], thrown = C.throws.launch / C.throws.hits;
+  const C = D.classes[String(wc)], thrown = LIFT_PER_HIT[wc] !== undefined ? LIFT_PER_HIT[wc] : C.throws.launch / C.throws.hits;
   return { wc, all, keys, rs, dv90: C.hit_dv[2], dyaw50: C.hit_dyaw[1], thrown, can: rs.length > 0 && classHits(rs, wc, 50, CMU_MAX, LEV0).thrown >= 0.5 * thrown };
 }).filter(c => c.rs.length).sort((a, b) => b.can - a.can);
 for (const { wc, all, rs, dv90, dyaw50, thrown, can } of classes) {
@@ -552,6 +590,8 @@ for (const { wc, all, rs, dv90, dyaw50, thrown, can } of classes) {
       : `taken from the other classes' fit: this class's robots throw each other on ${(100 * got.thrown).toFixed(1)} % of hits, not the ${(100 * thrown).toFixed(1)} % of real hits that launch a robot, even with a grip of ${CMU_MAX}`;
     if (!can) (S.fit_limits = S.fit_limits || []).push(`hits: these robots cannot throw each other as often as the class's real hits launch a robot (${(100 * thrown).toFixed(1)} %), even gripping at ${CMU_MAX}: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers`);
     S.fit.target.hit = hitFit[wc].target; S.fit.got.hit = hitFit[wc].got;
+    // at the grip's floor the class still throws more often than real hits lift a robot: said, not hidden
+    if (can && catchMu[wc] <= 0.021 && got.thrown > 1.3 * thrown) (S.fit_limits = S.fit_limits || []).push(`hits: even with the least grip a caught tooth can have (0.02), these robots lift each other 10 cm or more on ${(100 * got.thrown).toFixed(1)} % of hits, not the ${(100 * thrown).toFixed(1)} % of real hits: struck vertical spinners still roll on their blades' gyros, and struck robots here are full-weight, untouched and at full blade speed`);
     if (at100 < dv90 * 0.9) (S.fit_limits = S.fit_limits || []).push(`hits: even with no cap the class's hits reach a dv p90 of only ${at100.toFixed(2)} m/s, not ${dv90}: the blades carry too little momentum`);
     report.push((S.fit_limits ? "  LIMIT " + S.fit_limits.join(" | ") + "\n" : "") + `${S.name.padEnd(12)} G ${S.drive.adv.G} drive ESC ${S.drive.esc_A} A, weapon ratio ${S.weapon.ratio} ESC ${S.weapon.esc_A} A blade ${S.weapon.mass_g} g hit_take ${hitTake[wc]} % catch_mu ${catchMu[wc]} hit_lever ${hitLever[wc]} | ${JSON.stringify(S.fit)}`);
   }

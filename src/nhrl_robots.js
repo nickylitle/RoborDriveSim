@@ -84,7 +84,7 @@
   ],
   "drive": {
    "motor": "rep_pro_brushless_2207_1900kv",
-   "esc_A": 7.4,
+   "esc_A": 5.8,
    "brake": true,
    "drive_V": 0,
    "adv": {
@@ -113,9 +113,9 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 66,
+    "hit_take": 63.7,
     "catch_mu": 0.02,
-    "hit_lever": 0.821
+    "hit_lever": 0.838
    }
   },
   "base": "buzzzzkill",
@@ -130,7 +130,7 @@
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (7.17 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.51 m/s)",
-   "catch_mu": "taken from the other classes' fit: this class's robots throw each other on 10.9 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
+   "catch_mu": "taken from the other classes' fit: this class's robots throw each other on 11.0 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
   },
   "fit": {
    "target": {
@@ -146,18 +146,18 @@
    },
    "got": {
     "v99": 3.352,
-    "launch": 0.891,
+    "launch": 0.848,
     "t90": 0.822,
-    "acc99": 6.38,
-    "dec99": 10.06,
-    "turn99": 15.64,
+    "acc99": 6.27,
+    "dec99": 8.29,
+    "turn99": 15.39,
     "hit": {
-     "dv90": 5.64,
+     "dv90": 5.55,
      "dyaw50": 7.2,
-     "dyaw90": 21.3,
-     "thrown": 0.109,
-     "rise90": 0.49,
-     "glance": 0.38
+     "dyaw90": 20.3,
+     "thrown": 0.11,
+     "rise90": 0.46,
+     "glance": 0.39
     }
    }
   },
@@ -261,7 +261,7 @@
    "brake": true,
    "drive_V": 0,
    "adv": {
-    "G": 41.32
+    "G": 41.59
    }
   },
   "battery": {
@@ -286,9 +286,9 @@
    "esc_A": 150,
    "rpm_cap": 7276,
    "adv": {
-    "hit_take": 66,
+    "hit_take": 63.7,
     "catch_mu": 0.02,
-    "hit_lever": 0.821
+    "hit_lever": 0.838
    }
   },
   "base": "maximizer",
@@ -306,7 +306,7 @@
    "blade_mass": "fitted: the mass that spins up in 0.82 s with the assumed motor at an assumed 150 A ESC limit",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (7.17 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.51 m/s)",
-   "catch_mu": "taken from the other classes' fit: this class's robots throw each other on 10.9 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
+   "catch_mu": "taken from the other classes' fit: this class's robots throw each other on 11.0 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
   },
   "fit_limits": [
    "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones",
@@ -325,19 +325,19 @@
     }
    },
    "got": {
-    "v99": 3.962,
-    "launch": 1.446,
+    "v99": 3.969,
+    "launch": 1.418,
     "t90": 0.829,
-    "acc99": 12.66,
-    "dec99": 13.85,
-    "turn99": 12.85,
+    "acc99": 12.03,
+    "dec99": 13.07,
+    "turn99": 13.89,
     "hit": {
-     "dv90": 5.64,
+     "dv90": 5.55,
      "dyaw50": 7.2,
-     "dyaw90": 21.3,
-     "thrown": 0.109,
-     "rise90": 0.49,
-     "glance": 0.38
+     "dyaw90": 20.3,
+     "thrown": 0.11,
+     "rise90": 0.46,
+     "glance": 0.39
     }
    }
   }
@@ -991,9 +991,9 @@
    "esc_A": 59.8,
    "rpm_cap": 14773,
    "adv": {
-    "hit_take": 38.5,
+    "hit_take": 37.2,
     "catch_mu": 0.02,
-    "hit_lever": 0.585
+    "hit_lever": 0.61
    }
   },
   "base": "pinevictus",
@@ -1013,10 +1013,11 @@
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (4.8 %)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.46 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+   "drive: even a 5 A limit launches further than this robot ever did (1.10 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.53 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage.",
+   "hits: even with the least grip a caught tooth can have (0.02), these robots lift each other 10 cm or more on 20.4 % of hits, not the 4.8 % of real hits: struck vertical spinners still roll on their blades' gyros, and struck robots here are full-weight, untouched and at full blade speed"
   ],
   "fit": {
    "target": {
@@ -1028,23 +1029,23 @@
     "hit": {
      "dv90": 5.15,
      "dyaw50": 10.65,
-     "thrown": 0.122
+     "thrown": 0.048
     }
    },
    "got": {
     "v99": 4.018,
-    "launch": 1.462,
+    "launch": 1.525,
     "t90": 0.752,
-    "turn_up": 3.02,
-    "acc99": 15.39,
-    "dec99": 13.8,
-    "turn99": 13.49,
+    "turn_up": 3.03,
+    "acc99": 14.57,
+    "dec99": 13.73,
+    "turn99": 14.34,
     "hit": {
-     "dv90": 5.21,
-     "dyaw50": 10.5,
-     "dyaw90": 31.8,
-     "thrown": 0.193,
-     "rise90": 0.24,
+     "dv90": 5.16,
+     "dyaw50": 10.7,
+     "dyaw90": 32.4,
+     "thrown": 0.204,
+     "rise90": 0.27,
      "glance": 0.33
     }
    }
@@ -1189,9 +1190,9 @@
    "esc_A": 60,
    "rpm_cap": 11575,
    "adv": {
-    "hit_take": 38.5,
+    "hit_take": 37.2,
     "catch_mu": 0.02,
-    "hit_lever": 0.585
+    "hit_lever": 0.61
    }
   },
   "base": "zenith",
@@ -1208,10 +1209,11 @@
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (4.8 %)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.04 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.05 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage.",
+   "hits: even with the least grip a caught tooth can have (0.02), these robots lift each other 10 cm or more on 20.4 % of hits, not the 4.8 % of real hits: struck vertical spinners still roll on their blades' gyros, and struck robots here are full-weight, untouched and at full blade speed"
   ],
   "fit": {
    "target": {
@@ -1222,22 +1224,22 @@
     "hit": {
      "dv90": 5.15,
      "dyaw50": 10.65,
-     "thrown": 0.122
+     "thrown": 0.048
     }
    },
    "got": {
     "v99": 2.73,
-    "launch": 1.037,
+    "launch": 1.047,
     "t90": 0.947,
-    "acc99": 10.12,
-    "dec99": 9.8,
-    "turn99": 14.75,
+    "acc99": 10.19,
+    "dec99": 8.37,
+    "turn99": 14.6,
     "hit": {
-     "dv90": 5.21,
-     "dyaw50": 10.5,
-     "dyaw90": 31.8,
-     "thrown": 0.193,
-     "rise90": 0.24,
+     "dv90": 5.16,
+     "dyaw50": 10.7,
+     "dyaw90": 32.4,
+     "thrown": 0.204,
+     "rise90": 0.27,
      "glance": 0.33
     }
    }
@@ -1378,9 +1380,9 @@
    "esc_A": 60,
    "rpm_cap": 11575,
    "adv": {
-    "hit_take": 38.5,
+    "hit_take": 37.2,
     "catch_mu": 0.02,
-    "hit_lever": 0.585
+    "hit_lever": 0.61
    }
   },
   "base": "three",
@@ -1397,10 +1399,11 @@
    "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (4.8 %)"
   },
   "fit_limits": [
-   "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones"
+   "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones",
+   "hits: even with the least grip a caught tooth can have (0.02), these robots lift each other 10 cm or more on 20.4 % of hits, not the 4.8 % of real hits: struck vertical spinners still roll on their blades' gyros, and struck robots here are full-weight, untouched and at full blade speed"
   ],
   "fit": {
    "target": {
@@ -1411,22 +1414,22 @@
     "hit": {
      "dv90": 5.15,
      "dyaw50": 10.65,
-     "thrown": 0.122
+     "thrown": 0.048
     }
    },
    "got": {
     "v99": 3.227,
-    "launch": 0.813,
+    "launch": 0.823,
     "t90": 0.947,
-    "acc99": 5.54,
-    "dec99": 7.07,
-    "turn99": 12.81,
+    "acc99": 5.56,
+    "dec99": 6.98,
+    "turn99": 13.99,
     "hit": {
-     "dv90": 5.21,
-     "dyaw50": 10.5,
-     "dyaw90": 31.8,
-     "thrown": 0.193,
-     "rise90": 0.24,
+     "dv90": 5.16,
+     "dyaw50": 10.7,
+     "dyaw90": 32.4,
+     "thrown": 0.204,
+     "rise90": 0.27,
      "glance": 0.33
     }
    }
@@ -1982,9 +1985,9 @@
    "esc_A": 60,
    "rpm_cap": 17626,
    "adv": {
-    "hit_take": 38.5,
+    "hit_take": 37.2,
     "catch_mu": 0.02,
-    "hit_lever": 0.585
+    "hit_lever": 0.61
    }
   },
   "base": "turbofiend",
@@ -2003,10 +2006,11 @@
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (4.8 %)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (0.98 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.19 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+   "drive: even a 5 A limit launches further than this robot ever did (0.98 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.20 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage.",
+   "hits: even with the least grip a caught tooth can have (0.02), these robots lift each other 10 cm or more on 20.4 % of hits, not the 4.8 % of real hits: struck vertical spinners still roll on their blades' gyros, and struck robots here are full-weight, untouched and at full blade speed"
   ],
   "fit": {
    "target": {
@@ -2017,658 +2021,1295 @@
     "hit": {
      "dv90": 5.15,
      "dyaw50": 10.65,
-     "thrown": 0.122
+     "thrown": 0.048
     }
    },
    "got": {
-    "v99": 3.285,
-    "launch": 1.189,
+    "v99": 3.298,
+    "launch": 1.199,
     "t90": 0.944,
-    "acc99": 4.58,
-    "dec99": 3.7,
-    "turn99": 0,
+    "acc99": 10.56,
+    "dec99": 10.51,
+    "turn99": 12.76,
     "hit": {
-     "dv90": 5.21,
-     "dyaw50": 10.5,
-     "dyaw90": 31.8,
-     "thrown": 0.193,
-     "rise90": 0.24,
+     "dv90": 5.16,
+     "dyaw50": 10.7,
+     "dyaw90": 32.4,
+     "thrown": 0.204,
+     "rise90": 0.27,
      "glance": 0.33
     }
    }
   }
  },
- "usawgi": {
-  "name": "Usawgi",
-  "archetype": "3 lb hammer saw: a low white 4WD chassis, two long orange forks, a saw on an arm that rests folded back and swings over the top",
-  "mass_g": 1350,
+ "stingoperation": {
+  "name": "Sting Operation",
+  "archetype": "3 lb hammer saw: a wide 4WD carbon box in a neon-yellow TPU wedge, two long steel forks, a one-tooth blade on one arm that rests lying back and swings over the top",
+  "mass_g": 1355,
   "cog": {
-   "x": -35,
-   "y": 0,
-   "h": 32
+   "x": -30,
+   "y": -3,
+   "h": 34
   },
-  "moi_auto": true,
+  "moi_auto": false,
+  "moi_gmm2": 22710000,
+  "moi_roll": 12060000,
+  "moi_pitch": 11500000,
   "body": {
    "pts": [
     [
-     -122,
-     48
+     -72,
+     155
     ],
     [
-     -122,
-     -48
+     -72,
+     -155
     ],
     [
-     42,
-     -48
+     20,
+     -155
     ],
     [
-     42,
-     48
+     20,
+     -172
+    ],
+    [
+     50,
+     -172
+    ],
+    [
+     70,
+     -160
+    ],
+    [
+     70,
+     -63.2
+    ],
+    [
+     214,
+     -63.2
+    ],
+    [
+     214,
+     -56.8
+    ],
+    [
+     70,
+     -56.8
+    ],
+    [
+     70,
+     56.8
+    ],
+    [
+     214,
+     56.8
+    ],
+    [
+     214,
+     63.2
+    ],
+    [
+     70,
+     63.2
+    ],
+    [
+     70,
+     160
+    ],
+    [
+     50,
+     172
+    ],
+    [
+     20,
+     172
+    ],
+    [
+     20,
+     155
     ]
    ],
-   "z0": 6,
-   "z1": 38
+   "z0": 3,
+   "z1": 44
   },
   "wheels": [
    {
-    "x": -102,
-    "y": 69,
+    "x": -50,
+    "y": 116,
     "d": 40,
     "side": "L",
     "driven": true,
-    "w": 18
+    "w": 30
    },
    {
-    "x": -58,
-    "y": 69,
+    "x": 4,
+    "y": 116,
     "d": 40,
     "side": "L",
     "driven": true,
-    "w": 18
+    "w": 30
    },
    {
-    "x": -102,
-    "y": -69,
+    "x": -50,
+    "y": -116,
     "d": 40,
     "side": "R",
     "driven": true,
-    "w": 18
+    "w": 30
    },
    {
-    "x": -58,
-    "y": -69,
+    "x": 4,
+    "y": -116,
     "d": 40,
     "side": "R",
     "driven": true,
-    "w": 18
+    "w": 30
    }
   ],
   "linked": true,
   "motors_per_side": 1,
-  "wheel_color": 14169167,
-  "hub_color": 8840136,
+  "wheel_color": 11901818,
+  "hub_color": 1907999,
   "look": [
    {
     "pts": [
      [
-      -122,
-      48
+      34,
+      87
      ],
      [
-      -122,
-      -48
+      33.2,
+      90.8
      ],
      [
-      42,
-      -48
+      31.1,
+      94.1
      ],
      [
-      42,
-      48
-     ]
-    ],
-    "z0": 6,
-    "z1": 38,
-    "chamfer": 3,
-    "color": 15921904
-   },
-   {
-    "pts": [
-     [
-      -112,
-      30
-     ],
-     [
-      -112,
-      -30
-     ],
-     [
-      -70,
-      -30
-     ],
-     [
-      -70,
-      30
-     ]
-    ],
-    "z0": 38,
-    "z1": 38.6,
-    "color": 14169167
-   },
-   {
-    "pts": [
-     [
-      -108,
-      22
-     ],
-     [
-      -108,
-      -22
-     ],
-     [
-      -76,
-      -22
-     ],
-     [
-      -76,
-      22
-     ]
-    ],
-    "z0": 38.6,
-    "z1": 39,
-    "color": 15921904
-   },
-   {
-    "side": true,
-    "pts": [
-     [
-      -8,
-      38
-     ],
-     [
-      30,
-      38
+      27.8,
+      96.2
      ],
      [
       24,
-      58
+      97
      ],
      [
-      -2,
-      58
+      -54,
+      97
+     ],
+     [
+      -57.8,
+      96.2
+     ],
+     [
+      -61.1,
+      94.1
+     ],
+     [
+      -63.2,
+      90.8
+     ],
+     [
+      -64,
+      87
+     ],
+     [
+      -64,
+      -87
+     ],
+     [
+      -63.2,
+      -90.8
+     ],
+     [
+      -61.1,
+      -94.1
+     ],
+     [
+      -57.8,
+      -96.2
+     ],
+     [
+      -54,
+      -97
+     ],
+     [
+      24,
+      -97
+     ],
+     [
+      27.8,
+      -96.2
+     ],
+     [
+      31.1,
+      -94.1
+     ],
+     [
+      33.2,
+      -90.8
+     ],
+     [
+      34,
+      -87
      ]
     ],
-    "y0": -38,
-    "y1": 38,
-    "color": 15921904
+    "z0": 6,
+    "z1": 8,
+    "color": 2500395
    },
    {
-    "side": true,
     "pts": [
      [
-      -104,
-      38
+      32,
+      86
      ],
      [
-      -66,
-      38
+      31.3,
+      89.4
      ],
      [
-      -70,
-      84
+      29.4,
+      92.4
      ],
      [
-      -86,
-      96
+      26.4,
+      94.3
      ],
      [
-      -100,
-      84
+      23,
+      95
+     ],
+     [
+      -53,
+      95
+     ],
+     [
+      -56.4,
+      94.3
+     ],
+     [
+      -59.4,
+      92.4
+     ],
+     [
+      -61.3,
+      89.4
+     ],
+     [
+      -62,
+      86
+     ],
+     [
+      -62,
+      -86
+     ],
+     [
+      -61.3,
+      -89.4
+     ],
+     [
+      -59.4,
+      -92.4
+     ],
+     [
+      -56.4,
+      -94.3
+     ],
+     [
+      -53,
+      -95
+     ],
+     [
+      23,
+      -95
+     ],
+     [
+      26.4,
+      -94.3
+     ],
+     [
+      29.4,
+      -92.4
+     ],
+     [
+      31.3,
+      -89.4
+     ],
+     [
+      32,
+      -86
      ]
     ],
-    "y0": 9,
-    "y1": 17,
-    "color": 15921904
+    "z0": 8,
+    "z1": 38,
+    "color": 1315862
    },
    {
-    "side": true,
     "pts": [
      [
-      -104,
-      38
+      28,
+      75
      ],
      [
-      -66,
-      38
+      27.1,
+      79.6
      ],
      [
-      -70,
-      84
+      24.5,
+      83.5
      ],
      [
-      -86,
-      96
+      20.6,
+      86.1
      ],
      [
-      -100,
-      84
+      16,
+      87
+     ],
+     [
+      -50,
+      87
+     ],
+     [
+      -54.6,
+      86.1
+     ],
+     [
+      -58.5,
+      83.5
+     ],
+     [
+      -61.1,
+      79.6
+     ],
+     [
+      -62,
+      75
+     ],
+     [
+      -62,
+      37
+     ],
+     [
+      -61.1,
+      32.4
+     ],
+     [
+      -58.5,
+      28.5
+     ],
+     [
+      -54.6,
+      25.9
+     ],
+     [
+      -50,
+      25
+     ],
+     [
+      16,
+      25
+     ],
+     [
+      20.6,
+      25.9
+     ],
+     [
+      24.5,
+      28.5
+     ],
+     [
+      27.1,
+      32.4
+     ],
+     [
+      28,
+      37
      ]
     ],
-    "y0": -17,
-    "y1": -9,
-    "color": 15921904
+    "z0": 38,
+    "z1": 40.5,
+    "color": 3816256
    },
    {
-    "side": true,
     "pts": [
      [
-      42,
-      6
+      24,
+      -19
      ],
      [
-      116,
+      23.1,
+      -14.4
+     ],
+     [
+      20.5,
+      -10.5
+     ],
+     [
+      16.6,
+      -7.9
+     ],
+     [
+      12,
+      -7
+     ],
+     [
+      -48,
+      -7
+     ],
+     [
+      -52.6,
+      -7.9
+     ],
+     [
+      -56.5,
+      -10.5
+     ],
+     [
+      -59.1,
+      -14.4
+     ],
+     [
+      -60,
+      -19
+     ],
+     [
+      -60,
+      -81
+     ],
+     [
+      -59.1,
+      -85.6
+     ],
+     [
+      -56.5,
+      -89.5
+     ],
+     [
+      -52.6,
+      -92.1
+     ],
+     [
+      -48,
+      -93
+     ],
+     [
+      12,
+      -93
+     ],
+     [
+      16.6,
+      -92.1
+     ],
+     [
+      20.5,
+      -89.5
+     ],
+     [
+      23.1,
+      -85.6
+     ],
+     [
+      24,
+      -81
+     ]
+    ],
+    "z0": 38,
+    "z1": 40.5,
+    "color": 3816256
+   },
+   {
+    "pts": [
+     [
+      70,
+      160
+     ],
+     [
+      50,
+      172
+     ],
+     [
+      20,
+      172
+     ],
+     [
+      20,
+      155
+     ],
+     [
+      -60,
+      155
+     ],
+     [
+      -64.6,
+      154.1
+     ],
+     [
+      -68.5,
+      151.5
+     ],
+     [
+      -71.1,
+      147.6
+     ],
+     [
+      -72,
+      143
+     ],
+     [
+      -72,
+      131
+     ],
+     [
+      -30,
+      131
+     ],
+     [
+      -30,
+      101
+     ],
+     [
+      -12,
+      101
+     ],
+     [
+      -12,
+      131
+     ],
+     [
+      25,
+      131
+     ],
+     [
+      25,
+      -131
+     ],
+     [
+      -12,
+      -131
+     ],
+     [
+      -12,
+      -101
+     ],
+     [
+      -30,
+      -101
+     ],
+     [
+      -30,
+      -131
+     ],
+     [
+      -72,
+      -131
+     ],
+     [
+      -72,
+      -143
+     ],
+     [
+      -71.1,
+      -147.6
+     ],
+     [
+      -68.5,
+      -151.5
+     ],
+     [
+      -64.6,
+      -154.1
+     ],
+     [
+      -60,
+      -155
+     ],
+     [
+      20,
+      -155
+     ],
+     [
+      20,
+      -172
+     ],
+     [
+      50,
+      -172
+     ],
+     [
+      70,
+      -160
+     ]
+    ],
+    "ztop": [
+     [
+      -72,
+      44
+     ],
+     [
+      50,
+      44
+     ],
+     [
+      70,
+      4
+     ]
+    ],
+    "zbot": [
+     [
+      -72,
       3
      ],
      [
-      118,
+      70,
+      3
+     ]
+    ],
+    "color": 13955098
+   },
+   {
+    "side": true,
+    "pts": [
+     [
+      69,
+      2.5
+     ],
+     [
+      66,
+      12
+     ],
+     [
+      63,
+      26
+     ],
+     [
+      61,
+      38
+     ],
+     [
+      61,
+      48
+     ],
+     [
+      63,
+      55
+     ],
+     [
+      68,
+      60
+     ],
+     [
+      75,
+      62
+     ],
+     [
+      78,
+      57
+     ],
+     [
+      72,
+      53
+     ],
+     [
+      70,
+      45
+     ],
+     [
+      70.5,
+      35
+     ],
+     [
+      73,
+      22
+     ],
+     [
+      188,
       7
      ],
      [
-      50,
-      54
+      198,
+      16
      ],
      [
-      40,
-      54
+      202,
+      14
+     ],
+     [
+      214,
+      1
+     ],
+     [
+      210,
+      0.5
      ]
     ],
-    "y0": -40,
-    "y1": 40,
-    "color": 1907999
+    "holes": [
+     [
+      [
+       84,
+       8
+      ],
+      [
+       148,
+       4.6
+      ],
+      [
+       84,
+       14
+      ]
+     ]
+    ],
+    "y0": 56.825,
+    "y1": 63.175,
+    "color": 9343640,
+    "metal": true
    },
    {
     "side": true,
     "pts": [
      [
-      40,
-      6
+      69,
+      2.5
      ],
      [
-      118,
-      3
-     ],
-     [
-      50,
-      56
-     ],
-     [
-      40,
-      56
-     ]
-    ],
-    "y0": 40,
-    "y1": 44,
-    "color": 1907999
-   },
-   {
-    "side": true,
-    "pts": [
-     [
-      40,
-      6
-     ],
-     [
-      118,
-      3
-     ],
-     [
-      50,
-      56
-     ],
-     [
-      40,
-      56
-     ]
-    ],
-    "y0": -44,
-    "y1": -40,
-    "color": 1907999
-   },
-   {
-    "pts": [
-     [
-      108,
-      -33
-     ],
-     [
-      108,
-      -27
-     ],
-     [
-      128,
-      -27
-     ],
-     [
-      128,
-      -33
-     ]
-    ],
-    "z0": 0.5,
-    "z1": 7,
-    "color": 1907999
-   },
-   {
-    "pts": [
-     [
-      108,
-      -18
-     ],
-     [
-      108,
-      -12
-     ],
-     [
-      128,
-      -12
-     ],
-     [
-      128,
-      -18
-     ]
-    ],
-    "z0": 0.5,
-    "z1": 7,
-    "color": 1907999
-   },
-   {
-    "pts": [
-     [
-      108,
-      -3
-     ],
-     [
-      108,
-      3
-     ],
-     [
-      128,
-      3
-     ],
-     [
-      128,
-      -3
-     ]
-    ],
-    "z0": 0.5,
-    "z1": 7,
-    "color": 1907999
-   },
-   {
-    "pts": [
-     [
-      108,
+      66,
       12
      ],
      [
-      108,
-      18
-     ],
-     [
-      128,
-      18
-     ],
-     [
-      128,
-      12
-     ]
-    ],
-    "z0": 0.5,
-    "z1": 7,
-    "color": 1907999
-   },
-   {
-    "pts": [
-     [
-      108,
-      27
-     ],
-     [
-      108,
-      33
-     ],
-     [
-      128,
-      33
-     ],
-     [
-      128,
-      27
-     ]
-    ],
-    "z0": 0.5,
-    "z1": 7,
-    "color": 1907999
-   },
-   {
-    "side": true,
-    "pts": [
-     [
-      -36,
-      8
-     ],
-     [
-      -36,
-      30
-     ],
-     [
-      -10,
-      32
-     ],
-     [
-      152,
-      3
-     ],
-     [
-      152,
-      0.5
-     ],
-     [
-      110,
-      0.5
-     ]
-    ],
-    "y0": 55,
-    "y1": 77,
-    "color": 16738842
-   },
-   {
-    "side": true,
-    "pts": [
-     [
-      -36,
-      8
-     ],
-     [
-      -36,
-      30
-     ],
-     [
-      -10,
-      32
-     ],
-     [
-      152,
-      3
-     ],
-     [
-      152,
-      0.5
-     ],
-     [
-      110,
-      0.5
-     ]
-    ],
-    "y0": -77,
-    "y1": -55,
-    "color": 16738842
-   },
-   {
-    "side": true,
-    "pts": [
-     [
-      38,
-      19
-     ],
-     [
-      52,
-      15
-     ],
-     [
-      44,
+      63,
       26
-     ]
-    ],
-    "y0": 77,
-    "y1": 77.6,
-    "color": 1907999
-   },
-   {
-    "side": true,
-    "pts": [
-     [
-      38,
-      19
      ],
      [
-      52,
-      15
+      61,
+      38
      ],
      [
-      44,
-      26
+      61,
+      48
+     ],
+     [
+      63,
+      55
+     ],
+     [
+      68,
+      60
+     ],
+     [
+      75,
+      62
+     ],
+     [
+      78,
+      57
+     ],
+     [
+      72,
+      53
+     ],
+     [
+      70,
+      45
+     ],
+     [
+      70.5,
+      35
+     ],
+     [
+      73,
+      22
+     ],
+     [
+      188,
+      7
+     ],
+     [
+      198,
+      16
+     ],
+     [
+      202,
+      14
+     ],
+     [
+      214,
+      1
+     ],
+     [
+      210,
+      0.5
      ]
     ],
-    "y0": -77.6,
-    "y1": -77,
-    "color": 1907999
+    "holes": [
+     [
+      [
+       84,
+       8
+      ],
+      [
+       148,
+       4.6
+      ],
+      [
+       84,
+       14
+      ]
+     ]
+    ],
+    "y0": -63.175,
+    "y1": -56.825,
+    "color": 9343640,
+    "metal": true
    }
   ],
   "tire": "urethane",
   "skids": [
    {
-    "x": 150,
-    "y": 66,
-    "type": "uhmw",
+    "x": 210,
+    "y": 60,
+    "type": "steel",
     "gap": 1,
     "wall": true
    },
    {
-    "x": 150,
-    "y": -66,
-    "type": "uhmw",
+    "x": 210,
+    "y": -60,
+    "type": "steel",
     "gap": 1,
     "wall": true
    }
   ],
   "drive": {
-   "motor": "jus_blitz_lite_1604_2850kv",
-   "esc_A": 7,
+   "motor": "rep_compact_1806_mk2_gearmotor",
+   "esc_A": 20,
    "brake": true,
    "drive_V": 0,
    "adv": {
-    "G": 21.26
+    "G": 27.92
    }
   },
   "battery": {
    "cells": 4,
-   "mAh": 530,
-   "R_mohm": 50
+   "mAh": 650,
+   "R_mohm": 45
   },
   "weapon": {
    "type": "vertical",
-   "x": 92,
-   "y": 0,
-   "z": 38,
-   "d": 76,
-   "mass_g": 60,
+   "x": 162.8,
+   "y": -12,
+   "z": 60.1,
+   "d": 127,
+   "mass_g": 226,
    "shape": "disc",
+   "I_override": 0.000224,
    "thick": 4,
    "teeth": 1,
-   "dir": 1,
-   "color": 13225683,
-   "hub_color": 14706218,
-   "motor": "rep_2207_antweight_battle_ready_hubmotor_2400kv",
-   "motors": 1,
-   "ratio": 1.55,
-   "esc_A": 60,
-   "arm": {
-    "px": 10,
-    "pz": 62,
-    "len": 85,
-    "lo_deg": -18,
-    "hi_deg": 150,
-    "rest_deg": 150,
-    "swing_s": 0.15,
-    "stall_Nm": 1.2,
-    "mass_g": 220,
-    "w": 12,
-    "plate": 5,
-    "color": 15921904,
-    "hub_color": 8840136,
-    "hub_d": 26,
-    "hub_w": 62
+   "dir": -1,
+   "color": 11054258,
+   "profile": {
+    "pts": [
+     [
+      -45.6,
+      -44.2
+     ],
+     [
+      -33.9,
+      -34.8
+     ],
+     [
+      -29.1,
+      -28.9
+     ],
+     [
+      -33.3,
+      -24
+     ],
+     [
+      -35.6,
+      -20.4
+     ],
+     [
+      -37.8,
+      -15.9
+     ],
+     [
+      -40,
+      -9.1
+     ],
+     [
+      -41,
+      -2
+     ],
+     [
+      -40.8,
+      4.5
+     ],
+     [
+      -40.1,
+      8.7
+     ],
+     [
+      -38.5,
+      14.2
+     ],
+     [
+      -38.4,
+      18.1
+     ],
+     [
+      -34.4,
+      23.4
+     ],
+     [
+      -37.2,
+      26.3
+     ],
+     [
+      -32,
+      31.2
+     ],
+     [
+      -34.2,
+      34.5
+     ],
+     [
+      -27.9,
+      38.7
+     ],
+     [
+      -29.4,
+      42.3
+     ],
+     [
+      -25.5,
+      42.9
+     ],
+     [
+      -20.8,
+      43
+     ],
+     [
+      -21.5,
+      46.6
+     ],
+     [
+      -17.6,
+      46.5
+     ],
+     [
+      -12.9,
+      45.8
+     ],
+     [
+      -13,
+      49.5
+     ],
+     [
+      -9.2,
+      48.6
+     ],
+     [
+      -4.8,
+      47.1
+     ],
+     [
+      -4.2,
+      50.7
+     ],
+     [
+      1,
+      48.3
+     ],
+     [
+      3.5,
+      46.8
+     ],
+     [
+      4.6,
+      50.3
+     ],
+     [
+      8.6,
+      47.6
+     ],
+     [
+      11.4,
+      45.1
+     ],
+     [
+      13.2,
+      48.4
+     ],
+     [
+      16.6,
+      44.9
+     ],
+     [
+      18.9,
+      42
+     ],
+     [
+      21.2,
+      44.9
+     ],
+     [
+      22.9,
+      42.6
+     ],
+     [
+      25.7,
+      37.7
+     ],
+     [
+      28.4,
+      40.2
+     ],
+     [
+      31.5,
+      32.4
+     ],
+     [
+      34.6,
+      34.3
+     ],
+     [
+      36.3,
+      26.1
+     ],
+     [
+      39.6,
+      27.5
+     ],
+     [
+      39.9,
+      24.7
+     ],
+     [
+      39.8,
+      19.2
+     ],
+     [
+      43.4,
+      20
+     ],
+     [
+      42.2,
+      11.9
+     ],
+     [
+      45.8,
+      12.1
+     ],
+     [
+      44.8,
+      8.5
+     ],
+     [
+      43.2,
+      4.4
+     ],
+     [
+      46.8,
+      3.9
+     ],
+     [
+      45.7,
+      1.4
+     ],
+     [
+      43,
+      -3.2
+     ],
+     [
+      46.5,
+      -4.2
+     ],
+     [
+      43.8,
+      -7.9
+     ],
+     [
+      33,
+      -27.3
+     ],
+     [
+      4.2,
+      -37.7
+     ],
+     [
+      -30.6,
+      -52
+     ]
+    ],
+    "holes": [
+     [
+      [
+       6,
+       0
+      ],
+      [
+       5.71,
+       1.85
+      ],
+      [
+       4.85,
+       3.53
+      ],
+      [
+       3.53,
+       4.85
+      ],
+      [
+       1.85,
+       5.71
+      ],
+      [
+       0,
+       6
+      ],
+      [
+       -1.85,
+       5.71
+      ],
+      [
+       -3.53,
+       4.85
+      ],
+      [
+       -4.85,
+       3.53
+      ],
+      [
+       -5.71,
+       1.85
+      ],
+      [
+       -6,
+       0
+      ],
+      [
+       -5.71,
+       -1.85
+      ],
+      [
+       -4.85,
+       -3.53
+      ],
+      [
+       -3.53,
+       -4.85
+      ],
+      [
+       -1.85,
+       -5.71
+      ],
+      [
+       0,
+       -6
+      ],
+      [
+       1.85,
+       -5.71
+      ],
+      [
+       3.53,
+       -4.85
+      ],
+      [
+       4.85,
+       -3.53
+      ],
+      [
+       5.71,
+       -1.85
+      ]
+     ]
+    ]
    },
-   "rpm_cap": 17626,
+   "axle_len": 26,
+   "motor": "rep_2207_antweight_battle_ready_hubmotor_1800kv",
+   "motors": 1,
+   "ratio": 1.613,
+   "esc_A": 60,
+   "brake_A": 2,
+   "arm": {
+    "px": 8,
+    "pz": 52,
+    "len": 155,
+    "lo_deg": 3,
+    "hi_deg": 173,
+    "rest_deg": 173,
+    "swing_s": 0.2,
+    "stall_Nm": 2,
+    "mass_g": 200,
+    "w": 26,
+    "plate": 8,
+    "side": 1,
+    "color": 1907999,
+    "hub_color": 13955098,
+    "hub_d": 50,
+    "hub_w": 18,
+    "saw_hub_color": 14706218,
+    "saw_hub_d": 30
+   },
+   "rpm_cap": 12703,
    "adv": {
-    "hit_take": 38.5,
+    "hit_take": 37.2,
     "catch_mu": 0.02,
-    "hit_lever": 0.585
+    "hit_lever": 0.61
    }
   },
-  "base": "usawgi",
-  "nhrl": "usawgi",
-  "note": "Built from roborcv's measurements of 8 NHRL fights (pulled 2026-12-07). Fitted to: top speed 4.04 m/s, launch 0.87 m in 0.5 s, weapon 17626 rpm, spin-up 0.95 s.",
+  "base": "stingoperation",
+  "nhrl": "stingoperation",
+  "note": "Built from roborcv's measurements of 22 NHRL fights (pulled 2026-12-07). Fitted to: top speed 2.55 m/s, launch 0.93 m in 0.5 s, weapon 12703 rpm, spin-up 1.56 s.",
   "sources": {
-   "layout": "NHRL mobile-camera close-ups, December 2026 (and May 2026); sizes scaled from those against its wheels (about +/- 20 %: roborcv keeps no footprint for it; its low cameras put it 0.12 m tall)",
-   "mass": "assumed 99 % of 3 lb",
-   "cog": "assumed: low, toward the back (the drive and battery), the arm folded back",
-   "motors": "drive: Just 'Cuz Blitz Lite, one a side, each driving its two wheels by a belt (wiki; belts seen in the video); saw: an assumed 2207 hub motor, direct; arm: assumed (165 degrees in 0.15 s, 1.2 N m stall: pressing its saw on a robot at full stick, it about lifts its own front)",
-   "battery": "4S 530 mAh LiHV (wiki)",
-   "weapon_speed": "the 3 lb class's median vertical-spinner tone (none of its own heard yet)",
-   "spinup": "pooled 3 lb spin-up (none of its own heard yet)",
+   "layout": "NHRL's overhead cameras (plan, mapped onto the floor through roborcv's cage calibration, about +/- 5 mm) and mobile-camera close-ups (side shapes and heights, about +/- 20 %), built part by part with the owner checking each",
+   "blade": "measured on a mobile-camera frame before W-61, the camera's angle undone by the spoked ring's ellipse; the tooth tip at 63.5 mm (a 5 in swing); 4 mm steel (front-on: its edge against the hub); 201 g, 2.24e-4 kg m2 with the hub motor's can",
+   "mass": "assumed 99.6 % of 3 lb",
+   "cog": "the parts placed (the blade, hub and arm rest behind the tail): assumed",
+   "motors": "assumed: Repeat Compact 1806 drive, one a side, belted to both wheels; a 2207 1800 KV hub motor in the blade; the arm (173 degrees in 0.2 s, 2 N m stall)",
+   "battery": "assumed 4S 650 mAh",
+   "weapon_speed": "its own tone if heard, else the 3 lb class's median vertical-spinner tone",
+   "spinup": "its own if heard, else pooled 3 lb spin-up",
    "arm": "assumed: no arm speeds measured yet",
-   "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
+   "spindown": "owner: let off, the blade coasts for seconds (a light 2 A brake; roborcv's tone stops with the power, so it measures none)",
+   "data": "all its NHRL fights in roborcv, every fork build pooled (the forks change little of how it drives)",
+   "blade_mass": "fitted: the mass that spins up in 1.56 s with the assumed motor at an assumed 60 A ESC limit",
+   "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (4.8 %)"
   },
+  "fit_limits": [
+   "drive: even a 5 A limit launches further than this robot ever did (0.93 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 0.92 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
+  ],
   "fit": {
    "target": {
-    "v99": 4.043,
-    "launch": 0.874,
-    "rpm": 17626,
-    "t90": 0.946,
+    "v99": 2.554,
+    "launch": 0.925,
+    "rpm": 12703,
+    "t90": 1.563,
     "hit": {
      "dv90": 5.15,
      "dyaw50": 10.65,
-     "thrown": 0.122
+     "thrown": 0.048
     }
    },
    "got": {
-    "v99": 4.047,
-    "launch": 1.432,
-    "t90": 0.234,
-    "acc99": 5.14,
-    "dec99": 8.33,
-    "turn99": 0,
+    "v99": 2.56,
+    "launch": 0.919,
+    "t90": 0.833,
+    "acc99": 9.78,
+    "dec99": 8.88,
+    "turn99": 13.77,
     "hit": {
-     "dv90": 5.21,
-     "dyaw50": 10.5,
-     "dyaw90": 31.8,
-     "thrown": 0.193,
-     "rise90": 0.24,
+     "dv90": 5.16,
+     "dyaw50": 10.7,
+     "dyaw90": 32.4,
+     "thrown": 0.204,
+     "rise90": 0.27,
      "glance": 0.33
     }
    }
@@ -2676,7 +3317,7 @@
  },
  "whopper": {
   "name": "Whopper",
-  "archetype": "3 lb vertical hoop spinner: a wide white 4WD slab, two sloping forks ahead, the hoop between tall plates",
+  "archetype": "3 lb vertical spinner: a wide white 4WD slab, two sloping forks ahead, a one-tooth disc between tall plates",
   "mass_g": 1341,
   "cog": {
    "x": 17.7,
@@ -4810,7 +5451,7 @@
    "d": 101.6,
    "mass_g": 140,
    "I_override": 0.000156,
-   "shape": "ring",
+   "shape": "disc",
    "thick": 7.6,
    "teeth": 1,
    "dir": 1,
@@ -5232,9 +5873,9 @@
     "eta": 0.85,
     "drag0": 0.003,
     "drag": 3e-9,
-    "hit_take": 38.5,
+    "hit_take": 37.2,
     "catch_mu": 0.02,
-    "hit_lever": 0.585
+    "hit_lever": 0.61
    }
   },
   "base": "whopper",
@@ -5253,11 +5894,12 @@
    "forks": "skids at their tips (also meeting walls) and middles; the sim does not lift a robot up them yet",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
-   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (12.2 %)"
+   "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (4.8 %)"
   },
   "fit_limits": [
    "drive: built from CAD, not fitted: its top speed is 3.77 m/s against 2.27 to 2.68 m/s in its fights (4S, the owner says; the fights may not be at full stick, or the transmitter's throttle rates are under 100 %)",
-   "drive: built from CAD, not fitted: it launches 1.28 m in 0.5 s against 0.24 to 0.93 m in its fights (its drive ESCs run without a current limit)"
+   "drive: built from CAD, not fitted: it launches 1.34 m in 0.5 s against 0.24 to 0.93 m in its fights (its drive ESCs run without a current limit)",
+   "hits: even with the least grip a caught tooth can have (0.02), these robots lift each other 10 cm or more on 20.4 % of hits, not the 4.8 % of real hits: struck vertical spinners still roll on their blades' gyros, and struck robots here are full-weight, untouched and at full blade speed"
   ],
   "fit": {
    "target": {
@@ -5266,23 +5908,23 @@
     "hit": {
      "dv90": 5.15,
      "dyaw50": 10.65,
-     "thrown": 0.122
+     "thrown": 0.048
     }
    },
    "got": {
-    "v99": 3.774,
-    "launch": 1.284,
+    "v99": 3.775,
+    "launch": 1.341,
     "t90": 1.347,
     "rpm": 21027,
-    "acc99": 12.32,
-    "dec99": 9.8,
-    "turn99": 7.77,
+    "acc99": 12.31,
+    "dec99": 7.62,
+    "turn99": 12.23,
     "hit": {
-     "dv90": 5.21,
-     "dyaw50": 10.5,
-     "dyaw90": 31.8,
-     "thrown": 0.193,
-     "rise90": 0.24,
+     "dv90": 5.16,
+     "dyaw50": 10.7,
+     "dyaw90": 32.4,
+     "thrown": 0.204,
+     "rise90": 0.27,
      "glance": 0.33
     }
    }
@@ -5290,11 +5932,11 @@
  }
 };
   // the hit size fitted for each weight class (percent of the blade's energy one tooth can take), for every robot
-  Object.defineProperty(robots, "hit_take", { value: {"3":38.5,"12":66}, enumerable: false });
+  Object.defineProperty(robots, "hit_take", { value: {"3":37.2,"12":63.7}, enumerable: false });
   // a caught tooth's grip fitted for each weight class (src/physics.js toothPush), for every robot
   Object.defineProperty(robots, "catch_mu", { value: {"3":0.02,"12":0.02}, enumerable: false });
   // the share of a tooth's sideways offset from the struck robot's COG that turns it, fitted for each weight class
-  Object.defineProperty(robots, "hit_lever", { value: {"3":0.585,"12":0.821}, enumerable: false });
+  Object.defineProperty(robots, "hit_lever", { value: {"3":0.61,"12":0.838}, enumerable: false });
   if (typeof module !== "undefined" && module.exports) module.exports = robots;
   else { root.RDS = root.RDS || {}; root.RDS.nhrlRobots = robots; }
 })(typeof window !== "undefined" ? window : globalThis);

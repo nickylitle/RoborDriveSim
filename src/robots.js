@@ -20,6 +20,15 @@
     urethane40: { label: "Urethane 40A on painted wood (estimate: harder than the measured 20-30A, so less grip)", muk: 1.4, mus: 1.65, sigp: 0.12, crr: 0.02 },
     cleats:    { label: "Urethane + steel cleats on painted wood (estimate: they bite the wood)", muk: 2.2, mus: 2.7, sigp: 0.06, crr: 0.025 },
   };
+  // a tire's grip falls as it slides faster (rubber and urethane on a dusty floor). Real 3 lb robots knocked over 3 m/s
+  // slide to a stop at a median 5 m/s^2, grip about 0.5, at a median 2.4 m/s; still over 3 m/s, about 0.27 (roborcv
+  // overhead tracks, 302 slides in 148 fights, 2026-12-09). At full grip (1.4) struck vertical spinners braked at
+  // 13.7 m/s^2 and their blades' gyros turned that into a roll: they vaulted up to 0.15 m with no hit, and 3 lb AI
+  // fights lifted a robot 40 cm or more 1.4 times a robot-minute (real 0.024). Wheel slip in driving (under about
+  // 0.3 m/s) keeps nearly all its grip
+  const SLIDE_FAST = 0.15, SLIDE_V0 = 1.5;
+  // a part stick's braking current, as a share of the ESC's full-cut brake current (fitted: see part_brake_A)
+  const PART_BRAKE = 0.6;
   const SKIDS = {
     steel:  { label: "Steel (bolt head, wedge edge): measured 0.203 on painted wood", muk: 0.203, mus: 0.25 },
     ti:     { label: "Titanium (estimate)", muk: 0.25, mus: 0.30 },
@@ -189,7 +198,9 @@
       skids: (S.skids || []).map(q => { const base = SKIDS[q.type] || SKIDS.steel, k = Object.assign({}, base, q.adv || {}); // a hand-set μ keeps the material's static-to-sliding ratio
         if (q.adv && q.adv.muk !== undefined && q.adv.mus === undefined) k.mus = q.adv.muk * base.mus / base.muk;
         return { x: mm(q.x), y: mm(q.y), z: mm(q.gap || 0), muk: k.muk, mus: k.mus, wall: !!q.wall }; }),
-      tire: { muk: tire.muk, mus: tire.mus, sigp: tire.sigp, vmin: 0.05, crr: tire.crr },
+      // fast: the share of its grip a tire keeps sliding fast; v0: the sliding speed (m/s) over which it falls there
+      // (physics.js slideGrip; every tire, unless its TIRES entry says otherwise)
+      tire: { muk: tire.muk, mus: tire.mus, sigp: tire.sigp, vmin: 0.05, crr: tire.crr, fast: tire.fast !== undefined ? tire.fast : SLIDE_FAST, v0: tire.v0 !== undefined ? tire.v0 : SLIDE_V0 },
       drive: { kv: da.kv || dm.kv, R: da.R || dm.R, G: da.G || (dm.tangent_d ? tangentRatio(S, dm) : dm.G), eta: da.eta || dm.eta, etab: da.eta || dm.eta,
                Jrot: da.Jrot || dm.Jrot, Imax: S.drive.esc_A, brake: S.drive.brake, vmax: S.drive.drive_V || 0 },
       battery: { V, R: (S.battery.R_mohm || 40) / 1000, mAh: S.battery.mAh },
@@ -239,6 +250,11 @@
         // spin-downs in roborcv's tones); braking at the full ESC limit took 0.3 s, and a blade stopped that fast hands
         // its spin to the robot (Flapjack spun 7 turns in the air). 15 % of the ESC limit: about 2 s (Flapjack, Zenith)
         brake: W.brake !== false, brake_A: W.brake_A || 0.15 * (W.esc_A || 40),
+        // a part stick under the blade's speed: the ESC brakes lightly toward the stick's speed (AM32 / BLHeli_32 damped
+        // light). Real 3 lb weapons held at a lower tone start falling at a median 0.14 of full speed a second, against
+        // 0.24 on a full cut and about 0.065 coasting (roborcv tone tracks, 2026-12-09); coasting, the sim's fell at 0.03,
+        // and a driver easing the stick in a turn to cut the gyro got nothing
+        part_brake_A: W.part_brake_A !== undefined ? W.part_brake_A : PART_BRAKE * (W.brake_A || 0.15 * (W.esc_A || 40)),
       };
       // air drag: about 3 % of the motor's stall-limited torque at the theoretical top speed
       const wtop = ((wa.kv || wm.kv) * V * 2 * Math.PI / 60) / (W.ratio || 1);

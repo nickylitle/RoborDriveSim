@@ -45,12 +45,12 @@ Press **Setup**. It works in four steps:
 | Pinevictus (3 lb) | beater: low 4WD rectangle, a steel loop beater in a slot at the front, hinged forks, UHMW "bunny ears" it rides on upside down |
 | Zenith (3 lb) | wheeled undercutter: a T, wheels in rounded end caps on a wide rear bar, a 140 mm blade at the front of a neck |
 | TurboFIEND (3 lb) | wide vertical spinner: a wide red 2WD box, a 72 mm two-tooth disc in a slot at the front middle, two long forks down to the floor |
-| Usawgi (3 lb) | hammer saw, as it ran in December 2026: a low white chassis, four wheels belt-linked in pairs, two long orange forks, a black ramp between them, a 76 mm one-tooth saw on an arm that rests folded back and swings 168 degrees over the top (radio CH4) |
+| Sting Operation (3 lb) | hammer saw, its metal-fork build (Feb 2025 to May 2026): a wide carbon box on four tan wheels in pairs, one neon-yellow TPU shell round it with a shallow wedge front, two 1/4 in steel forks with hooked tops and tips, a one-tooth serrated blade (127 mm swing) on one arm that rests lying back and swings over the top |
 | Whopper (3 lb) | vertical hoop spinner, built from its owner's CAD: a white TPU 4WD slab much wider than long, 48 mm 40A urethane wheels, two forks sloping from its top to the floor ahead, a 102 mm one-tooth hoop between two tall plates, one belted drive motor per side |
 
 The real NHRL robots are built from roborcv's measurements of their fights (see below); their layouts come
 from CAD (Buzzzz-Kill, Whopper) or photos and fight video (sizes about ±20 %; Pinevictus's overall size is roborcv's overhead
-footprint; TurboFIEND from its wiki photo, Usawgi from the event's mobile-camera close-ups). Whopper's mass, centre of mass, inertia, hoop and belt ratio are its CAD's too, so only its drive gearing
+footprint; TurboFIEND from its wiki photo, Sting Operation from the cage's overhead cameras through roborcv's calibration and its mobile-camera close-ups, part by part). Whopper's mass, centre of mass, inertia, hoop and belt ratio are its CAD's too, so only its drive gearing
 and current are fitted to its fights. No weapon tone of Zenith's own has been resolved yet, so its weapon speed and
 spin-up are its class's. The sim does not lift a robot up Whopper's forks yet (their tips do meet the walls).
 
@@ -302,9 +302,9 @@ round; its big wheels are gyros, so the yaw rolls it onto one wheel. Spin up fir
 
 ## Limits
 
-- A hammer saw's arm (Usawgi) is a joint driven by a geared DC motor (stall torque, free speed, holding when the
-  stick is centred). What its saw touches pushes the arm back; a bite flings it up. Its swing time (0.15 s for 168
-  degrees) and stall torque (1.2 N m) are assumed: no arm speeds are measured yet. Its forks and ramp are not solid
+- A hammer saw's arm (Sting Operation) is a joint driven by a geared DC motor (stall torque, free speed, holding when the
+  stick is centred). What its saw touches pushes the arm back; a bite flings it up. Its swing time (0.2 s for 170
+  degrees) and stall torque (2 N m) are assumed: no arm speeds are measured yet. Its forks are not solid
   yet, so an opponent does not ride up onto them.
 
 - A flat, rigid floor and walls. Contacts are springs and dampers (tires 20 kN/m, metal 200 kN/m). A hit is an

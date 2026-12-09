@@ -52,6 +52,8 @@
   const qyaw = psi => [Math.cos(psi / 2), 0, 0, Math.sin(psi / 2)];
 
   // ---------------------------------------------------------------- tire curve, motors (as in the Flapjack model)
+  // the share of its grip a tire keeps sliding at v (m/s): falls from 1 toward T.fast over about T.v0 (robots.js TIRES)
+  function slideGrip(v, T) { return T.fast === undefined ? 1 : T.fast + (1 - T.fast) * Math.exp(-v / T.v0); }
   function tireMu(sig, mus, muk, sigp) {
     const sig0 = 0.5 * sigp;
     return muk * Math.tanh(sig / sig0) + (mus - muk) * (sig / sigp) * Math.exp(1.0 - sig / sigp);
@@ -110,7 +112,9 @@
     const v = mo.vmax > 0 ? Math.min(vbus, mo.vmax) : vbus;
     let I = (u * v - mo.Ke * wm) / mo.R;
     if (I > mo.Imax) I = mo.Imax; else if (I < -mo.Imax) I = -mo.Imax;
-    if (mo.oneWay && I * (u < 0 ? -1 : 1) < 0) I = 0;   // a weapon ESC that only drives the way the stick says (no braking)
+    // a weapon ESC drives the way the stick says; below the stick's speed it brakes at no more than Iback (damped light:
+    // complementary PWM regenerates toward the stick's speed), or not at all (oneWay)
+    if (mo.oneWay && I * (u < 0 ? -1 : 1) < 0) I = mo.Iback ? Math.sign(I) * Math.min(Math.abs(I), mo.Iback) : 0;
     return I;
   }
 
@@ -181,7 +185,8 @@
     const W = R.weapon && R.weapon.type !== "none" ? R.weapon : null;
     c.weapon = W;
     if (W) {
-      c.wmotor = { Ke: 60 / (2 * Math.PI * W.motor.kv), R: W.motor.R, Imax: W.motor.Imax, brake: false, oneWay: true };
+      // a part stick under the blade's speed brakes it lightly toward the stick's speed (W.part_brake_A, robots.js)
+      c.wmotor = { Ke: 60 / (2 * Math.PI * W.motor.kv), R: W.motor.R, Imax: W.motor.Imax, brake: false, oneWay: true, Iback: W.part_brake_A || 0 };
       // switched off with the ESC's brake on: the motor drags the blade down (shorted phases, current-limited)
       c.wbrake = W.brake ? { Ke: c.wmotor.Ke, R: W.motor.R, Imax: W.brake_A || W.motor.Imax, brake: true, oneWay: false } : null;
       c.wc = rel(W.x, W.y, W.z);
@@ -314,7 +319,13 @@
             N = o.k_tire * pen - o.c_tire * vs[2]; if (N < 0) N = 0;
             const vt = [vc[0], vc[1], 0], sm = Math.hypot(vt[0], vt[1]);
             const vref = Math.max(Math.abs(this.wg[k] * wh.r), Math.hypot(vs[0], vs[1]), R.tire.vmin);
-            slip = sm / vref; mu = tireMu(slip, R.tire.mus, R.tire.muk, R.tire.sigp);
+            // grip falls with how fast the tread skids over the floor: sideways, or dragged along slower than the
+            // ground passes (braked, or shoved). A driven tread spinning faster than the ground (a launch) keeps its
+            // grip: the slides measured were struck robots', and counting wheelspin cut every launch to a fraction
+            const ah = Math.hypot(axle[0], axle[1]) > 1e-6 ? [axle[0] / Math.hypot(axle[0], axle[1]), axle[1] / Math.hypot(axle[0], axle[1]), 0] : [0, 1, 0];
+            const roll = [-ah[1], ah[0], 0], gl = dot(vs, roll), rl = dot(rim, roll);
+            const skid = Math.hypot(dot(vt, ah), Math.abs(rl) < Math.abs(gl) ? gl + rl : 0);
+            slip = sm / vref; mu = tireMu(slip, R.tire.mus, R.tire.muk, R.tire.sigp) * slideGrip(skid, R.tire);
             const Ft = sm > 1e-12 ? [-mu * N * vt[0] / sm, -mu * N * vt[1] / sm, 0] : v3();
             const f = add(Ft, [0, 0, N]);
             // the wheel keeps the torque about its axle; the chassis takes the rest through the bearing
@@ -601,8 +612,10 @@
         // armour, which crushes over about a millisecond. Rigid, a 3 lb bar's tip struck the floor hard enough to throw
         // the robot over a metre. A ring (a hoop) is closed and stiff in its own plane: its tooth does not bend away from
         // the rest of it, so the whole ring is behind the strike. As a bar, a tipped-over Whopper's hoop only bounced on the
-        // floor, where the real one rights itself by spinning up (owner: chaos self-righting, intended)
-        const mTip = (W.shape === "ring" ? 1 : 0.36) * W.I / (r * r);
+        // floor, where the real one rights itself by spinning up (owner: chaos self-righting, intended). A disc is a solid
+        // plate, as stiff in its own plane as the hoop: Whopper's weapon, made a disc (owner: not a ring), struck as a bar
+        // and lay upside down for good
+        const mTip = (W.shape === "ring" || W.shape === "disc" ? 1 : 0.36) * W.I / (r * r);
         const kOf = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rA, e));
           return 1 / mTip + 1 / this.R.m + Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]) + (rr * dot(e, tdir)) ** 2 / W.I; };
         // and a tooth takes no more of the blade's energy off the floor than off armour (hit_take, as weaponHit): uncapped, a

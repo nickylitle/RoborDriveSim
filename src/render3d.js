@@ -231,14 +231,22 @@
         if (W.arm) {                                                          // a hammer saw: the saw at the end of its arm
           const A = W.arm, aw = mm(A.w || 10), am = new T.MeshStandardMaterial({ color: A.color || 0xe8e8e8, metalness: 0.1, roughness: 0.6 });
           armG = new T.Group(); armG.position.set(mm(A.px), mm(W.y), mm(A.pz)); g.add(armG);
-          for (const s of [-1, 1]) {                                          // two plates either side of the saw
-            const bar = new T.Mesh(new T.BoxGeometry(mm(A.len) + aw, mm(A.plate || 6), aw), am);
-            bar.position.set(mm(A.len) / 2, s * (t / 2 + mm(A.plate || 6) / 2 + 0.001), 0); bar.castShadow = true; armG.add(bar);
+          // two plates either side of the saw; or, with side (+1 / -1), one plate on that side of it
+          const pt = mm(A.plate || 6), py = t / 2 + pt / 2 + 0.001;
+          for (const s of A.side ? [A.side] : [-1, 1]) {
+            const bar = new T.Mesh(new T.BoxGeometry(mm(A.len) + aw, pt, aw), am);
+            bar.position.set(mm(A.len) / 2, s * py, 0); bar.castShadow = true; armG.add(bar);
           }
-          // the pivot's hub, and the saw's hub between the plates
+          // the pivot's hub (on the plate's line for a one-plate arm), and the saw's hub through the plates
           const hm = A.hub_color ? new T.MeshStandardMaterial({ color: A.hub_color, roughness: 0.6 }) : am;
-          const hub = new T.Mesh(new T.CylinderGeometry(mm(A.hub_d || 14) / 2, mm(A.hub_d || 14) / 2, mm(A.hub_w || 30), 20), hm); armG.add(hub);
-          const sh = new T.Mesh(new T.CylinderGeometry(aw * 0.55, aw * 0.55, t + 2 * mm(A.plate || 6) + 0.006, 16), hm); sh.position.x = mm(A.len); armG.add(sh);
+          const hub = new T.Mesh(new T.CylinderGeometry(mm(A.hub_d || 14) / 2, mm(A.hub_d || 14) / 2, mm(A.hub_w || 30), 20), hm);
+          if (A.side) hub.position.y = A.side * py;
+          armG.add(hub);
+          const shm = A.saw_hub_color ? new T.MeshStandardMaterial({ color: A.saw_hub_color, metalness: 0.4, roughness: 0.4 }) : hm;
+          const shr = A.saw_hub_d ? mm(A.saw_hub_d) / 2 : aw * 0.55, shw = A.side ? t + pt + 0.008 : t + 2 * pt + 0.006;
+          const sh = new T.Mesh(new T.CylinderGeometry(shr, shr, shw, 20), shm); sh.position.x = mm(A.len);
+          if (A.side) sh.position.y = -A.side * (shw / 2 - t / 2 - pt - 0.001);
+          armG.add(sh);
           if (A.ears) for (const s of [-1, 1]) {                             // Usagi's two loop "ears" on the arm's back
             const ear = new T.Mesh(new T.TorusGeometry(mm(17), mm(3.5), 8, 20, Math.PI), am);
             ear.rotation.x = Math.PI / 2; ear.rotation.y = -0.35;
