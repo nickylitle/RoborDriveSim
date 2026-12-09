@@ -34,13 +34,32 @@
   { const rc0 = store.get("rds.radio", null), m = input.padmap;
     if (rc0 && m && !m.armDown && !m.armUp && rc0.arm === undefined && ![rc0.a, rc0.b, rc0.w].includes(4)) { m.armDown = { a: 3, rest: 0, full: 1 }; m.armUp = { a: 3, rest: 0, full: -1 }; } }
   const savePad = () => store.set("rds.padmap", { map: input.padmap, keysOff: input.padKeysOff });
-  // a radio in use (Setup → controller → Use the radio): its drive mode goes with it, and the sim passes its channels
+  // what drives the robot (Setup → 2 · Your controller): "radio" (an RC transmitter as a USB joystick: channels
+  // straight to controls), "pad" (a game pad in the standard layout), "keys" (an analog keyboard, each control learned),
+  // null (nothing set up: the keyboard). Picked by itself when a controller first shows up (rds.ctype_auto), until the
+  // driver picks one. A game pad says so in its name; anything else is taken for a radio (owner, 2026-12-08: a friend's
+  // transmitter reported the standard layout, got the game pad's sticks and drove nothing)
+  const ctype = () => store.get("rds.ctype", null) || (store.get("rds.radio", null) ? "radio" : (input.padmap ? "keys" : null));
+  // by maker or model, never by "gamepad": Chrome adds "STANDARD GAMEPAD" to the name of anything in the standard
+  // layout, radios too. Microsoft 045e, Sony 054c, Nintendo 057e, Logitech 046d, 8BitDo 2dc8
+  const looksLikeGamepad = gp => /xbox|xinput|playstation|dualshock|dualsense|wireless controller|8bitdo|pro controller|logitech|vendor: (045e|054c|057e|046d|2dc8)/i.test(gp.id);
+  function setCtype(t, auto) {
+    const was = ctype();
+    if (was === "keys" && t !== "keys" && input.padmap) store.set("rds.keysmap", input.padmap);    // keep the learned keys
+    store.set("rds.ctype", t); store.set("rds.ctype_auto", !!auto);
+    if (t === "radio") useRadio(Object.assign({}, RADIO_DEFAULT, store.get("rds.radio", {})));
+    else {
+      input.padmap = t === "keys" ? store.get("rds.keysmap", null) : null; input.learning = null; savePad();
+      if (was === "radio") S.controls = JSON.parse(JSON.stringify(IN.DEFAULT_CONTROLS));          // the radio's straight curves go
+    }
+  }
+  // a radio in use (Setup → 2 · Your controller): its drive mode goes with it, and the sim passes its channels
   // straight through (rate 100, expo 0, deadband 0, no steering cut), as the receiver hands them to the ESCs: the radio
   // shapes its own sticks. A stock robot's controls reset to the keyboard defaults on every load (steering at 60 % rate,
   // 30 % expo), which left a reloaded page mixing a radio's left / right channels as arcade (owner, 2026-12-08)
   function applyRadio() {
     const rc = store.get("rds.radio", null);
-    if (!rc || !input.padmap) return;
+    if (!rc || !input.padmap || ctype() !== "radio") return;
     const straight = ch => Object.assign({}, ch, { rate: 100, expo: 0, deadband: 0 });
     S.controls.mix = rc.mode; S.controls.thr = straight(S.controls.thr); S.controls.steer = straight(S.controls.steer);
     S.controls.steer_at_speed = 100; S.controls.invert_reverse = false;
@@ -175,14 +194,17 @@
     const TI = RB.TIRES[S.tire] || RB.TIRES.urethane, DM = RB.DRIVE_MOTORS[S.drive.motor] || RB.DRIVE_MOTORS.compact1806;
     const WM = RB.WEAPON_MOTORS[W.motor] || RB.WEAPON_MOTORS.m2807_1350;
     $("sbody").innerHTML = `
+      <div class="hint" style="margin:8px 0 0">Everything here takes effect as you change it: there is nothing to apply.</div>
       <h3 class="step">1 · Pick a robot</h3>
       <div class="cards">${presetCards()}</div>
       <canvas id="view" width="1040" height="600"></canvas>
       <div class="out" id="sum"></div>
-      <h3 class="step">2 · Your hardware <button id="bStock" class="mini" title="Put every setting back to this robot's stock values (keeps your controls)">Back to stock</button></h3>
+      <h3 class="step" id="ctlHead">2 · Your controller</h3>
+      <div id="padSec"><div id="padBody"></div></div>
+      <h3 class="step">3 · Your hardware <button id="bStock" class="mini" title="Put every setting back to this robot's stock values (keeps your controls)">Back to stock</button></h3>
       <div class="note">${S.note || ""}</div>
       <div id="tune">${tuneRows()}</div>
-      <h3 class="step">3 · Controls and arena</h3>
+      <h3 class="step">4 · Driving feel and arena</h3>
       <details><summary>Driving curves <span class="q">how the sticks and keys feel</span></summary><div class="sec">
         <canvas id="curves" width="1040" height="300"></canvas>
         ${fSel("Mix", "controls.mix", [["arcade", "Arcade: left stick throttle, right stick steering"], ["single", "Single stick: left stick does both"], ["tank", "Tank: one stick per side"]])}
@@ -202,7 +224,6 @@
         ${fSel("Weapon button", "controls.weapon_mode", [["toggle", "Toggle on / off"], ["hold", "Hold to spin"]])}
         ${fNum("Weapon throttle when on", "controls.weapon_level", "%")}
       </div></details>
-      <details id="padSec"><summary>Analog keyboard / controller map <span class="q">which key or stick is which</span></summary><div class="sec" id="padBody"></div></details>
       <details><summary>Arena and target <span class="q">where it drives</span></summary><div class="sec">
         <div class="f"><label>Arena</label><select id="arenaSel">${opts(RB.ARENAS).map(([k, l]) => `<option value="${k}"${k === env.arena ? " selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="f"><label>Target box mass</label><input type="number" id="tMass" value="${env.tmass_g}"><span class="u">g</span></div>
@@ -484,6 +505,7 @@
 
   $("bSetup").onclick = () => { $("setup").classList.toggle("open"); if ($("setup").classList.contains("open")) renderSetup(); };
   $("bClose").onclick = () => $("setup").classList.remove("open");
+  $("padInfo").onclick = () => { $("setup").classList.add("open"); renderSetup(); scrollToCtl(); };
   $("advChk").onchange = e => { document.body.classList.toggle("advanced", e.target.checked); store.set("rds.adv", e.target.checked); };
   if (store.get("rds.adv", false)) { $("advChk").checked = true; document.body.classList.add("advanced"); }
   $("bSave").onclick = () => {
@@ -593,72 +615,106 @@
   const srcText = src => !src ? "not set" : src.b !== undefined ? `button ${src.b} (${src.rest} → ${src.full})` : `axis ${src.a} (${src.rest} → ${src.full})`;
   function renderPad() {
     const B = $("padBody"); if (!B) return;
-    const gp = input.connectedPad(), tank = S.controls.mix === "tank";
-    const rows = IN.PAD_CHANNELS.filter(([ch]) => tank || !ch.startsWith("tank"));    // tank: its own side channels too
+    const gp = input.connectedPad(), t = ctype(), tank = S.controls.mix === "tank";
+    const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const chOpts = Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}">CH${i + 1}</option>`).join("");
-    B.innerHTML = `
-      <div class="hint" style="margin-bottom:6px">${gp ? `Seen: <b>${gp.id.replace(/</g, "&lt;").slice(0, 70)}</b>` :
-        "<b>No controller seen.</b> Turn on your keyboard's gamepad mode (Wootility: Xbox controller or classic controller; Razer Synapse: analog / gamepad keys; Keychron Launcher: gamepad), then press any key."}<br>
-        Browsers cannot read how far a key is pressed directly; in gamepad mode the keyboard shows up as a controller, and that they can read.
-        Press <b>Learn</b>, then press that key all the way and let go.</div>
-      <div class="radio" style="border:1px solid var(--line, #333);border-radius:6px;padding:8px;margin:6px 0">
-        <b>RC transmitter</b> <span class="hint">(EdgeTX / OpenTX radio as a USB joystick: channel N is axis N-1)</span>
+    const kinds = [["radio", "RC transmitter"], ["pad", "Game pad"], ["keys", "Analog keyboard"]];
+    let body = "";
+    if (t === "radio") {
+      body = `<div class="hint">Plugged in over USB as a joystick (EdgeTX / OpenTX: "USB Joystick"). Changes apply as you make them.
+          Move each stick and switch: its bar below moves.</div>
+        <div id="padChans" class="chans">${Array.from({ length: 8 }, (_, i) =>
+          `<div class="ch"><span>CH${i + 1}</span><div class="bar"><i id="padCh_${i}"></i></div><b id="padChV_${i}">-</b></div>`).join("")}</div>
         <div class="f"><label>Drive</label><select id="rdMode">
-          <option value="arcade">steering + throttle channels, mixed in the sim</option>
-          <option value="tank">left + right channels, already mixed on the radio</option></select></div>
-        <div class="f"><label id="rdALab">Steering channel</label><select id="rdA">${chOpts}</select> <label><input type="checkbox" id="rdArev"> reversed</label></div>
-        <div class="f"><label id="rdBLab">Throttle channel</label><select id="rdB">${chOpts}</select> <label><input type="checkbox" id="rdBrev"> reversed</label></div>
-        <div class="f"><label>Weapon channel</label><select id="rdW"><option value="0">none</option>${chOpts}</select> <label><input type="checkbox" id="rdWrev"> reversed</label>
+          <option value="tank">tank: a left and a right channel, mixed on the radio</option>
+          <option value="arcade">arcade: throttle and steering channels, mixed in the sim</option></select></div>
+        <div class="f"><label id="rdALab">Left side</label><select id="rdA">${chOpts}</select> <label class="rev"><input type="checkbox" id="rdArev"> reversed</label></div>
+        <div class="f"><label id="rdBLab">Right side</label><select id="rdB">${chOpts}</select> <label class="rev"><input type="checkbox" id="rdBrev"> reversed</label></div>
+        <div class="f"><label>Weapon</label><select id="rdW"><option value="0">none</option>${chOpts}</select> <label class="rev"><input type="checkbox" id="rdWrev"> reversed</label>
           <div class="hint">-100 % is off, +100 % is full (a switch or the throttle stick)</div></div>
-        <div class="f"><label>Arm channel</label><select id="rdArm"><option value="0">none</option>${chOpts}</select> <label><input type="checkbox" id="rdArmrev"> reversed</label>
-          <div class="hint">a hammer saw's arm: past centre one way swings the saw down, the other way lifts it; centred holds it</div></div>
-        <div class="f"><button id="rdUse" class="prim"${gp ? "" : " disabled"}>Use the radio</button></div>
-      </div>
-      <div class="hint" id="padLive" style="font-family:var(--mono);font-size:11px;margin:4px 0 8px"></div>
-      <table class="t" id="padTbl"><tr><th>Control</th><th>Mapped to</th><th style="width:120px">Now</th><th></th></tr>
-      ${rows.map(([ch, lab]) => `<tr><td>${lab}</td><td style="font-family:var(--mono);font-size:11px" id="padSrc_${ch}">${input.learning && input.learning.ch === ch ? "press it fully, then let go…" : srcText(input.padmap && input.padmap[ch])}</td>
-        <td><div style="height:8px;background:var(--panel3);border-radius:4px;overflow:hidden"><div id="padBar_${ch}" style="height:100%;width:0;background:var(--blue)"></div></div></td>
-        <td><button data-learn="${ch}"${gp ? "" : " disabled"}>Learn</button> <button data-unmap="${ch}" title="Forget this one">×</button></td></tr>`).join("")}</table>
-      <div class="f"><label>Ignore this keyboard's ordinary key presses while the map is in use</label><input type="checkbox" id="padKeysOff"${input.padKeysOff ? " checked" : ""}>
-        <div class="hint">analog boards send both: without this, W reads full the moment the key actuates and the analog depth is lost</div></div>
-      <div class="f"><button id="padClear">Clear the map (standard controller layout)</button></div>`;
-    B.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => { if (input.learn(b.dataset.learn)) renderPad(); b.blur(); });
-    B.querySelectorAll("[data-unmap]").forEach(b => b.onclick = () => { if (input.padmap) { delete input.padmap[b.dataset.unmap]; if (!Object.keys(input.padmap).length) input.padmap = null; } savePad(); renderPad(); });
-    $("padKeysOff").onchange = e => { input.padKeysOff = e.target.checked; savePad(); };
-    $("padClear").onclick = () => { input.padmap = null; input.learning = null; savePad(); store.set("rds.radio", null); renderPad(); };
-    // the radio: channels straight to controls, no learning
-    const rc = Object.assign({}, RADIO_DEFAULT, store.get("rds.radio", {}));
-    const setLabels = () => { const t = $("rdMode").value === "tank"; $("rdALab").textContent = t ? "Left side channel" : "Steering channel"; $("rdBLab").textContent = t ? "Right side channel" : "Throttle channel"; };
-    $("rdMode").value = rc.mode; $("rdA").value = rc.a; $("rdB").value = rc.b; $("rdW").value = rc.w; $("rdArm").value = rc.arm; $("rdArmrev").checked = rc.armrev;
-    $("rdArev").checked = rc.arev; $("rdBrev").checked = rc.brev; $("rdWrev").checked = rc.wrev; setLabels();
-    $("rdMode").onchange = setLabels;
-    $("rdUse").onclick = () => {
-      const r = { mode: $("rdMode").value, a: +$("rdA").value, b: +$("rdB").value, w: +$("rdW").value, arm: +$("rdArm").value, armrev: $("rdArmrev").checked, arev: $("rdArev").checked, brev: $("rdBrev").checked, wrev: $("rdWrev").checked };
-      useRadio(r); changed(); renderSetup(); if ($("padSec")) $("padSec").open = true;
-      flash("Radio in use", r.mode === "tank" ? `CH${r.a} left, CH${r.b} right` + (r.w ? `, CH${r.w} weapon` : "") : `CH${r.a} steering, CH${r.b} throttle` + (r.w ? `, CH${r.w} weapon` : ""));
-    };
+        <div class="f"><label>Arm (hammer saw)</label><select id="rdArm"><option value="0">none</option>${chOpts}</select> <label class="rev"><input type="checkbox" id="rdArmrev"> reversed</label>
+          <div class="hint">past centre one way swings the saw down, the other way lifts it; centred holds it</div></div>
+        <div class="f"><button id="rdDefault">Back to the usual wiring</button> <span class="hint">tank, CH1 left, CH2 right, CH3 weapon, CH4 arm</span></div>`;
+    } else if (t === "pad") {
+      body = `<div class="hint">Xbox / PlayStation layout. ${tank ? "Tank: left stick the left side, right stick the right side." : "Left stick throttle, right stick steering (Driving feel → Mix: tank or single stick)."}
+        Right trigger: weapon throttle; A: weapon on / off; B: back to the start; Start: pause.</div>`;
+    } else if (t === "keys") {
+      const rows = IN.PAD_CHANNELS.filter(([ch]) => tank || !ch.startsWith("tank"));
+      body = `<div class="hint">Wooting, Razer Huntsman V3 Pro, Keychron HE and similar: turn on the keyboard's gamepad mode in its own app, then press
+          <b>Learn</b> beside a control and press that key all the way and let go. How far you press is how much you get.</div>
+        <table class="t" id="padTbl"><tr><th>Control</th><th>Key</th><th style="width:110px">Now</th><th></th></tr>
+        ${rows.map(([ch, lab]) => `<tr><td>${lab}</td><td style="font-family:var(--mono);font-size:11px" id="padSrc_${ch}">${input.learning && input.learning.ch === ch ? "press it fully, then let go…" : srcText(input.padmap && input.padmap[ch])}</td>
+          <td><div style="height:8px;background:var(--panel3);border-radius:4px;overflow:hidden"><div id="padBar_${ch}" style="height:100%;width:0;background:var(--blue)"></div></div></td>
+          <td><button data-learn="${ch}"${gp ? "" : " disabled"}>Learn</button> <button data-unmap="${ch}" title="Forget this one">×</button></td></tr>`).join("")}</table>
+        <div class="f"><label>Ignore the keyboard's ordinary key presses</label><input type="checkbox" id="padKeysOff"${input.padKeysOff ? " checked" : ""}>
+          <div class="hint">analog boards send both: without this, W reads full the moment the key actuates and the depth is lost</div></div>
+        <div class="f"><button id="padClear">Forget every learned key</button></div>`;
+    }
+    B.innerHTML = `
+      <div class="ctlStatus ${gp ? "on" : ""}">${gp ? `<b>Connected:</b> ${esc(gp.id.slice(0, 80))}` :
+        `<b>No controller seen yet.</b> Plug it in and move a stick: browsers only see a controller once it moves. Until then the keyboard drives (W A S D, Space the weapon).`}</div>
+      <div class="seg" id="ctlKind">${kinds.map(([k, l]) => `<button data-ct="${k}" class="${t === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      ${body}
+      <div class="hint" id="padLive" style="font-family:var(--mono);font-size:11px;margin:6px 0 4px"></div>`;
+    B.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { setCtype(b.dataset.ct, false); changed(); renderSetup(); scrollToCtl(); syncPadInfo(); });
+    if (t === "keys") {
+      B.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => { if (input.learn(b.dataset.learn)) renderPad(); b.blur(); });
+      B.querySelectorAll("[data-unmap]").forEach(b => b.onclick = () => { if (input.padmap) { delete input.padmap[b.dataset.unmap]; if (!Object.keys(input.padmap).length) input.padmap = null; } savePad(); store.set("rds.keysmap", input.padmap); renderPad(); });
+      $("padKeysOff").onchange = e => { input.padKeysOff = e.target.checked; savePad(); };
+      $("padClear").onclick = () => { input.padmap = null; input.learning = null; savePad(); store.set("rds.keysmap", null); renderPad(); };
+    }
+    if (t === "radio") {
+      // the radio: channels straight to controls; every change is used at once (no button to press)
+      const rc = Object.assign({}, RADIO_DEFAULT, store.get("rds.radio", {}));
+      const setLabels = () => { const tk = $("rdMode").value === "tank"; $("rdALab").textContent = tk ? "Left side" : "Steering"; $("rdBLab").textContent = tk ? "Right side" : "Throttle"; };
+      const fill = r => { $("rdMode").value = r.mode; $("rdA").value = r.a; $("rdB").value = r.b; $("rdW").value = r.w; $("rdArm").value = r.arm;
+        $("rdArev").checked = r.arev; $("rdBrev").checked = r.brev; $("rdWrev").checked = r.wrev; $("rdArmrev").checked = r.armrev; setLabels(); };
+      const read = () => ({ mode: $("rdMode").value, a: +$("rdA").value, b: +$("rdB").value, w: +$("rdW").value, arm: +$("rdArm").value,
+        arev: $("rdArev").checked, brev: $("rdBrev").checked, wrev: $("rdWrev").checked, armrev: $("rdArmrev").checked });
+      fill(rc);
+      const apply = () => { useRadio(read()); setLabels(); changed(); syncPadInfo(); };
+      ["rdMode", "rdA", "rdB", "rdW", "rdArm", "rdArev", "rdBrev", "rdWrev", "rdArmrev"].forEach(id => $(id).onchange = apply);
+      $("rdDefault").onclick = () => { fill(RADIO_DEFAULT); apply(); };
+    }
   }
-  let padSeen = null;
+  // the setup panel's own scroll only (scrollIntoView also slid the whole page sideways under the panel)
+  const scrollToCtl = () => { const h = $("ctlHead"), sc = $("sbody"); if (h && sc) sc.scrollTop += h.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6; };
+  // the top bar's controller chip: what drives the robot now; a click opens Setup at the controller
+  function syncPadInfo() {
+    const t = ctype(), rc = store.get("rds.radio", null), gp = input.connectedPad(), el = $("padInfo");
+    el.textContent = !gp ? "keyboard · plug in a controller" : t === "radio" && rc ? (rc.mode === "tank" ? `radio: CH${rc.a} left, CH${rc.b} right` : `radio: CH${rc.a} steer, CH${rc.b} throttle`) + (rc.w ? `, CH${rc.w} weapon` : "")
+      : t === "keys" ? "analog keyboard" : t === "pad" ? "game pad" : "controller: not set up";
+    el.classList.toggle("on", !!gp);
+  }
+  let padSeen, lastU = null;                       // padSeen undefined: the first tick sets the chip up
   function padTick() {
     if (input.learning) { const src = input.learnStep(); if (src) { savePad(); renderPad(); } }
     const gp = input.connectedPad(), id = gp ? gp.id : null;
     if (id !== padSeen) {
       padSeen = id;
-      // a controller that is not a standard game pad (a radio as a USB joystick) and nothing set up yet: the radio default
-      if (gp && gp.mapping !== "standard" && !input.padmap && !store.get("rds.radio", null)) {
-        useRadio(RADIO_DEFAULT); changed();
-        flash("Radio found", `tank: CH1 left, CH2 right, CH3 weapon (Setup → controller to change)`);
+      // a controller shows up and the driver has not picked what it is: a game pad if its name says so, else a radio
+      // (a radio or learned keys set up before the picker existed count as picked)
+      if (gp && !store.get("rds.ctype", null) && ctype()) store.set("rds.ctype", ctype());
+      if (gp && (!store.get("rds.ctype", null) || store.get("rds.ctype_auto", false))) {
+        const t = looksLikeGamepad(gp) ? "pad" : "radio";
+        if (t !== store.get("rds.ctype", null)) {
+          setCtype(t, true); changed();
+          flash(t === "radio" ? "Transmitter found" : "Game pad found", t === "radio" ? "tank: CH1 left, CH2 right, CH3 weapon, CH4 arm (Setup → Your controller to change)" : "Setup → Your controller to change");
+        }
       }
-      renderPad();
+      renderPad(); syncPadInfo();
     }
-    if (!$("padTbl") || !$("padSec").open) return;
-    const lv = $("padLive");                          // what the sim hears, live: to see why a key does nothing
+    if (!$("padBody") || !$("setup").classList.contains("open")) return;
+    for (let i = 0; i < 8; i++) {                      // the radio's channels, live
+      const b = $("padCh_" + i); if (!b) break;
+      const v = gp && gp.axes[i] !== undefined ? gp.axes[i] : 0;
+      b.style.left = (50 + Math.min(0, v) * 50) + "%"; b.style.width = (Math.abs(v) * 50) + "%"; $("padChV_" + i).textContent = gp ? (v * 100).toFixed(0) : "-";
+    }
+    const lv = $("padLive");                          // what the sim hears, live: to see why a stick does nothing
     if (lv) {
-      const ax = gp ? Array.from(gp.axes).map((v, i) => `${i} (CH${i + 1}) ${(v * 100).toFixed(0)}%`).join("  ") : "-";
-      const bt = gp ? gp.buttons.map((b, i) => (b.value || (b.pressed ? 1 : 0)) > 0.02 ? `${i}:${(b.value || 1).toFixed(2)}` : null).filter(Boolean).join("  ") || "none" : "-";
-      const rw = input.lastRaw || {};
-      lv.innerHTML = `controller axes ${ax}<br>buttons pressed ${bt}<br>keys held ${[...input.down].join(" ") || "none"}<br>` +
-        (S.controls.mix === "tank" ? `sim hears: left ${(rw.tL || 0).toFixed(2)}, right ${(rw.tR || 0).toFixed(2)} (mix: tank)` : `sim hears: throttle ${(rw.thr || 0).toFixed(2)}, steering ${(rw.steer || 0).toFixed(2)} (mix: ${S.controls.mix})`);
+      const rw = input.lastRaw || {}, u = lastU || {};
+      lv.textContent = (S.controls.mix === "tank" ? `sim hears: left ${(rw.tL || 0).toFixed(2)}, right ${(rw.tR || 0).toFixed(2)}` : `sim hears: throttle ${(rw.thr || 0).toFixed(2)}, steering ${(rw.steer || 0).toFixed(2)}`) +
+        `, weapon ${(u.W || 0).toFixed(2)}` + (u.A !== undefined ? `, arm ${u.A.toFixed(2)}` : "");
     }
     const v = input.padValues();
     for (const ch in v) { const el = $("padBar_" + ch); if (el) el.style.width = ((v[ch] || 0) * 100).toFixed(0) + "%"; }
@@ -702,7 +758,7 @@
     $("mstick").hidden = !ml; $("bMouse").classList.toggle("on", ml);
     if (ml) { const d = $("mdot"); d.setAttribute("cx", input.mx.toFixed(3)); d.setAttribute("cy", (-input.my).toFixed(3)); }
     if (sim && S.controls.auto_invert !== false && sim.state.upsideDown) u = { L: -u.R, R: -u.L, W: sim.c.wrev && sim.c.weapon.type !== "horizontal" ? -u.W : u.W, A: u.A, raw: u.raw };
-    $("padInfo").textContent = input.pad ? (input.padmap ? "mapped: " : "controller: ") + input.pad.slice(0, 34) : "no controller (keyboard)";
+    lastU = u;
     if (sim && !paused) {
       if (!matchT0 && (Math.abs(u.L) + Math.abs(u.R) + u.W) > 0.01) matchT0 = sim.t || 1e-9;
       carry += dt * timeScale;
@@ -784,7 +840,7 @@
     <h3>Keyboard</h3><p><kbd>W</kbd><kbd>S</kbd> or <kbd>↑</kbd><kbd>↓</kbd> throttle, <kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> steer (tank mix: <kbd>W</kbd><kbd>S</kbd> left side, <kbd>↑</kbd><kbd>↓</kbd> right side). <kbd>Shift</kbd> / <kbd>Ctrl</kbd> held: weapon throttle up / down (it stays where you let go). <kbd>Space</kbd> weapon full on / off (off also zeroes the throttle). <kbd>Q</kbd> precision. Ctrl+W would close the tab, so the page asks before leaving. <kbd>R</kbd> reset, <kbd>P</kbd> pause, <kbd>T</kbd> target box, <kbd>C</kbd> camera (chase, top, whole arena, orbit; drag to orbit, wheel to zoom), <kbd>[</kbd><kbd>]</kbd> slow motion, <kbd>Esc</kbd> closes panels.</p>
     <h3>AI opponent</h3><p><b>Opponent: AI ...</b> puts any stock robot in the cage against you, driven by plain rules (not machine learning) with the same sticks you have, its style taken from that robot's NHRL fights. <b>Typical</b> and <b>best real driver</b> drive like a median and a top real driver (0.2 s and 0.12 s to react); <b>peak</b> has no human limits. <b>AI drives yours too</b> lets you watch your own robot driven by it. Both robots are solid and both weapons hit; the HUD shows both robots' hits (blade energy taken, and the struck robot's speed change).</p>
     <h3>Game controller</h3><p>Plug it in and press a button (Chrome or Edge). Arcade: left stick up/down throttle, right stick left/right steering. Single: the left stick does both. Tank: one stick per side. Right trigger: weapon throttle. A / Cross: weapon on or off. B / Circle: reset. Start: pause.</p>
-    <h3>Analog keyboard</h3><p>Wooting, Razer Huntsman V3 Pro, Keychron HE and similar: turn on the keyboard's gamepad mode in its own app (Wootility, Synapse, Launcher), then in <b>Setup → Analog keyboard / controller map</b> press <b>Learn</b> beside each control and press that key all the way. How far you press is how much throttle or steering you get. Keep "ignore ordinary key presses" on, so the key's digital press does not override its depth.</p>
+    <h3>Analog keyboard</h3><p>Wooting, Razer Huntsman V3 Pro, Keychron HE and similar: turn on the keyboard's gamepad mode in its own app (Wootility, Synapse, Launcher), then in <b>Setup → 2 · Your controller → Analog keyboard</b> press <b>Learn</b> beside each control and press that key all the way. How far you press is how much throttle or steering you get. Keep "ignore ordinary key presses" on, so the key's digital press does not override its depth.</p>
     <h3>What it simulates</h3><ul>
       <li>Each wheel's grip from the load on it: a tire curve that rises, peaks and slides; weight shifts back when it speeds up, forward when it brakes and outward in a turn (from COG height).</li>
       <li>Motors with back-EMF, resistance and the ESC's current limit, drag brake or coast, gearbox losses, all on one battery: spinning the weapon up sags the drive.</li>

@@ -53,7 +53,7 @@ body.chartMin #mstick{bottom:48px}
 #setup{position:fixed;top:46px;right:0;bottom:0;width:min(560px,100vw);background:var(--panel);border-left:1px solid var(--edge);z-index:6;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .18s}
 #setup.open{transform:none}
 #setup header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--edge)}
-#setup header h2{margin:0;font-size:15px;flex:1}
+#setup header h2{margin:0;font-size:15px;flex:1;white-space:nowrap}
 #sbody{overflow:auto;padding:4px 14px 30px}
 #view{width:100%;height:300px;border:1px solid var(--edge);border-radius:8px;display:block;margin:10px 0 4px;background:#0d1118}
 details{border:1px solid var(--edge);border-radius:8px;margin:10px 0;background:var(--panel2)}
@@ -66,6 +66,19 @@ summary .q{font-weight:400;color:var(--ink3);font-size:12px}
 .f .hint{flex-basis:100%;color:var(--ink3);font-size:11px;margin-top:-3px}
 .f select{max-width:100%}
 .adv{display:none} body.advanced .adv{display:flex}
+.ctlStatus{padding:8px 10px;border-radius:6px;background:var(--panel3);font-size:12px;margin:2px 0 8px;border-left:3px solid var(--ink3)}
+.ctlStatus.on{border-left-color:#3fbf7f}
+.seg{display:flex;gap:0;margin:0 0 10px}
+.seg button{flex:1;border-radius:0;margin:0}
+.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{background:var(--red,#e0393e);color:#fff;border-color:transparent}
+.chans{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:6px 0 10px;font:11px var(--mono)}
+.chans .ch{display:flex;align-items:center;gap:6px}.chans .ch span{width:30px;color:var(--ink3)}.chans .ch b{width:34px;text-align:right;font-weight:400}
+.chans .bar{position:relative;flex:1;height:8px;background:var(--panel3);border-radius:4px;overflow:hidden}
+.chans .bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink3)}
+.chans .bar i{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--blue)}
+label.rev{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:12px}
+#top .pad{cursor:pointer;text-decoration:underline dotted}#top .pad.on{color:#3fbf7f}
 h3.step{font:600 13px var(--sans);color:var(--ink);margin:16px 0 6px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.06em}
 h3.step .mini{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
@@ -125,11 +138,11 @@ kbd{font:11px var(--mono);background:var(--panel3);border:1px solid var(--edge);
   <div id="msg" class="hud" hidden></div>
 </div>
 <div id="setup">
-  <header><h2>Robot setup</h2>
-    <label style="color:var(--ink2);font-size:12px"><input type="checkbox" id="advChk"> advanced</label>
-    <button id="bSave" title="Save this robot in this browser">Save</button>
-    <button id="bExport" title="Download this robot as a file">Export</button>
-    <button id="bImport" title="Open a robot file">Import</button><input type="file" id="fileIn" accept=".json" hidden>
+  <header><h2>Setup</h2>
+    <label style="color:var(--ink2);font-size:12px"><input type="checkbox" id="advChk" title="Show every setting, for building your own robot"> every setting</label>
+    <button id="bSave" title="Keep this robot in the robot list (this browser)">Save to my robots</button>
+    <button id="bExport" title="Download this robot as a file to share">Download</button>
+    <button id="bImport" title="Open a robot file someone sent you">Open file</button><input type="file" id="fileIn" accept=".json" hidden>
     <button id="bClose" title="Close (Esc)">✕</button></header>
   <div id="sbody"></div>
 </div>
