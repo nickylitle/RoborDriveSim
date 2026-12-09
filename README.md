@@ -251,10 +251,14 @@ the robot can. Only the physics holds it back.
 **Robot on robot** (`src/match.js`). Each robot's hull, weapon rim and wheel treads are pushed out of the other's
 solid (the outline of its body and wheels) by springs and dampers with friction. A tooth strikes exactly as on the
 target box: where its circle came in, biting or glancing with the same seeded dice (`toothEntry`, `toothPush`), with
-the `hit_take` cap and the floor pushing back. It can land on the other robot's weapon too. Momentum is kept exactly.
+the `hit_take` cap and the floor pushing back. It can land on the other robot's weapon too: then the struck blade's
+own spin is in the strike (its rim's speed, and the push speeds or slows it), and a thin blade crossing a wide drum
+at an angle finds the drum where it cuts through it. Momentum is kept exactly. In the app each match rolls fresh dice.
 In AI fights (3 lb, typical level, 6 robot-minutes) 22 % of hits throw the other robot 8 cm or more (real: 12 %),
-p50 0.24 m (real 0.23 m), p90 0.72 m (real max 0.36 m). The old along-the-tooth impulse threw on 35 %, p50 0.40 m. Not modelled yet: a struck weapon's own spin
-in a weapon-on-weapon hit, wedges lifting, self-righting. `node tests/test_ai.js` checks momentum, the AI finding and
+p50 0.24 m (real 0.23 m), p90 0.72 m (real max 0.36 m). The old along-the-tooth impulse threw on 35 %, p50 0.40 m. Not modelled yet: wedges lifting.
+Upside down, a vertical weapon's teeth strike the floor and can right the robot (chaos self-righting: Whopper with its
+hoop in about 1.2 s, Pinevictus with its beater after about 6 s of hopping); a closed hoop strikes with all of its ring behind the
+tooth, a bar with its tip. `node tests/test_ai.js` checks momentum, the AI finding and
 hitting a still robot within 10 s, and a 60 s AI-vs-AI match without getting stuck on a wall.
 
 ## Where the physics comes from

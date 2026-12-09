@@ -164,21 +164,17 @@ for (const k of [0, 1, 4]) {
   const r1 = spin(true), r0 = spin(false);
   check(r1 < -5000 && Math.abs(r0) < 1, "negative weapon stick: a bidirectional ESC spins the beater backwards, a one-way ESC does not", `${r1.toFixed(0)} rpm vs ${r0.toFixed(0)} rpm`);
 }
-// upside down, a beater run the upright way strikes downward: the box is backed by the floor, so the tooth throws the
-// attacker up. Run backwards (as a driver with a reversible ESC does) it strikes upward again and the robot stays down
-{
-  const qx = [0, 1, 0, 0];                               // half a turn about the robot's long axis
-  const hop = W => { const R = B.build(clone(PR.pinevictus)), s = new P.Sim(R, { arena: 0, target: { x: 0.35, y: 0, psi: 0, m: 1.36, a: 0.2, b: 0.2, c: 0.05, mu: 0.5 } });
-    s.reset({ x: 0, y: 0, psi: 0 }); const q = s.q;
-    s.q = [q[0] * qx[0] - q[1] * qx[1] - q[2] * qx[2] - q[3] * qx[3], q[0] * qx[1] + q[1] * qx[0] + q[2] * qx[3] - q[3] * qx[2],
-           q[0] * qx[2] - q[1] * qx[3] + q[2] * qx[0] + q[3] * qx[1], q[0] * qx[3] + q[1] * qx[2] - q[2] * qx[1] + q[3] * qx[0]];
-    s.p[2] = 0.06; for (let i = 0; i < 25000; i++) s.step({ L: 0, R: 0, W });          // land, spin up
-    const z0 = s.state.zcog; let t0 = null, z = z0;
-    for (let i = 0; i < 20000 && (t0 === null || s.t - t0 < 0.15); i++) {
-      s.step({ L: -0.5, R: -0.5, W }); if (s.hits.length && t0 === null) t0 = s.t; if (t0 !== null) z = Math.max(z, s.state.zcog); }
-    return { hit: t0 !== null, lift: (z - z0) * 1000 }; };
-  const fwd = hop(1), back = hop(-1);
-  check(fwd.hit && back.hit && back.lift < 15 && fwd.lift > 3 * Math.max(back.lift, 5), "upside down: the beater run backwards hits and stays down; run the upright way it throws itself up", `lifts ${back.lift.toFixed(0)} mm reversed, ${fwd.lift.toFixed(0)} mm the upright way, in 0.15 s`);
+// chaos self-righting (owner: both do it, and it is intended): settled upside down, a vertical weapon spun forward
+// reaches past what the robot rests on, its teeth strike the floor, and the robot comes back over within 8 s (Whopper
+// in about 1.5 s; Pinevictus hops for about 6 s first)
+for (const k of ["whopper", "pinevictus"]) {
+  const s = new P.Sim(B.build(clone(PR[k])), { arena: 2.4384, ceiling: 1.22 }); s.reset({ x: 0, y: 0, psi: 0.3 });
+  const a = Math.PI * 0.99; s.q = [Math.cos(a / 2), Math.sin(a / 2), 0, 0]; s.p[2] = 0.15; s.v = [0, 0, 0]; s.w = [0, 0, 0];
+  for (let i = 0; i < 10000; i++) s.step({ L: 0, R: 0, W: 0 });
+  const up = () => 1 - 2 * (s.q[1] ** 2 + s.q[2] ** 2), down = up() < -0.5;
+  let t = null, flat = 0;
+  for (let i = 0; i < 80000 && t === null; i++) { s.step({ L: 0, R: 0, W: 1 }); flat = up() > 0.95 ? flat + 1e-4 : 0; if (flat > 0.3) t = s.t; }
+  check(down && t !== null, `upside down, ${PR[k].name} rights itself with its weapon alone (chaos self-righting)`, t === null ? "stays upside down" : `upright after ${(t - 1).toFixed(2)} s`);
 }
 { // one tooth's push (physics.js toothPush): a Coulomb contact with bite or glance
   const W = { radius: 0.05, bite_e: 0.3, tooth_mu: 0.1, catch_mu: 0.5, catch_k: 2.85 }, k1 = () => 1, n = [-1, 0, 0], big = 1e9;

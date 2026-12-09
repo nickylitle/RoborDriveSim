@@ -548,8 +548,10 @@
         // bar's stiff in-plane bending period (a 95 mm, 25 mm deep steel bar: about 2.3 kHz, 0.44 ms), so the tip's
         // mass (tipFlex's m_tip) is in series with the robot in every direction, not only along the axle as against
         // armour, which crushes over about a millisecond. Rigid, a 3 lb bar's tip struck the floor hard enough to throw
-        // the robot over a metre
-        const mTip = 0.36 * W.I / (r * r);
+        // the robot over a metre. A ring (a hoop) is closed and stiff in its own plane: its tooth does not bend away from
+        // the rest of it, so the whole ring is behind the strike. As a bar, a tipped-over Whopper's hoop only bounced on the
+        // floor, where the real one rights itself by spinning up (owner: chaos self-righting, intended)
+        const mTip = (W.shape === "ring" ? 1 : 0.36) * W.I / (r * r);
         const kOf = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rA, e));
           return 1 / mTip + 1 / this.R.m + Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]) + (rr * dot(e, tdir)) ** 2 / W.I; };
         // and a tooth takes no more of the blade's energy off the floor than off armour (hit_take, as weaponHit): uncapped, a

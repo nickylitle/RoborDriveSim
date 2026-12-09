@@ -69,8 +69,8 @@ const MAXIMIZER = {
 // each rail is an upright beside the slot, a front wheel just outside it, and a side wall. Rear wheels at the back
 // corners. Overall 228 x 185 mm to the beater's sweep (roborcv's overhead footprint, 240 x 179 at p25). The 40 mm wheels
 // stand 3 mm proud of a 37 mm body. The loop's axle is level with the wheel tops (40 mm) and it sweeps 76 mm, 2 mm
-// off the floor. The uprights rise into UHMW "bunny ears" above the sweep: upside down (owner) it sits on its rear
-// wheels and the ears, front tipped up 13 degrees, and drives (the wheels, not the body's back edge, touch).
+// off the floor. The uprights rise into UHMW "bunny ears" just under the sweep: upside down (owner) the spinning
+// beater catches the floor and rights it, as Whopper's hoop does.
 // The beater's weight puts the COG 9 mm ahead of centre. Wiki: Repeat Pro 2006 drive, BadAss 2315 1110 KV weapon, 6S.
 // Assumed (not seen yet): its weapon ESC runs both ways, so upside down the beater is spun backwards and still hits
 // upward. Run the upright way while inverted, every tooth drove the opponent into the floor and threw Pinevictus up.
@@ -81,14 +81,28 @@ const PINE = {
   // angled (owner): their top edges rounded, half the body high (assumed), so it does not stop on its side
   body: { pts: [[-112, 92], [-112, -92], [105, -92], [105, -48], [30, -48], [30, 48], [105, 48], [105, 92]], z0: 1, z1: 37, sides_round: true },
   wheels: [w(80, 72, 40, "L", { w: 20 }), w(-100, 72, 40, "L", { w: 20 }), w(80, -72, 40, "R", { w: 20 }), w(-100, -72, 40, "R", { w: 20 })],
-  linked: false, motors_per_side: 1,
+  linked: false, motors_per_side: 1, wheel_color: 0xc0789a,
+  // how it looks (drawing only), from the wiki photo (2023): red TPU side pods between the corner wheels, their edges
+  // rounded; a dark chassis under a carbon top plate; white UHMW uprights either side of the beater, each rising into
+  // an arched "bunny ear"; teal TPU blocks at the front corners with dark steel forks hinged on them, hanging to the floor
+  look: [...[1, -1].map(s => ({ pts: [[-80, 55 * s], [60, 55 * s], [60, 92 * s], [-80, 92 * s]], z0: 1, z1: 37, chamfer: 8, color: 0xc8312f })),
+         { pts: [[-112, -62], [30, -62], [30, 62], [-112, 62]], z0: 3, z1: 33, color: 0x2a2d33 },
+         ...[1, -1].map(s => ({ pts: [[-118, 55 * s], [-82, 55 * s], [-82, 62 * s], [-118, 62 * s]], z0: 3, z1: 30, color: 0xeeeeea })),
+         { pts: [[-108, -66], [40, -66], [52, -50], [52, 50], [40, 66], [-108, 66]], z0: 33, z1: 35.5, color: 0x1b1d21, metal: true },
+         { pts: [[-60, -30], [-15, -38], [5, -30], [5, 18], [-15, 26], [-60, 18]], z0: 35.5, z1: 36, color: 0xf2f0ea },
+         ...[[48, 58], [-58, -48]].map(([y0, y1]) => ({ side: true, pts: [[52, 12], [52, 46], [64, 54], [71, 74], [88, 76.5], [98, 60], [102, 34], [100, 12]],
+            holes: [{ c: [78, 40], r: 4 }, [[77, 56], [80, 70], [88, 71], [93, 58]]], y0, y1, color: 0xf3f3ee })),
+         ...[1, -1].map(s => ({ pts: [[100, 48 * s], [114, 48 * s], [114, 80 * s], [106, 88 * s], [100, 88 * s]], z0: 1, z1: 28, chamfer: 3, color: 0x3fc1c9 })),
+         ...[[58, 66], [-66, -58]].map(([y0, y1]) => ({ side: true, pts: [[98, 22], [106, 26], [138, 2], [136, 0], [102, 14]], y0, y1, color: 0x44474d, metal: true })),
+         { side: true, pts: [...Array(16).keys()].map(i => [78 + 13 * Math.cos(i * Math.PI / 8), 40 + 13 * Math.sin(i * Math.PI / 8)].map(v => +v.toFixed(1))), y0: -47, y1: -41, color: 0xb87333, metal: true }],
   // the hinged forks hang from the front corner blocks to the floor (1 mm gap so the wheels carry the robot); the
-  // bunny ears' tops (84 mm up, above the beater's 78 mm sweep) are what it slides on upside down
+  // bunny ears' tops sit 76.5 mm up, just under the beater's 78 mm sweep (owner: upside down, the spinning beater
+  // catches the floor and rights it; 1.5 mm under is assumed)
   tire: "urethane", skids: [{ x: 132, y: 62, type: "steel", gap: 1 }, { x: 132, y: -62, type: "steel", gap: 1 },
-                            { x: 85, y: 54, type: "uhmw", gap: 84 }, { x: 85, y: -54, type: "uhmw", gap: 84 }],
+                            { x: 85, y: 54, type: "uhmw", gap: 76.5 }, { x: 85, y: -54, type: "uhmw", gap: 76.5 }],
   drive: { motor: "rep_pro_brushless_2006_1900kv_drive_27_1", esc_A: 12, brake: true, drive_V: 0 },
   battery: { cells: 6, mAh: 550, R_mohm: 45 },
-  weapon: { type: "drum", x: 78, y: 0, z: 40, d: 76, mass_g: 300, shape: "beater", thick: 80, teeth: 2, dir: 1, reverse: true,
+  weapon: { type: "drum", x: 78, y: 0, z: 40, d: 76, mass_g: 300, shape: "beater", thick: 80, teeth: 2, dir: 1, reverse: true, color: 0x8d9196,
             motor: "ba2315_1110", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
@@ -195,7 +209,8 @@ const WHOPPER = {
          { side: true, pts: WHC.cover, y0: 8.6, y1: 37.2, color: WHITE }, { side: true, pts: WHC.cover, y0: -19, y1: -8.9, color: WHITE },
          { side: true, pts: [...Array(20).keys()].map(i => [-20 + 15.5 * Math.cos(i * Math.PI / 10), 27.8 + 15.5 * Math.sin(i * Math.PI / 10)].map(v => +v.toFixed(1))), y0: -23.4, y1: 27.6, color: 0x34373d, metal: true }],
   // the fork tips rest 0.2 mm off the floor and meet the walls; the forks' undersides are 2.4 mm up halfway along;
-  // upside down it lands on the ears' tops (and the hoop's rim, 1.6 mm higher)
+  // upside down it lands on the ears' tops, and the hoop's rim, 1.6 mm higher, strikes the floor and rights it (owner:
+  // intended)
   tire: "urethane40", skids: [{ x: 150, y: 70.5, type: "steel", gap: 0.3, wall: true }, { x: 150, y: -52.3, type: "steel", gap: 0.3, wall: true },
                               { x: 110, y: 70.5, type: "steel", gap: 2.4 }, { x: 110, y: -52.3, type: "steel", gap: 2.4 },
                               { x: 36, y: 34, type: "steel", gap: 105.6 }, { x: 36, y: -15.8, type: "steel", gap: 105.6 }],

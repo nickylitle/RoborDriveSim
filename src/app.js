@@ -43,6 +43,19 @@
     S.controls.steer_at_speed = 100; S.controls.invert_reverse = false;
   }
   applyRadio();
+  // a radio used the way combat robots are wired (owner, 2026-12-08: everyone links theirs so): tank mode, CH1 the left
+  // side, CH2 the right side, CH3 the weapon (-100 off, +100 full), every curve on the transmitter
+  const RADIO_DEFAULT = { mode: "tank", a: 1, b: 2, w: 3, arev: false, brev: false, wrev: false };
+  function useRadio(r) {
+    store.set("rds.radio", r);
+    const pos = (ch, rev) => ({ a: ch - 1, rest: 0, full: rev ? -1 : 1 }), neg = (ch, rev) => ({ a: ch - 1, rest: 0, full: rev ? 1 : -1 });
+    const m = {};
+    if (r.mode === "tank") { m.tankLup = pos(r.a, r.arev); m.tankLdown = neg(r.a, r.arev); m.tankRup = pos(r.b, r.brev); m.tankRdown = neg(r.b, r.brev); }
+    else { m.right = pos(r.a, r.arev); m.left = neg(r.a, r.arev); m.fwd = pos(r.b, r.brev); m.back = neg(r.b, r.brev); }
+    if (r.w) m.weapon = { a: r.w - 1, rest: r.wrev ? 1 : -1, full: r.wrev ? -1 : 1 };
+    input.padmap = m; input.learning = null; savePad();
+    applyRadio();
+  }
 
   function targetOpts() {
     if (!env.target) return null;
@@ -60,7 +73,7 @@
     const pose = keepPose && sim && !OS ? { x: sim.state.x, y: sim.state.y, psi: sim.state.psi } : null;
     if (OS) {
       const lvl = env.aiLevel || "typical";
-      oppS = OS; RO = RB.build(OS); match = new window.RDS.match.Match(R, RO, opts); sim = match.a;
+      oppS = OS; RO = RB.build(OS); match = new window.RDS.match.Match(R, RO, Object.assign({ seed: newSeed() }, opts)); sim = match.a;
       RO._wg = Array.from(match.b.c.wheelGroup);
       aiB = new window.RDS.ai.Driver(match.b, OS, { level: lvl });
       aiA = env.aiYou === "ai" ? new window.RDS.ai.Driver(match.a, env.aiStyle ? Object.assign({}, S, { ai_style: env.aiStyle }) : S, { level: lvl }) : null;
@@ -553,7 +566,10 @@
     ghostT0 = sim.t;
     if (view) view.ghosts(ghost.G.robots.map((r, i) => (i === ghostSlot ? null : r.name)), ghost.G.weight);
   }
-  function doReset() { if (match) { match.reset(); aiB.reset(); if (aiA) aiA.reset(); } else if (sim) sim.reset(); ghostStart(); if (view) { view.camYaw = null; view.target(sim.tg); } trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0; seenT = [-1, -1]; lastHits = [null, null]; hitCount = [0, 0]; input.weaponOn = false; input.wthr = 0; }
+  // each match rolls fresh dice: on the same seed every reset replayed the same hits, and AI against AI the same fight
+  // (owner: Pinevictus beat Whopper every single time). The tests and tools keep their fixed seeds
+  function newSeed() { return ((Math.random() * 4294967296) >>> 0) || 1; }
+  function doReset() { if (match) { const sd = newSeed(); match.a.opts.seed = sd; match.b.opts.seed = ((sd + 7919) >>> 0) || 1; match.reset(); aiB.reset(); if (aiA) aiA.reset(); } else if (sim) sim.reset(); ghostStart(); if (view) { view.camYaw = null; view.target(sim.tg); } trail = []; chart = []; tele = []; topSpeed = 0; matchT0 = 0; seenT = [-1, -1]; lastHits = [null, null]; hitCount = [0, 0]; input.weaponOn = false; input.wthr = 0; }
   function togglePause() { paused = !paused; syncButtons(); }
   let flashT = 0;
   function flash(t, sub) { const m = $("msg"); m.innerHTML = t + (sub ? `<small>${sub}</small>` : ""); m.hidden = false; flashT = performance.now() + 2200; }
@@ -603,21 +619,14 @@
     $("padKeysOff").onchange = e => { input.padKeysOff = e.target.checked; savePad(); };
     $("padClear").onclick = () => { input.padmap = null; input.learning = null; savePad(); store.set("rds.radio", null); renderPad(); };
     // the radio: channels straight to controls, no learning
-    const rc = Object.assign({ mode: "arcade", a: 1, b: 2, w: 3, arev: false, brev: false, wrev: false }, store.get("rds.radio", {}));
+    const rc = Object.assign({}, RADIO_DEFAULT, store.get("rds.radio", {}));
     const setLabels = () => { const t = $("rdMode").value === "tank"; $("rdALab").textContent = t ? "Left side channel" : "Steering channel"; $("rdBLab").textContent = t ? "Right side channel" : "Throttle channel"; };
     $("rdMode").value = rc.mode; $("rdA").value = rc.a; $("rdB").value = rc.b; $("rdW").value = rc.w;
     $("rdArev").checked = rc.arev; $("rdBrev").checked = rc.brev; $("rdWrev").checked = rc.wrev; setLabels();
     $("rdMode").onchange = setLabels;
     $("rdUse").onclick = () => {
       const r = { mode: $("rdMode").value, a: +$("rdA").value, b: +$("rdB").value, w: +$("rdW").value, arev: $("rdArev").checked, brev: $("rdBrev").checked, wrev: $("rdWrev").checked };
-      store.set("rds.radio", r);
-      const pos = (ch, rev) => ({ a: ch - 1, rest: 0, full: rev ? -1 : 1 }), neg = (ch, rev) => ({ a: ch - 1, rest: 0, full: rev ? 1 : -1 });
-      const m = {};
-      if (r.mode === "tank") { m.tankLup = pos(r.a, r.arev); m.tankLdown = neg(r.a, r.arev); m.tankRup = pos(r.b, r.brev); m.tankRdown = neg(r.b, r.brev); }
-      else { m.right = pos(r.a, r.arev); m.left = neg(r.a, r.arev); m.fwd = pos(r.b, r.brev); m.back = neg(r.b, r.brev); }
-      if (r.w) m.weapon = { a: r.w - 1, rest: r.wrev ? 1 : -1, full: r.wrev ? -1 : 1 };
-      input.padmap = m; input.learning = null; savePad();
-      applyRadio(); changed(); renderSetup(); if ($("padSec")) $("padSec").open = true;
+      useRadio(r); changed(); renderSetup(); if ($("padSec")) $("padSec").open = true;
       flash("Radio in use", r.mode === "tank" ? `CH${r.a} left, CH${r.b} right` + (r.w ? `, CH${r.w} weapon` : "") : `CH${r.a} steering, CH${r.b} throttle` + (r.w ? `, CH${r.w} weapon` : ""));
     };
   }
@@ -625,7 +634,15 @@
   function padTick() {
     if (input.learning) { const src = input.learnStep(); if (src) { savePad(); renderPad(); } }
     const gp = input.connectedPad(), id = gp ? gp.id : null;
-    if (id !== padSeen) { padSeen = id; renderPad(); }
+    if (id !== padSeen) {
+      padSeen = id;
+      // a controller that is not a standard game pad (a radio as a USB joystick) and nothing set up yet: the radio default
+      if (gp && gp.mapping !== "standard" && !input.padmap && !store.get("rds.radio", null)) {
+        useRadio(RADIO_DEFAULT); changed();
+        flash("Radio found", `tank: CH1 left, CH2 right, CH3 weapon (Setup → controller to change)`);
+      }
+      renderPad();
+    }
     if (!$("padTbl") || !$("padSec").open) return;
     const lv = $("padLive");                          // what the sim hears, live: to see why a key does nothing
     if (lv) {
@@ -718,7 +735,7 @@
     view.target(sim.tg); view.path(trail, Math.max(topSpeed, 1));
     if (ghost) view.ghostPoses(ghost.at(sim.t - ghostT0).map((p, i) => (i === ghostSlot ? null : p)));
     view.render();
-    bars(st); drawChart(); keysHelp();
+    bars(st); drawChart();
   }
 
   function bars(st) {
@@ -745,12 +762,6 @@
       cctx.fillStyle = col; cctx.fillText(`${lab} ${chart[chart.length - 1][i].toFixed(i === 2 ? 0 : 1)}`, 52 + k * 150, 14);
     });
     cctx.fillStyle = "#5d6878"; cctx.fillText(`last ${span.toFixed(0)} s`, w - 80, h - 4);
-  }
-  let keysMix = "";
-  function keysHelp() {
-    const C = S.controls; if (keysMix === C.mix + C.weapon_mode) return; keysMix = C.mix + C.weapon_mode;
-    const drive = C.mix === "tank" ? `<b>W / S</b> left side<br><b>↑ / ↓</b> right side` : `<b>W / S ↑ ↓</b> throttle<br><b>A / D ← →</b> steer`;
-    $("keys").innerHTML = `${drive}<br><b>Shift / Ctrl</b> weapon throttle up / down<br><b>Space</b> weapon ${C.weapon_mode === "toggle" ? "on / off" : "(hold)"} · <b>Q</b> precision<br><b>R</b> reset · <b>P</b> pause<br><b>T</b> target · <b>C</b> camera<br><b>M</b> mouse as a joystick (Esc lets go)<br><b>drag</b> orbit · <b>wheel</b> zoom<br><b>[ ]</b> slow motion · <b>H</b> help`;
   }
 
   $("helpBox").innerHTML = `<h2 style="margin-top:0">RoborDriveSim</h2>

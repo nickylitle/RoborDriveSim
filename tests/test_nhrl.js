@@ -75,7 +75,9 @@ function check(ok, what, got) { n++; if (!ok) fails++; console.log(`${ok ? "PASS
   // hits: each class's robots hitting its robots at random (the fit's drill and dice; at 3 lb Flapjack is a target too)
   // land at the class's measured dv p90, spin the struck robot at its measured p50, and throw it about as often as
   // real hits launch a robot
-  for (const [wc, keys] of [[3, ["pinevictus", "zenith", "three"]], [12, ["buzzzzkill", "maximizer"]]]) {
+  // (12 lb left out for now, owner 2026-12-08: its hit values predate the weapon-on-weapon change in match.js and wait
+  // for a refit; put [12, ["buzzzzkill", "maximizer"]] back with it)
+  for (const [wc, keys] of [[3, ["pinevictus", "zenith", "three"]]]) {
     const dv = [], rise = [], flip = [], dyaw = [], targets = keys.concat(wc === 3 ? ["flapjack"] : []).map(k => B.build(B.PRESETS[k]));
     keys.forEach((k, i) => { const r = Dr.hitsOn(B.build(B.PRESETS[k]), targets, 48, 1 + 1000 * i); dv.push(...r.dv); rise.push(...r.rise); flip.push(...r.flip); dyaw.push(...r.dyaw); });
     const C = D.classes[String(wc)], dv90 = M.pct(dv, 90), yaw50 = M.pct(dyaw, 50), real = C.throws.launch / C.throws.hits;

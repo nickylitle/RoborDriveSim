@@ -11,8 +11,8 @@
  *    the impulse at the tooth.
  *
  * A tooth can land on the other robot's weapon too (it sticks out in front): that robot takes the impulse through its
- * bearing. Not modelled yet: the struck weapon's own spin in a weapon-on-weapon hit, and wedges lifting (a wedge is
- * the same solid as the rest of the body).
+ * bearing, and its own blade's spin is in the strike (its rim's speed, and the push turns it). Not modelled yet:
+ * wedges lifting (a wedge is the same solid as the rest of the body).
  * Browser: window.RDS.match; node: module.exports.
  */
 (function (root) {
@@ -94,7 +94,10 @@
   // the point of a robot's solid (as solidOf) nearest (x, y): the point itself if inside, else the nearest on its edges
   function nearestInSolid(x, y, S) {
     if (!(S.holes && S.holes.length)) return nearestInPoly(x, y, S.poly);
-    if (nearestInPoly(x, y, S.poly)[0] === x && !S.holes.some(h => { const p = nearestInPoly(x, y, h.pts); return p[0] === x && p[1] === y; })) return [x, y];
+    // inside the hull: the nearest point is the point itself, both coordinates (by x alone, a point straight out from a
+    // side edge read as inside, and a robot was struck from across the cage)
+    const ph = nearestInPoly(x, y, S.poly);
+    if (ph[0] === x && ph[1] === y && !S.holes.some(h => { const p = nearestInPoly(x, y, h.pts); return p[0] === x && p[1] === y; })) return [x, y];
     let best = Infinity, bp = null;
     for (const [a, b] of S.segs) {
       const ex = b[0] - a[0], ey = b[1] - a[1], L2 = ex * ex + ey * ey || 1e-24;
@@ -151,10 +154,22 @@
     const S = liftSolid(B), qBc = qconj(B.q);
     const parts = [l => { const xy = nearestInSolid(l[0], l[1], S); return [xy[0], xy[1], Math.max(S.zlo, Math.min(S.zhi, l[2]))]; }];
     if (B.c.weapon) {
-      const bW = B.c.weapon, n = B.c.waxis;
-      parts.push(l => { const e = sub(l, B.c.wc), inP = sub(e, mul(n, dot(e, n))), r = norm(inP);
-        const off = Math.max(-bW.thick / 2, Math.min(bW.thick / 2, dot(e, n)));
-        return add(add(B.c.wc, mul(n, off)), r > bW.radius ? mul(inP, bW.radius / r) : inP); });
+      // B's weapon: along its width, the place nearest A's blade that lies in A's blade's plane. The point nearest A's
+      // blade centre alone missed a thin blade crossing a wide drum at an angle: that point sat off the blade's plane,
+      // the hit was refused, and a hoop never struck back at a beater it was cutting through (Whopper v Pinevictus)
+      const bW = B.c.weapon, n = B.c.waxis, aB = qrot(qBc, a), slab = W.thick / 2 + 0.002;
+      const onDisc = (l, off) => { const e = sub(l, add(B.c.wc, mul(n, off))), inP = sub(e, mul(n, dot(e, n))), r = norm(inP);
+        return add(add(B.c.wc, mul(n, off)), r > bW.radius ? mul(inP, bW.radius / r) : inP); };
+      parts.push(l => {
+        const off0 = Math.max(-bW.thick / 2, Math.min(bW.thick / 2, dot(sub(l, B.c.wc), n)));
+        let best = onDisc(l, off0), bs = Infinity;
+        for (let i = 0; i <= 8; i++) {
+          const pt = onDisc(l, -bW.thick / 2 + bW.thick * i / 8), d = sub(pt, l), ax = dot(d, aB);
+          if (Math.abs(ax) > slab) continue;
+          const r0 = norm(sub(d, mul(aB, ax))); if (r0 < bs) { bs = r0; best = pt; }
+        }
+        return best;
+      });
     }
     // the part whose point nearest the blade's centre is inside the tip's circle (the closest one if both are)
     const lc = qrot(qBc, sub(cw, B.p));
@@ -179,9 +194,17 @@
     // not passed on (it goes into the crush, an approximation like the lever), so angular momentum is kept only at a
     // lever of 1. Handed to A's chassis it spun the attacker round on its own hits at 3 times the rate real strikers
     // turn (roborcv); handed to A's blade it took the blade past its hit size
-    const lev = W.hit_lever !== undefined ? W.hit_lever : 1, rB0 = sub(tp, B.p);
+    // On B's weapon, steel on steel at its bearing, nothing crushes: the lever is 1, and B's blade is spinning too. Its
+    // rim's own speed is in the strike, and the push turns B's blade as A's (what of the push's moment is about B's axle
+    // goes to B's blade, the rest to B's chassis). Without it, the tooth that landed first struck a standing plate and
+    // took the exchange: Pinevictus's two-tooth beater beat Whopper's hoop every time (owner). The 12 lb class's hit
+    // values were fitted before this and the width search above: its struck robots now spin at 4.1 rad/s, not the
+    // measured 7.17, until that class is refitted (owner, 2026-12-08: not now)
+    const onW = best.pi === 1, bA = onW ? qrot(B.q, B.c.waxis) : null, bcw = onW ? add(B.p, qrot(B.q, B.c.wc)) : null;
+    const lev = onW ? 1 : (W.hit_lever !== undefined ? W.hit_lever : 1), rB0 = sub(tp, B.p);
     const rA = sub(tp, A.p), rB = [lev * rB0[0], lev * rB0[1], rB0[2]], rc = sub(cw, A.p);
-    const vA = add(A.v, cross(qrot(q, A.w), rA)), vB = add(B.v, cross(qrot(B.q, B.w), rB));
+    const vA = add(A.v, cross(qrot(q, A.w), rA));
+    const vB = add(add(B.v, cross(qrot(B.q, B.w), rB)), onW ? cross(mul(bA, B.ww), sub(tp, bcw)) : [0, 0, 0]);
     const vrel = sub(add(mul(tdir, ws * rr), vA), vB);  // the tooth against B there
     // how hard each body resists a push along e (inverse effective mass): B at the tooth, the blade (it only turns),
     // and A, which takes the push at the bearing and the moment the blade does not (moOf, as applied below): how fast
@@ -191,9 +214,13 @@
     const invI = (I, Iq, r, e) => { const b = qrot(qconj(Iq), cross(r, e)); return b[0] * b[0] / I[0] + b[1] * b[1] / I[1] + b[2] * b[2] / I[2]; };
     const moOf = e => { const mt = cross(sub(tp, cw), e); return add(cross(rc, e), sub(mt, mul(a, dot(mt, a)))); };
     const kA = e => { const b = qrot(qconj(q), moOf(e)), g = qrot(qconj(q), cross(rA, e)); return Math.max(0, b[0] * g[0] / c.I[0] + b[1] * g[1] / c.I[1] + b[2] * g[2] / c.I[2]); };
+    // B, on its weapon: the moment its chassis takes (as moOf for A), and its blade's turn
+    const moB = e => { const mt = cross(sub(tp, bcw), e); return add(cross(sub(bcw, B.p), e), sub(mt, mul(bA, dot(mt, bA)))); };
+    const kBw = e => { const b = qrot(qconj(B.q), moB(e)), g = qrot(qconj(B.q), cross(rB0, e)); return Math.max(0, b[0] * g[0] / B.c.I[0] + b[1] * g[1] / B.c.I[1] + b[2] * g[2] / B.c.I[2])
+      + dot(cross(sub(tp, bcw), e), bA) ** 2 / B.c.weapon.I; };
     // both blades bend out of their planes (physics.js tipFlex): the striker's, and B's if its blade face is struck
     const flexB = best.pi === 1 ? (e => P.tipFlex(B.c.weapon, qrot(B.q, B.c.waxis), e)) : (() => 0);
-    const kOf = e => 1 / B.R.m + invI(B.c.I, B.q, rB, e) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + kA(e) + P.tipFlex(W, a, e) + flexB(e);
+    const kOf = e => 1 / B.R.m + (onW ? kBw(e) : invI(B.c.I, B.q, rB, e)) + (rr * dot(e, tdir)) ** 2 / W.I + 1 / A.R.m + kA(e) + P.tipFlex(W, a, e) + flexB(e);
     const take = W.hit_take !== undefined ? W.hit_take : 0.5;          // the share of its energy one tooth can take
     const Jmax = W.I * ws * (1 - Math.sqrt(Math.max(0, 1 - take))) / rr;
     const { Jv, caught } = P.toothPush(W, vrel, n, kOf, tdir, Jmax, best.r0, sub(A.v, B.v), period / ws, A.opts.catchAll ? 0 : A.rand());
@@ -201,7 +228,8 @@
     const Jt = dot(Jv, tdir), E0 = 0.5 * W.I * A.ww * A.ww;
     // the struck robot, at the tooth
     B.v = add(B.v, mul(Jv, 1 / B.R.m));
-    const dB = qrot(qconj(B.q), cross(rB, Jv)); B.w = [B.w[0] + dB[0] / B.c.I[0], B.w[1] + dB[1] / B.c.I[1], B.w[2] + dB[2] / B.c.I[2]];
+    const dB = qrot(qconj(B.q), onW ? moB(Jv) : cross(rB, Jv)); B.w = [B.w[0] + dB[0] / B.c.I[0], B.w[1] + dB[1] / B.c.I[1], B.w[2] + dB[2] / B.c.I[2]];
+    if (onW) B.ww += dot(cross(sub(tp, bcw), Jv), bA) / B.c.weapon.I;
     // the blade slows by the push along the tooth; the attacker takes the rest: at the bearing, and the part of the
     // tooth's moment that is not about the blade's axle. The tooth's lever is from the blade's centre, its offset along
     // the axle included (the entry point can sit off the blade's mid-plane): then angular momentum is kept exactly

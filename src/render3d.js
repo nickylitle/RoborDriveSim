@@ -74,13 +74,15 @@
       const g = new T.Group(); this.robotG = g;
       const mm = v => v / 1000;
       const z0 = mm(S.body.z0 !== undefined ? S.body.z0 : 5), z1 = mm(S.body.z1 !== undefined ? S.body.z1 : 40);
-      // the body as REDblocks draws it: a see-through hull of its points, the points themselves, a heading arrow
+      // the body as REDblocks draws it: a see-through hull of its points, the points themselves, a heading arrow, its skids
+      // as balls. A robot drawn in its own parts (look) shows none of them: the ghost box around a real robot looks odd
+      const ghost = !(S.look && S.look.length);
       const shape = new T.Shape(S.body.pts.map(p => new T.Vector2(mm(p[0]), mm(p[1]))));
       const hullGeo = new T.ExtrudeGeometry(shape, { depth: z1 - z0, bevelEnabled: false });
       const hull = new T.Mesh(hullGeo, new T.MeshBasicMaterial({ color: COL.hull, transparent: true, opacity: 0.13, depthWrite: false, side: T.DoubleSide }));
-      hull.position.z = z0; g.add(hull);
+      hull.position.z = z0; if (ghost) g.add(hull);
       const edges = new T.LineSegments(new T.EdgesGeometry(hullGeo), new T.LineBasicMaterial({ color: COL.hull, transparent: true, opacity: 0.75 }));
-      edges.position.z = z0; g.add(edges);
+      edges.position.z = z0; if (ghost) g.add(edges);
       // its look, drawing only (no physics): solid parts in the real robot's colours, so it reads as that robot. A part
       // is a plan outline (mm, x forward, y left) raised from z0 to z1, its top edges cut back by chamfer mm; or, with
       // ztop / zbot ([[x, z], ...]), its top and bottom sloping along x (a fork, a wedge); or, with side: true, a side
@@ -155,11 +157,11 @@
         m.castShadow = true; g.add(m);
       }
       const dotM = new T.MeshBasicMaterial({ color: COL.point });
-      for (const p of S.body.pts) for (const z of [z0, z1]) { const d = new T.Mesh(new T.SphereGeometry(0.0028, 8, 6), dotM); d.position.set(mm(p[0]), mm(p[1]), z); g.add(d); }
+      if (ghost) for (const p of S.body.pts) for (const z of [z0, z1]) { const d = new T.Mesh(new T.SphereGeometry(0.0028, 8, 6), dotM); d.position.set(mm(p[0]), mm(p[1]), z); g.add(d); }
       const cx = S.body.pts.reduce((a, p) => a + p[0], 0) / S.body.pts.length, cy = S.body.pts.reduce((a, p) => a + p[1], 0) / S.body.pts.length;
       const arrowGeo = new T.BufferGeometry().setFromPoints([new T.Vector3(mm(cx - 10), mm(cy), z1), new T.Vector3(mm(cx + 30), mm(cy), z1),
         new T.Vector3(mm(cx + 30), mm(cy), z1), new T.Vector3(mm(cx + 20), mm(cy + 8), z1), new T.Vector3(mm(cx + 30), mm(cy), z1), new T.Vector3(mm(cx + 20), mm(cy - 8), z1)]);
-      g.add(new T.LineSegments(arrowGeo, new T.LineBasicMaterial({ color: COL.red })));
+      if (ghost) g.add(new T.LineSegments(arrowGeo, new T.LineBasicMaterial({ color: COL.red })));
       // wheels (cylinder axis is y in three.js, as the axle)
       this.wheelMeshes = S.wheels.map(q => {
         const r = mm(q.d / 2), w = mm(q.w || 16), wg = new T.Group();
@@ -172,7 +174,7 @@
         return { g: wg, tire, angle: 0 };
       });
       // skids
-      for (const q of S.skids || []) {
+      for (const q of ghost ? S.skids || [] : []) {
         const m = new T.Mesh(new T.SphereGeometry(0.0045, 12, 8), new T.MeshStandardMaterial({ color: COL.skid, metalness: 0.8, roughness: 0.3 }));
         m.position.set(mm(q.x), mm(q.y), 0.0045 + mm(q.gap || 0)); g.add(m);
       }
@@ -181,7 +183,7 @@
       this.weapon = null;
       if (W.type && W.type !== "none") {
         const wg = new T.Group(), spin = new T.Group(), r = mm(W.d / 2), t = mm(W.thick || 8);
-        const metal = new T.MeshStandardMaterial({ color: COL.metal, metalness: 0.85, roughness: 0.28 });
+        const metal = new T.MeshStandardMaterial({ color: COL.metal, metalness: 0.85, roughness: 0.28 }), metal0 = metal;
         const teethM = new T.MeshStandardMaterial({ color: COL.red, metalness: 0.4, roughness: 0.4 });
         let part;
         const n = W.teeth || 2;
@@ -193,7 +195,7 @@
           } else { part = new T.Mesh(new T.CylinderGeometry(r, r, t, 48), metal); part.rotation.x = Math.PI / 2; }
           for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n, tooth = new T.Mesh(new T.BoxGeometry(0.012, 0.012, t * 1.15), teethM); tooth.position.set(Math.cos(a) * r * 0.97, Math.sin(a) * r * 0.97, 0); spin.add(tooth); }
         } else if (W.shape === "beater") {                                      // two bars across, two side bars
-          const b = Math.min(0.012, r * 0.25);
+          const b = Math.min(0.012, r * 0.25), metal = W.color ? new T.MeshStandardMaterial({ color: W.color, metalness: 0.45, roughness: 0.4 }) : metal0;
           part = new T.Group();
           for (const s of [-1, 1]) {
             const bar = new T.Mesh(new T.BoxGeometry(b, t, b), metal); bar.position.set(0, 0, s * (r - b / 2)); part.add(bar);
