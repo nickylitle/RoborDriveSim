@@ -11,6 +11,8 @@
  *   backoff  reverse away (weapon still toward the opponent) to the standoff distance, drifting off the walls
  *   wait     face the opponent; go again once the weapon has spun back up and its pause is over
  *   unstick  it is driving but not moving (a wall, a corner, the other robot): reverse out, turning toward the middle
+ * Chaos self-righting (Pinevictus): tipped or upside down, it runs its weapon flat out and jabs the drive forward and
+ * back until it lands upright, then lets the weapon go and sits still a moment before fighting on.
  *
  * Its knobs come from how the real robot drove in NHRL fights (roborcv's measurements, src/nhrl_data.js): its own
  * fights when roborcv has them, otherwise its class's pooled robots. See styleFor().
@@ -25,6 +27,10 @@
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const FREE_M = { 3: 0.4, 12: 0.6, 30: 0.8 };            // roborcv's "apart" distance per class (metrics.js)
   const weightClass = m => (m <= 1.5 ? 3 : (m <= 6 ? 12 : 30));
+  // robots that chaos self-right (owner, 2026-12-08): weapon flat out and the drive jabbing until it lands upright.
+  // Sim test (6 tumbled starts, Pinevictus): weapon full forward and the drive jabbing forward / back every 0.4 s
+  // righted it 6 of 6, in 1.1 to 3.9 s; the weapon alone or the jabs alone never did; reversed weapon 2 of 6
+  const CHAOS_RIGHT = { pinevictus: true };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
   // level "typical": the median fight. "best": its best fights (p95 for speeds, turns, going first and driving in, p5 for
@@ -67,9 +73,17 @@
     //   best     the best real drivers: its best fights (p95), 0.12 s to react
     //   peak     no human limits: it sees the opponent as it is now, decides every 10 ms, drives at full stick and turns
     //            as fast as the robot can; only the physics holds it back (motors, grip, gyro, its COG)
+    //   insane   peak, played to win: decides every 5 ms, cruises at full speed, goes again the moment its weapon is
+    //            back up, pounces when the opponent's weapon is down (after a hit, or not yet spun up), and backs out of
+    //            reach after each hit as far as its typical fight does. Pinevictus against a best-AI Flapjack, 5 x 60 s:
+    //            peak dealt 18.6 kJ and took 30.8 kJ (27 s upside down); insane 19.1 kJ and 28.0 kJ (3 s). Coming round
+    //            the side of a spinning weapon instead of into it was tried: it landed a third as many hits
     constructor(sim, S, o) {
       const level = (o && o.level) || "typical";
-      this.sim = sim; this.o = Object.assign({ reaction: { typical: 0.2, best: 0.12, peak: 0 }[level], weapon: true, level }, o || {});
+      this.sim = sim; this.o = Object.assign({ reaction: { typical: 0.2, best: 0.12, peak: 0, insane: 0 }[level], weapon: true, level }, o || {});
+      this.dtCmd = level === "insane" ? 0.005 : 0.01;
+      const key = String((S && (S.base || S.nhrl || S.name)) || "").toLowerCase();
+      this.chaosRight = !!(sim.c.weapon && CHAOS_RIGHT[key]);
       const R = sim.R, c = sim.c;
       this.k = styleFor(S, R, null, level === "typical" ? "typical" : "best");
       // its own limits, from its hardware: top speed (no load), a full-stick spin (a 0.5 s test spin), weapon speed
@@ -107,24 +121,27 @@
         for (let i = 0; i < 5000; i++) { g.step({ L: 0.5, R: 0.5, W: 1 }); yaw += g.w[2] * 1e-4; }
         this.twist = Math.abs(yaw) > 0.5;
       }
-      if (level === "peak") Object.assign(this.k, {
+      if (level === "peak" || level === "insane") Object.assign(this.k, {
         from: this.k.from.replace(", best fights", "") + ", peak: its hardware's limits", level: "peak",
         cruise: 0.95 * this.vFull, hitSpeed: Math.max(this.k.hitSpeed, 0.6 * this.vFull), turn: this.rFull, turnMax: this.rFull,
         aimTol: 15 * Math.PI / 180, initiative: 1 });
+      if (level === "insane") Object.assign(this.k, {
+        from: this.k.from.replace(", peak: its hardware's limits", ", insane: played to win"), level: "insane",
+        cruise: this.vFull, aimTol: 12 * Math.PI / 180, backoff: styleFor(S, R, null, "typical").backoff });
       Object.assign(this.k, this.o.knobs || {});
       this.fol = new F.Follower(null, 0.1, this.vFull, { ks: 2.2, kd: 0.06 });
       this.reset();
     }
     reset() {
       this.state = "spinup"; this.t0 = this.sim.t; this.tState = this.sim.t; this.tCmd = -1;
-      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined; this.tEnd = undefined;
+      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined; this.tEnd = undefined; this.tTip = undefined; this.tLand = undefined; this.righting = false;
     }
     go(s) { this.state = s; this.tState = this.sim.t; this.stuck = 0; }
 
     // the sticks for this step; opp: the other robot's Sim. Decides every 10 ms and holds in between.
     cmd(opp) {
       const me = this.sim, t = me.t;
-      if (t - this.tCmd < 0.01 - 1e-9) return this.u;
+      if (t - this.tCmd < this.dtCmd - 1e-9) return this.u;
       this.tCmd = t;
       const st = me.state, k = this.k;
       // what it sees: the opponent as it was `reaction` s ago (a driver's reaction time)
@@ -144,9 +161,13 @@
       // hit or a stop it is useless for about its spin-up time (t90), and it holds off meanwhile
       // Upside down, a drum or beater on a reversible ESC runs backwards (wsg -1), so its teeth still strike up and
       // away rather than down into a floor-backed opponent, which threw the attacker over (as the app does for you)
-      const W = me.c.weapon, eFrac = k.level === "peak" ? 0.8 : 0.8 - 0.3 * k.aggression;
+      const W = me.c.weapon, eFrac = k.eFrac !== undefined ? k.eFrac : k.level === "peak" || k.level === "insane" ? 0.8 : 0.8 - 0.3 * k.aggression;
+      // insane pounces when the opponent's weapon is under 40 % of its top speed: ready at 35 % of its own top energy
+      const oW = opp.c.weapon, oR = opp.R;
+      if (this.oTop === undefined) this.oTop = oW ? Math.min(oW.motor.kv * oR.battery.V * 2 * Math.PI / 60 / oW.G, oW.rpm_cap > 0 ? oW.rpm_cap * Math.PI / 30 : Infinity) : 0;
+      const pounce = k.level === "insane" && !!oW && Math.abs(opp.ww) < 0.4 * this.oTop;
       const wsg = st.upsideDown && me.c.wrev && W && W.type !== "horizontal" ? -1 : 1, wNow = me.ww * wsg;
-      const ready = !W || !this.o.weapon || wNow >= Math.sqrt(eFrac) * this.wTop
+      const ready = !W || !this.o.weapon || wNow >= Math.sqrt(pounce ? 0.35 : eFrac) * this.wTop
         || (this.wOn !== null && t - this.wOn > 2 * k.spinup && wNow > 0.4 * this.wTop);
       const hitNow = me.hits.length && me.hits[me.hits.length - 1].t > this.lastHit ? me.hits[me.hits.length - 1].t : null;
       if (hitNow) this.lastHit = hitNow;
@@ -201,7 +222,7 @@
         case "wait":
           u = face();
           if (dist < contact + 0.05 && inS > 0.2) this.go("backoff");       // still touching: a blade left on it grinds and never spins up
-          else if (ready && inS > (1 - k.initiative) * 0.8) this.go("approach");
+          else if (ready && (k.level === "insane" || inS > (1 - k.initiative) * 0.8)) this.go("approach");
           break;
         case "unstick": {
           // out the way it was not going, swinging toward the middle
@@ -247,8 +268,26 @@
       const upZ = 1 - 2 * (st.q[1] * st.q[1] + st.q[2] * st.q[2]);
       // once it has let the weapon go it waits until it is really flat (within 10 deg): a tipped spinner wobbles like a
       // coin (15 to 40 deg on Flapjack), and ending at 25 deg spun the weapon back up while it was still on its side
+      // chaos self-righting (CHAOS_RIGHT): tipped past 25 deg or upside down for 0.3 s, weapon flat out (forward, whichever
+      // way up) and the drive jabbing forward and back every 0.4 s; after 4 s without luck the weapon pulses too (0.8 s
+      // on, 0.4 s off). Once upright (within 18 deg) it lets the weapon go and sits still 0.4 s, then fights on
+      if (this.chaosRight && this.o.weapon) {
+        if (upZ < 0.9) { if (this.tTip === undefined) this.tTip = t; } else if (upZ > 0.95) this.tTip = undefined;
+        if (this.tTip !== undefined && t - this.tTip > 0.3) {
+          const dt = t - this.tTip - 0.3, s = Math.floor(dt / 0.4) % 2 ? 1 : -1;
+          this.righting = true; this.tLand = undefined; this.trail = [];
+          if (this.wOn === null) this.wOn = t;
+          this.u = { L: s, R: s, W: dt > 4 && dt % 1.2 >= 0.8 ? 0 : 1 };
+          return this.u;
+        }
+        if (this.righting && this.tTip === undefined) {
+          if (this.tLand === undefined) this.tLand = t;
+          if (t - this.tLand < 0.4) { this.trail = []; this.u = { L: 0, R: 0, W: 0 }; return this.u; }
+          this.righting = false; this.tLand = undefined; this.go("approach");
+        }
+      }
       const recovering = this.tEnd !== undefined && t - this.tEnd > 0.3;
-      if (Math.abs(upZ) > (recovering ? 0.985 : 0.9)) this.tEnd = undefined;
+      if (this.chaosRight || Math.abs(upZ) > (recovering ? 0.985 : 0.9)) this.tEnd = undefined;
       else if (this.tEnd === undefined) this.tEnd = t;
       if (this.tEnd !== undefined && t - this.tEnd > 0.3) {
         const dt = t - this.tEnd - 0.3, s = Math.floor((dt - 4) / 1.5) % 2 ? -1 : 1;

@@ -133,5 +133,26 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
   const own = AI.styleFor(RB.PRESETS.flapjack, build("flapjack"), null, "best");
   check(/^Zenith/.test(k.from) && !/^Zenith/.test(own.from), "AI: Flapjack can drive like Zenith (ai_style); on its own it drives like its class", `${k.from} | ${own.from}`);
 }
+{ // chaos self-righting: Pinevictus tumbled upside down (4 ways) runs its weapon and jabs its drive until it lands upright,
+  // then fights on; and an insane AI fights a 20 s match without NaNs
+  const AR = cage("pinevictus", "flapjack"), times = [];
+  for (let k = 0; k < 4; k++) {
+    const m = new M.Match(build("pinevictus"), build("flapjack"), { arena: AR.size, ceiling: AR.ceiling });
+    m.reset({ x: -0.6, y: 0.3 * k - 0.5, psi: k }, { x: 0.9, y: 0.9, psi: 0 });
+    const s = m.a, a = Math.PI * (0.97 + 0.02 * k); s.q = [Math.cos(a / 2), Math.sin(a / 2) * Math.cos(k * 0.7), Math.sin(a / 2) * Math.sin(k * 0.7) * 0.2, 0];
+    const qn = Math.hypot(...s.q); s.q = s.q.map(v => v / qn); s.p[2] = 0.12;
+    const d = new AI.Driver(m.a, RB.PRESETS.pinevictus, { level: "best" }); let tUp = null, flat = 0;
+    for (let i = 0; i < 100000 && tUp === null; i++) {
+      m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 });
+      const up = 1 - 2 * (s.q[1] ** 2 + s.q[2] ** 2); flat = up > 0.95 && m.t > 0.5 ? flat + 1e-4 : 0; if (flat > 0.5) tUp = m.t;
+    }
+    times.push(tUp === null ? Infinity : tUp);
+  }
+  check(times.every(x => x < 10), "Pinevictus chaos self-rights from upside down within 10 s (4 of 4)", times.map(x => x.toFixed(1)).join(", "));
+  const m = new M.Match(build("pinevictus"), build("flapjack"), { arena: AR.size, ceiling: AR.ceiling, seed: 1 });
+  const a = new AI.Driver(m.a, RB.PRESETS.pinevictus, { level: "insane" }), b = new AI.Driver(m.b, RB.PRESETS.flapjack, { level: "best" });
+  while (m.t < 20) m.step(a.cmd(m.b), b.cmd(m.a));
+  check(finite(m.a) && finite(m.b) && m.a.hits.length > 0, "an insane Pinevictus fights 20 s against a best Flapjack and lands hits", m.a.hits.length + " teeth");
+}
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);
