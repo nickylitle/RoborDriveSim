@@ -154,5 +154,21 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
   while (m.t < 20) m.step(a.cmd(m.b), b.cmd(m.a));
   check(finite(m.a) && finite(m.b) && m.a.hits.length > 0, "an insane Pinevictus fights 20 s against a best Flapjack and lands hits", m.a.hits.length + " teeth");
 }
+{ // a hammer saw drives as a control bot: Sting Operation pins and powers its saw only for the kill (real: 29 % of a
+  // fight), and chops only while sawing (its arm is kept back otherwise)
+  const AR = cage("stingoperation", "pinevictus");
+  const m = new M.Match(build("stingoperation"), build("pinevictus"), { arena: AR.size, ceiling: AR.ceiling, seed: 1 });
+  const a = new AI.Driver(m.a, RB.PRESETS.stingoperation, { level: "best" }), b = new AI.Driver(m.b, RB.PRESETS.pinevictus, { level: "best" });
+  let ns = 0, on = 0, pins = 0, prev = "", badChop = 0;
+  for (let i = 0; m.t < 30; i++) {
+    const u = a.cmd(m.b); m.step(u, b.cmd(m.a));
+    if (i % 1000) continue;
+    ns++; if (u.W) on++; if (a.state === "pin" && prev !== "pin") pins++; prev = a.state;
+    if (u.A === 1 && !a.sawing && !a.righting) badChop++;
+  }
+  check(a.hammer && pins >= 3 && on / ns > 0.1 && on / ns < 0.45 && badChop === 0 && finite(m.a),
+    "AI: Sting Operation (hammer saw) pins, powers its saw only for the kill, and chops only while sawing",
+    `${pins} pins in 30 s, saw powered ${(100 * on / ns).toFixed(0)} % (real 29 %), chops without the saw ${badChop}`);
+}
 console.log(`\n${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

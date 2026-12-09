@@ -11,11 +11,14 @@
  *   backoff  reverse away (weapon still toward the opponent) to the standoff distance, drifting off the walls
  *   wait     face the opponent; go again once the weapon has spun back up and its pause is over
  *   unstick  it is driving but not moving (a wall, a corner, the other robot): reverse out, turning toward the middle
- * Hammer saw (Usawgi, u.A): the arm stays up until the opponent is under it and in front, then chops: down at full
- * stick, and once the arm has rested low for 0.12 s (on the floor or the opponent) it lifts for 0.12 s and chops again,
- * since a saw held down on a robot lifts its own front. Each bite flings the arm back up by itself.
- * Chaos self-righting (Pinevictus, Whopper): tipped or upside down, it runs its weapon flat out and jabs the drive forward and
- * back until it lands upright, then lets the weapon go and sits still a moment before fighting on.
+ *   pin      (hammer saw) forks under the opponent: shove it on to a wall and hold it there, up to 8 s
+ * Hammer saw (Sting Operation, u.A) drives as a control bot: in on the opponent's centre with the saw off and the arm
+ * lying back, pin it, and only once it is held spin the saw up and chop (roborcv: the saw powered 29 % of a fight). The
+ * chop: down at full stick, and once the arm has rested low for 0.12 s (on the floor or the opponent) it lifts for
+ * 0.12 s and chops again, since a saw held down on a robot lifts its own front. Each bite flings the arm back up by itself.
+ * Chaos self-righting (Pinevictus, Whopper, Sting Operation): tipped or upside down, it runs its weapon flat out and jabs
+ * the drive forward and back (a hammer saw chops its arm) until it lands upright, then lets the weapon go and sits still
+ * a moment before fighting on.
  *
  * Its knobs come from how the real robot drove in NHRL fights (roborcv's measurements, src/nhrl_data.js): its own
  * fights when roborcv has them, otherwise its class's pooled robots. See styleFor().
@@ -35,9 +38,10 @@
   // righted it 6 of 6, in 1.1 to 3.9 s; the weapon alone or the jabs alone never did; reversed weapon 2 of 6
   // Whopper (owner, 2026-12-08): the same. Since 87a8aff (a ring's whole I/r² behind a floor strike) the weapon alone
   // rights both, more slowly than with the jabs (see cmd)
-  // Usawgi (a hammer saw): mostly it rolls back over by itself; where it stays down, chopping its arm (0.3 s down, 0.3 s
-  // up) with the saw spinning rights it in 2 to 3 s; the saw alone, the arm alone or the jabs never did (8 starts)
-  const CHAOS_RIGHT = { pinevictus: true, whopper: true, usawgi: true };
+  // Sting Operation (a hammer saw; it replaced Usawgi, which righted this way): where it stays down, it chops its arm
+  // (0.3 s down, 0.3 s up) with the saw spinning. Usawgi righted in 2 to 3 s; the saw alone, the arm alone or the jabs
+  // never did (8 starts)
+  const CHAOS_RIGHT = { pinevictus: true, whopper: true, stingoperation: true };
 
   // the driving style for robot S (a setup; R built from it), from roborcv's p5 / p50 / p95 across its fights.
   // level "typical": the median fight. "best": its best fights (p95 for speeds, turns, going first and driving in, p5 for
@@ -102,9 +106,18 @@
       const W = c.weapon;
       this.wTop = W ? Math.min(W.motor.kv * R.battery.V * 2 * Math.PI / 60 / W.G, W.rpm_cap > 0 ? W.rpm_cap * Math.PI / 30 : Infinity) : 0;
       // which end leads (the weapon's), and how far the weapon reaches from the COG
-      const wx = W ? W.x - R.cog.x : 1, wy = W ? W.y - R.cog.y : 0;
+      // (a hammer saw: where its saw lands at the bottom of the chop, in front: Sting Operation's rests lying back)
+      const A = c.arm, wx = A ? A.piv[0] + A.len * Math.cos(A.lo) : W ? W.x - R.cog.x : 1, wy = A ? A.piv[1] : W ? W.y - R.cog.y : 0;
+      this.hammer = !!A;
       this.wa = Math.atan2(wy, wx); this.wdir = Math.cos(this.wa) >= 0 ? 1 : -1;
       this.reachW = W ? Math.hypot(wx, wy) + W.radius : c.reach;
+      // a hammer saw drives as a control bot (roborcv, 2026-12-09: 22 Sting Operation fights, its commentary): forks under
+      // the opponent and shove it into a wall, then chop while it is held ("line up a pin and then a critical hit"). Its
+      // saw runs a median 29 % of a fight: spin-ups start a median 0.76 m out (p10 0.44, p90 1.66) and it spins down
+      // about 0.7 m out (p90 1.2), and only about 1.7 times a minute (43 in 10 fights): most of the time it shoves with
+      // its forks, saw off. So it spins the saw only for the kill: once the opponent is held (see the end of cmd). A pin over 10 s costs
+      // NHRL control points, so it lets go after pinMax s
+      if (this.hammer) Object.assign(this.k, { sawOn: 0.8, sawHold: 1, sawOff: 1.2, pinSettle: 0.4, pinMax: 8, pinWall: 0.25 });
       // gyro: a spinning drum, beater or vertical disc loads one side as the robot turns. A light stick then only walks
       // it in a circle; full stick tips it onto its outer wheels and it turns (Pinevictus 3.8 rad/s, as in its fights).
       // So with that weapon up it turns in full-stick bursts. Its weapon-up rate: a test spin with the weapon at speed
@@ -141,7 +154,7 @@
     }
     reset() {
       this.state = "spinup"; this.t0 = this.sim.t; this.tState = this.sim.t; this.tCmd = -1;
-      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined; this.tEnd = undefined; this.tTip = undefined; this.tLand = undefined; this.righting = false; this.armLow = undefined; this.armLift = undefined;
+      this.u = { L: 0, R: 0, W: 0 }; this.seen = []; this.stuck = 0; this.lastHit = -1; this.wOn = null; this.wPrev = undefined; this.tEnd = undefined; this.tTip = undefined; this.tLand = undefined; this.righting = false; this.armLow = undefined; this.armLift = undefined; this.tSaw = undefined;
     }
     go(s) { this.state = s; this.tState = this.sim.t; this.stuck = 0; }
 
@@ -174,7 +187,7 @@
       if (this.oTop === undefined) this.oTop = oW ? Math.min(oW.motor.kv * oR.battery.V * 2 * Math.PI / 60 / oW.G, oW.rpm_cap > 0 ? oW.rpm_cap * Math.PI / 30 : Infinity) : 0;
       const pounce = k.level === "insane" && k.pounce !== false && !!oW && Math.abs(opp.ww) < 0.4 * this.oTop;
       const wsg = st.upsideDown && me.c.wrev && W && W.type !== "horizontal" ? -1 : 1, wNow = me.ww * wsg;
-      const ready = !W || !this.o.weapon || wNow >= Math.sqrt(pounce ? 0.35 : eFrac) * this.wTop
+      const ready = !W || !this.o.weapon || this.hammer || wNow >= Math.sqrt(pounce ? 0.35 : eFrac) * this.wTop
         || (this.wOn !== null && t - this.wOn > 2 * k.spinup && wNow > 0.4 * this.wTop);
       const hitNow = me.hits.length && me.hits[me.hits.length - 1].t > this.lastHit ? me.hits[me.hits.length - 1].t : null;
       if (hitNow) this.lastHit = hitNow;
@@ -187,6 +200,7 @@
       // off the walls: a pull toward the middle, stronger the less this robot is seen near walls
       const H = 0.5 * (me.opts.arena || 1e9), wallD = H - Math.max(Math.abs(st.xcog), Math.abs(st.ycog)) - me.c.reach;
       const centre = unit(-st.xcog, -st.ycog), pull = Math.max(0, 1 - wallD / 0.4) * (1 - k.wallShare);
+      const oWall = H - Math.max(Math.abs(o.x), Math.abs(o.y)) - oppR;     // the opponent's gap to its nearest wall
 
       let u;
       switch (this.state) {
@@ -213,9 +227,28 @@
           else if (dist > standoff + 0.3) this.go("approach");
           break;
         case "strike": {
+          if (this.hammer) {                                  // in hard on the opponent's centre to get the forks under
+            u = drive(k.cruise * dx / (dist || 1), k.cruise * dy / (dist || 1), this.wdir, k.turnMax);
+            if (dist < contact + 0.05) this.go("pin");
+            else if (inS > 1.5) this.go("backoff");
+            break;
+          }
           u = drive(Math.max(k.hitSpeed, 0.5) * toA[0] / dA, Math.max(k.hitSpeed, 0.5) * toA[1] / dA, this.wdir, k.turnMax);
           if (this.lastHit > this.tState && t - this.lastHit > 0.1) this.go("backoff");      // let the next teeth land
           else if ((Math.abs(err) > 1.6 && dist < contact + 0.1) || inS > 1.5) this.go("backoff");
+          break;
+        }
+        case "pin": {
+          // forks under it: push it on toward its nearest wall (straight on once it is there) and hold it while the arm
+          // chops (below). It lets go when it loses it, when the opponent gets round its side, or after pinMax s
+          const ox = o.x, oy = o.y, xw = Math.abs(ox) > Math.abs(oy), nw = xw ? [Math.sign(ox), 0] : [0, Math.sign(oy)];
+          const to = unit(dx, dy);
+          // (a little toward the wall: angling 0.8 of the way slid the opponent off the forks within 0.1 to 0.7 s)
+          const v = oWall > 0.08 ? unit(to[0] + k.pinWall * nw[0], to[1] + k.pinWall * nw[1]) : to;
+          u = drive(k.cruise * v[0], k.cruise * v[1], this.wdir, k.turnMax);
+          if (dist > contact + 0.2) this.go("approach");
+          else if (inS > k.pinMax) this.go("backoff");
+          else if (Math.abs(err) > 0.7) this.go("lineup");          // slipping off the forks: turn them back onto it
           break;
         }
         case "backoff": {
@@ -243,19 +276,22 @@
       // on the spot at full stick, re-deciding every 10 ms, so the turns come in bursts (upright only: that is where the
       // test spin measured it). 20 deg gives Pinevictus its real fights' turning (p90 3.4 rad/s against 3.3) and wall
       // time (24-30 % against 28 %); 10 deg overshoots its p99 (12 against 7); its 32 deg aim gave 1.8 rad/s
+      // wTurn (0..1, off at 1): in those bursts it eases the weapon stick to wTurn, as drivers of verticals and beaters do,
+      // so the blade's gyro fights the turn less; the ESC brakes it lightly toward that speed (robots.js part_brake_A)
+      this.easing = false;
       if (this.gyro && !st.upsideDown && wNow > 0.3 * this.wTop && Math.abs(err) > (k.burst !== undefined ? k.burst : 0.35)
         && (this.state === "approach" || this.state === "lineup" || this.state === "wait")) {
-        const s = Math.sign(err); u = { L: -s, R: s };
+        const s = Math.sign(err); u = { L: -s, R: s }; this.easing = k.wTurn !== undefined && k.wTurn < 1;
       }
       // spin-up twist (see the constructor): sticks centred while the weapon is still speeding up (under 90 % of top
       // and gaining over 20 % of top a second), except when striking or getting unstuck
       const wAbs = Math.abs(me.ww), gain = this.wPrev === undefined ? 0 : (wAbs - this.wPrev) / 0.01;
       this.wPrev = wAbs;
       if (this.twist && this.wOn !== null && this.o.weapon && wAbs < 0.9 * this.wTop && gain > 0.2 * this.wTop
-        && this.state !== "strike" && this.state !== "unstick") u = { L: 0, R: 0 };
+        && this.state !== "strike" && this.state !== "unstick" && this.state !== "pin") u = { L: 0, R: 0 };
       // stuck: driving (not striking) for 0.8 s but it has moved under 4 cm and turned under 0.4 rad (a wall, a corner,
       // the other robot, sitting on top of it). Each time, it tries the other way out.
-      const pushing = Math.abs(u.L) + Math.abs(u.R) > 0.5, free = this.state !== "strike" && this.state !== "spinup" && this.state !== "unstick";
+      const pushing = Math.abs(u.L) + Math.abs(u.R) > 0.5, free = this.state !== "strike" && this.state !== "spinup" && this.state !== "unstick" && this.state !== "pin";
       this.trail = (this.trail || []).concat([[t, st.xcog, st.ycog, st.psi, free && pushing]]).filter(p => p[0] > t - 0.8 - 1e-6);
       const p0 = this.trail[0];
       if (free && t - p0[0] > 0.79 && this.trail.every(p => p[4]) && Math.hypot(st.xcog - p0[1], st.ycog - p0[2]) < 0.04 && Math.abs(wrap(st.psi - p0[3])) < 0.4) {
@@ -282,13 +318,19 @@
       // 8 tumbled starts each, time to upright (s), jabs from the start / after 2 s / never:
       //   Whopper     1.1 every time / 1.9 to 6.0 / 1.9 to 6.1, one still down at 12 s
       //   Pinevictus  1.9 to 8.7, median 2.1 / 2.0 to 10.0 / 2.0 to 8.3, median 6
+      // A hammer saw chops its arm instead of jabbing, with the saw spinning only upside down or after 1.5 s: Sting
+      // Operation, 8 tumbled starts, arm and saw 0.8 to 1.9 s; the arm alone 0.8 to 1.4 s on its side, but 11.7 s and
+      // never from upside down
       if (this.chaosRight && this.o.weapon) {
-        if (upZ < 0.9) { if (this.tTip === undefined) this.tTip = t; } else if (upZ > 0.95) this.tTip = undefined;
+        // a hammer saw only past 60 deg: its own chop lifts its front past 25 deg, which started righting (and the saw)
+        // for 22 to 36 % of a fight
+        const tip = this.hammer ? 0.5 : 0.9;
+        if (upZ < tip) { if (this.tTip === undefined) this.tTip = t; } else if (upZ > 0.95) this.tTip = undefined;
         if (this.tTip !== undefined && t - this.tTip > 0.3) {
           const dt = t - this.tTip - 0.3, hold = k.chaosHold !== undefined ? k.chaosHold : 0, s = dt < hold ? 0 : (Math.floor((dt - hold) / 0.4) % 2 ? 1 : -1);
           this.righting = true; this.tLand = undefined; this.trail = [];
           if (this.wOn === null) this.wOn = t;
-          this.u = me.c.arm ? { L: 0, R: 0, W: 1, A: Math.floor(dt / 0.3) % 2 ? -1 : 1 } : { L: s, R: s, W: dt > 6 && dt % 1.2 >= 0.8 ? 0 : 1 };
+          this.u = me.c.arm ? { L: 0, R: 0, W: k.rightSaw !== false && (upZ < 0 || dt > 1.5) ? 1 : 0, A: Math.floor(dt / 0.3) % 2 ? -1 : 1 } : { L: s, R: s, W: dt > 6 && dt % 1.2 >= 0.8 ? 0 : 1 };
           return this.u;
         }
         if (this.righting && this.tTip === undefined) {
@@ -310,12 +352,20 @@
       // sides swap AND its throttle reverses, as the app's auto invert does for a person. Checked in the sim: full
       // forward on a flipped Flapjack drives it backward, so swapping the sides alone would send it the wrong way
       if (st.upsideDown) u = { L: -u.R, R: -u.L };
-      this.u = { L: u.L, R: u.R, W: this.wOn !== null && this.o.weapon ? wsg : 0 };
+      this.u = { L: u.L, R: u.R, W: this.wOn !== null && this.o.weapon ? wsg * (this.easing ? k.wTurn : 1) : 0 };
+      // a hammer saw's saw (see the constructor): on once the opponent is held (at a wall, or pinned pinSettle s), or going
+      // in on one at a wall from sawOn; off sawHold s after, or past sawOff
+      if (this.hammer) {
+        const held = this.state === "pin" && (oWall < 0.1 || inS > k.pinSettle);
+        if (held || (this.state === "strike" && oWall < 0.1 && dist < k.sawOn)) this.tSaw = t;
+        this.sawing = this.tSaw !== undefined && t - this.tSaw <= k.sawHold && dist <= k.sawOff;
+        if (!this.sawing) this.u.W = 0;
+      }
       // hammer saw: chop once the opponent's centre is within the arm's reach (arm, saw radius and 0.12 m, as drive-sim's
       // drill, which landed 19 of 24 approaches) and within 30 deg of the saw; held up otherwise
       const arm = me.c.arm;
       if (arm) {
-        const near = this.o.weapon && dist < arm.len + (W ? W.radius : 0) + 0.12 && Math.abs(err) < 0.52 && !st.upsideDown;
+        const near = this.o.weapon && (!this.hammer || this.sawing) && dist < arm.len + (W ? W.radius : 0) + 0.12 && Math.abs(err) < 0.52 && !st.upsideDown;
         const low = me.arm < arm.lo + 0.15;
         this.armLow = low ? (this.armLow === undefined ? t : this.armLow) : undefined;
         if (this.armLift !== undefined && t - this.armLift > 0.12) this.armLift = undefined;
