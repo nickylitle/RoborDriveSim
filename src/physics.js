@@ -319,12 +319,12 @@
             N = o.k_tire * pen - o.c_tire * vs[2]; if (N < 0) N = 0;
             const vt = [vc[0], vc[1], 0], sm = Math.hypot(vt[0], vt[1]);
             const vref = Math.max(Math.abs(this.wg[k] * wh.r), Math.hypot(vs[0], vs[1]), R.tire.vmin);
-            // grip falls with how fast the tread skids over the floor: sideways, or dragged along slower than the
-            // ground passes (braked, or shoved). A driven tread spinning faster than the ground (a launch) keeps its
-            // grip: the slides measured were struck robots', and counting wheelspin cut every launch to a fraction
+            // grip falls with how fast the tread skids sideways over the floor (across its tread, along the axle): the
+            // slides measured were struck robots' knocked sideways. Along the tread it keeps its grip, driven or braked:
+            // counting wheelspin cut every launch to a fraction, and counting a braked inside wheel took the grip a
+            // skid-steer robot turns with at speed (full steer at 4 m/s turned it slower than half steer)
             const ah = Math.hypot(axle[0], axle[1]) > 1e-6 ? [axle[0] / Math.hypot(axle[0], axle[1]), axle[1] / Math.hypot(axle[0], axle[1]), 0] : [0, 1, 0];
-            const roll = [-ah[1], ah[0], 0], gl = dot(vs, roll), rl = dot(rim, roll);
-            const skid = Math.hypot(dot(vt, ah), Math.abs(rl) < Math.abs(gl) ? gl + rl : 0);
+            const skid = Math.abs(dot(vt, ah));
             slip = sm / vref; mu = tireMu(slip, R.tire.mus, R.tire.muk, R.tire.sigp) * slideGrip(skid, R.tire);
             const Ft = sm > 1e-12 ? [-mu * N * vt[0] / sm, -mu * N * vt[1] / sm, 0] : v3();
             const f = add(Ft, [0, 0, N]);
