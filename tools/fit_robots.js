@@ -38,7 +38,7 @@ const BUZZ = {
   mass_g: 5361, cog: { x: 84, y: 0, h: 40 }, moi_auto: true,
   body: { pts: [[-75, 124], [-75, -124], [60, -124], [95, -165], [205, -25], [205, 25], [95, 165], [60, 124]], z0: 22, z1: 90 },
   wheels: [w(0, 143, 102, "L"), w(0, -143, 102, "R")], linked: false, motors_per_side: 1,
-  tire: "urethane", skids: [{ x: 195, y: 20, type: "steel" }, { x: 195, y: -20, type: "steel" }],
+  tire: "cleats", skids: [{ x: 195, y: 20, type: "steel" }, { x: 195, y: -20, type: "steel" }],
   drive: { motor: "rep_pro_brushless_2207_1900kv", esc_A: 40, brake: true, drive_V: 0 },
   battery: { cells: 6, mAh: 1300, R_mohm: 25 },
   weapon: { type: "horizontal", x: 142, y: 0, z: 12, d: 305, mass_g: 1100, shape: "bar", thick: 12.7, teeth: 2, dir: 1,
@@ -346,7 +346,7 @@ const WHOPPER = {
 const ROBOTS = [
   { key: "buzzzzkill", data: "buzzzz-kill", base: BUZZ, weight: 12,
     sources: { layout: "CAD top view (owner): wheel axle, COG, blade hub, track, wheel size; scaled from a 12 in blade (owner's best memory)",
-               cog_h: "assumed 40 mm", mass: "assumed 98.5 % of 12 lb (roborcv's assumption)",
+               cog_h: "assumed 40 mm", tire: "owner: cleated urethane", mass: "assumed 98.5 % of 12 lb (roborcv's assumption)",
                motors: "assumed (motor types not known); gear ratio and current limits fitted to its fights",
                weapon_speed: "assumed: no tone of its own yet, so Maximizer's (the only 12 lb undercutter tone)" } },
   { key: "maximizer", base: MAXIMIZER, weight: 12,

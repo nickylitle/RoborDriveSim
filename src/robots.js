@@ -18,7 +18,12 @@
     tpu:       { label: "Printed TPU, no tread (estimate)", muk: 0.8, mus: 0.9, sigp: 0.10, crr: 0.015 },
     rubber:    { label: "Hard rubber / O-ring (estimate)", muk: 0.9, mus: 1.0, sigp: 0.10, crr: 0.015 },
     urethane40: { label: "Urethane 40A on painted wood (estimate: harder than the measured 20-30A, so less grip)", muk: 1.4, mus: 1.65, sigp: 0.12, crr: 0.02 },
-    cleats:    { label: "Urethane + steel cleats on painted wood (estimate: they bite the wood)", muk: 2.2, mus: 2.7, sigp: 0.06, crr: 0.025 },
+    // cleats: fitted to roborcv's tracks (2026-12-11). Maximizer's best braking and launching (per-fight dec99 / acc99,
+    // p90 over 34 fights) against the sim's at each grip, scaled by Pinevictus (measured urethane, whose p90 braking
+    // the sim matches at 1.67): 1.7 from braking, 2.1 from launching. And Maximizer drives no harder than the 12 lb field
+    // (its best braking at the class's median, launching at p70), nor do the two cleated 3 lb robots tracked: the
+    // cleats show no grip the tracks can see over urethane. 2.2 before (assumed)
+    cleats:    { label: "Urethane + steel cleats on painted wood (fitted to Maximizer's fights: little over plain urethane)", muk: 1.9, mus: 2.33, sigp: 0.06, crr: 0.025 },
   };
   // a tire's grip falls as it slides faster (rubber and urethane on a dusty floor). Real 3 lb robots knocked over 3 m/s
   // slide to a stop at a median 5 m/s^2, grip about 0.5, at a median 2.4 m/s; still over 3 m/s, about 0.27 (roborcv
@@ -84,7 +89,7 @@
   const PRESETS = {
     flapjack: {
       name: "Flapjack", archetype: "Horizontal undercutter, 2WD rear drive + front skid",
-      note: "Nicky's beetle, still in CAD (it has not fought yet). Weight, COG split, track, axle-to-skid and wheel size from the CAD; drive Repeat Compact Mk2 (V2); 20A urethane tire grip and steel skid grip measured by hand on painted wood (a wide error bar; the NHRL fights put the floor grip between about 1.0 and 1.7, see docs/CALIBRATION.md); yaw MOI from the component build-up, roll and pitch from the REDblocks 3D model; weapon ESC limit set for a 1 s spin-up (an assumption). The real wheel is 45 mm with cleats: 44 mm is kept so the REDblocks comparison still holds.",
+      note: "Nicky's beetle, still in CAD (it has not fought yet). Weight, COG split, track, axle-to-skid and wheel size from the CAD; drive Repeat Compact Mk2 (V2); cleated urethane tires (grip fitted to Maximizer's cleated fights, 1.9: the plain 20A urethane measured by hand on painted wood was 1.67) and steel skid grip measured by hand (a wide error bar; the NHRL fights put the floor grip between about 1.0 and 1.7, see docs/CALIBRATION.md); yaw MOI from the component build-up, roll and pitch from the REDblocks 3D model; weapon ESC limit set for a 1 s spin-up (an assumption). The real wheel is 45 mm with cleats: 44 mm is kept so the REDblocks comparison still holds.",
       mass_g: 1361, cog: { x: 63.7, y: 0, h: 23 }, moi_gmm2: 5288000, moi_roll: 3400000, moi_pitch: 4150000, moi_auto: false,
       // from the owner's CAD (bottom view, 2026-12-08): side rails 178 mm apart, a V nose from 99 mm ahead of the axle
       // at the rails to its point at 147 mm; the back plate tangent with the rear wheels (22 mm behind the axle),
@@ -102,7 +107,7 @@
              { pts: [[-6, 80], [16, 80], [16, 52], [-6, 52]], z0: 10, color: 0xd9a514 },
              { pts: [[-6, -52], [16, -52], [16, -80], [-6, -80]], z0: 10, color: 0xd9a514 }],
       wheels: [w(0, 104, 44, "L"), w(0, -104, 44, "R")], linked: false, motors_per_side: 1,
-      tire: "urethane", skids: [{ x: 106.3, y: 0, type: "steel" }],   // COG 63.7 mm ahead of the axle, the weapon bolt (its skid) 42.6 mm ahead of that (owner, CAD, Dec 2026),
+      tire: "cleats", skids: [{ x: 106.3, y: 0, type: "steel" }],   // cleated urethane (owner, 2026-12-11). COG 63.7 mm ahead of the axle, the weapon bolt (its skid) 42.6 mm ahead of that (owner, CAD, Dec 2026),
       drive: { motor: "compact1806", esc_A: 20, brake: true, drive_V: 18.5 },
       battery: { cells: 6, mAh: 650, R_mohm: 50 },
       // the blade about 3 mm off the floor (owner: undercutters run 2 to 4 mm): its plane 6 mm up, half its 6.35 mm thick

@@ -69,7 +69,7 @@
   ],
   "linked": false,
   "motors_per_side": 1,
-  "tire": "urethane",
+  "tire": "cleats",
   "skids": [
    {
     "x": 195,
@@ -84,7 +84,7 @@
   ],
   "drive": {
    "motor": "rep_pro_brushless_2207_1900kv",
-   "esc_A": 5.8,
+   "esc_A": 7,
    "brake": true,
    "drive_V": 0,
    "adv": {
@@ -124,6 +124,7 @@
   "sources": {
    "layout": "CAD top view (owner): wheel axle, COG, blade hub, track, wheel size; scaled from a 12 in blade (owner's best memory)",
    "cog_h": "assumed 40 mm",
+   "tire": "owner: cleated urethane",
    "mass": "assumed 98.5 % of 12 lb (roborcv's assumption)",
    "motors": "assumed (motor types not known); gear ratio and current limits fitted to its fights",
    "weapon_speed": "assumed: no tone of its own yet, so Maximizer's (the only 12 lb undercutter tone)",
@@ -145,12 +146,12 @@
     }
    },
    "got": {
-    "v99": 3.352,
-    "launch": 0.848,
+    "v99": 3.36,
+    "launch": 0.873,
     "t90": 0.822,
-    "acc99": 6.27,
-    "dec99": 8.29,
-    "turn99": 15.39,
+    "acc99": 6.66,
+    "dec99": 9.42,
+    "turn99": 15.43,
     "hit": {
      "dv90": 5.55,
      "dyaw50": 7.2,
@@ -160,10 +161,7 @@
      "glance": 0.39
     }
    }
-  },
-  "fit_limits": [
-   "hits: these robots cannot throw each other as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
-  ]
+  }
  },
  "maximizer": {
   "name": "Maximizer",
@@ -309,8 +307,7 @@
    "catch_mu": "taken from the other classes' fit: this class's robots throw each other on 11.0 % of hits, not the 16.4 % of real hits that launch a robot, even with a grip of 3"
   },
   "fit_limits": [
-   "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones",
-   "hits: these robots cannot throw each other as often as the class's real hits launch a robot (16.4 %), even gripping at 3: horizontal spinners knock robots sideways, and the class's launches come from its verticals and flippers"
+   "drive: needs over 150 A to launch as far as it did; its motors or gearing differ from the assumed ones"
   ],
   "fit": {
    "target": {
@@ -325,12 +322,12 @@
     }
    },
    "got": {
-    "v99": 3.969,
-    "launch": 1.418,
+    "v99": 3.973,
+    "launch": 1.374,
     "t90": 0.829,
-    "acc99": 12.03,
-    "dec99": 13.07,
-    "turn99": 13.89,
+    "acc99": 11.53,
+    "dec99": 12.16,
+    "turn99": 13.6,
     "hit": {
      "dv90": 5.55,
      "dyaw50": 7.2,
