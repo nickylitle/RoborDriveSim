@@ -119,17 +119,21 @@ const PINE = {
 // assumed); and its COG sat too far back: 60 mm ahead of the axle (assumed: blade, hub and belt motor at the front
 // of the neck, about a third of its weight). roborcv's overhead footprint, 243 x 201 mm at p25 over 12 fights, sizes
 // it as Pinevictus's did (237 x 185 mm): about the same length, the width read narrower than the owner's
+// The blade's place (2026-12-11; the owner: not that far ahead of the wheels, no number): from that footprint. Its
+// 243 mm runs from the bar's back (-21) to the blade's tip, so the blade's centre is 243 - 21 - 95 = 127 mm ahead of the
+// axle, or 115 mm if the footprint reads 5 % long as Pinevictus's did: 121 taken (it was 150, from the render). Blade
+// about 280 g and 40A urethane tires (owner)
 const ZW = 1.07, zw = pts => pts.map(([x, y]) => [x, Math.round(y * ZW)]);
 const ZENITH = {
   name: "Zenith", archetype: "3 lb wheeled undercutter: a T, wheels at the ends of a wide rear bar, a big belt-driven blade at the front of a neck",
   mass_g: 1341, cog: { x: 60, y: 0, h: 22 }, moi_auto: true,
   body: { pts: zw([[-5, 112], [-17, 106], [-21, 94], [-21, -94], [-17, -106], [-5, -112], [8, -112], [22, -106], [28, -92], [28, -26],
-               [150, -26], [150, 26], [28, 26], [28, 92], [22, 106], [8, 112]]), z0: 6, z1: 42 },
+               [121, -26], [121, 26], [28, 26], [28, 92], [22, 106], [8, 112]]), z0: 6, z1: 42 },
   wheels: [w(0, 107, 45, "L", { w: 18 }), w(0, -107, 45, "R", { w: 18 })], linked: false, motors_per_side: 1,
-  tire: "urethane", skids: [{ x: 150, y: 0, type: "steel" }],
+  tire: "urethane40", skids: [{ x: 121, y: 0, type: "steel" }],     // 40A urethane (owner)
   drive: { motor: "rep_compact_1806_mk2_gearmotor", esc_A: 20, brake: true, drive_V: 0 },
   battery: { cells: 6, mAh: 650, R_mohm: 50 },
-  weapon: { type: "horizontal", x: 150, y: 0, z: 6, d: 190, mass_g: 250, shape: "bar", thick: 6, teeth: 1, dir: 1,
+  weapon: { type: "horizontal", x: 121, y: 0, z: 6, d: 190, mass_g: 280, shape: "bar", thick: 6, teeth: 1, dir: 1,
             motor: "rep_belt_drive_2812_1800kv", motors: 1, ratio: 1.5, esc_A: 60 },
 };
 
@@ -360,13 +364,13 @@ const ROBOTS = [
                weapon_speed: "measured tone (246 Hz) read as one beat per turn, about 14,800 rpm: the owner's read too (a beater's tooth and counterweight sit at about the same radius, so its tones are hard to tell apart)" } },
   // Zenith: its own fights once roborcv has processed them, else its class's pooled fights
   D.robots.zenith
-    ? { key: "zenith", data: "zenith", base: ZENITH, weight: 3,
-        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)", mass: "assumed 98.5 % of 3 lb",
+    ? { key: "zenith", data: "zenith", base: ZENITH, weight: 3, blade_g: 280,
+        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)", mass: "assumed 98.5 % of 3 lb", tires: "owner: 40A urethane (its grip estimated, TIRES.urethane40)",
                    motors: "assumed (the wiki lists none)", battery: "assumed",
                    weapon_speed: D.robots.zenith.tone_rpm ? "measured tone" : "pooled 3 lb undercutter tone (none of its own heard yet)",
                    spinup: D.robots.zenith.spinup_t90 ? "measured" : "pooled class spin-up (none of its own heard yet)" } }
-    : { key: "zenith", data: "undercutters-3lb", pooled: true, base: ZENITH, weight: 3,
-        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)", mass: "assumed 98.5 % of 3 lb",
+    : { key: "zenith", data: "undercutters-3lb", pooled: true, base: ZENITH, weight: 3, blade_g: 280,
+        sources: { layout: "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)", mass: "assumed 98.5 % of 3 lb", tires: "owner: 40A urethane (its grip estimated, TIRES.urethane40)",
                    motors: "assumed (the wiki lists none)", battery: "assumed",
                    fights: "NOT its own: roborcv has not processed Zenith's fights yet, so it is fitted to all 3 lb horizontal spinners and undercutters (p90 launch, p75 top speed, median tone and spin-up)",
                    weapon_speed: "pooled class tone", spinup: "pooled class spin-up" } },
@@ -487,7 +491,9 @@ for (const RB of ROBOTS) {
     S.weapon.esc_A = RB.weight === 3 ? 60 : 150;
     // a hammer saw's saw is a thin cutting disc, not a spinner's blade: it keeps its own (assumed) mass; the pooled
     // spin-up of spinners would make it a 170 g blade that hits like one
-    if (!S.weapon.arm) S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
+    // a blade whose mass its owner gave (RB.blade_g) keeps it, and the ESC limit is fitted to the spin-up instead
+    if (RB.blade_g) { S.weapon.mass_g = RB.blade_g; S.weapon.esc_A = +solve(5, 150, A => { const s = clone(S); s.weapon.esc_A = A; return spinup(s); }, t90, false).toFixed(1); }
+    else if (!S.weapon.arm) S.weapon.mass_g = Math.round(solve(20, 5000, m => { const s = clone(S); s.weapon.mass_g = m; return spinup(s); }, t90, true));
   }
   const run = s => Dr.drill(B.build(s), { weight: RB.weight, floor });
   const old = process.env.WEAPON_ONLY && fs.existsSync(OUTF) ? require(OUTF)[RB.key] : null;
@@ -529,6 +535,7 @@ for (const RB of ROBOTS) {
   S.sources = Object.assign({}, RB.sources, RB.cad ? {} : wup
     ? { blade_mass: `fitted to its own turning with the weapon at speed: ${wup.toFixed(2)} rad/s p90 over ${M.weapon_up_turn_n} fights (the weapon's angular momentum resists turning)`,
         weapon_esc: `fitted: the current limit that spins that blade up in ${t90.toFixed(2)} s with the assumed motor` }
+    : RB.blade_g ? { blade_mass: `owner: about ${RB.blade_g} g`, weapon_esc: `fitted: the current limit that spins that blade up in ${t90.toFixed(2)} s with the assumed motor` }
     : { blade_mass: `fitted: the mass that spins up in ${t90.toFixed(2)} s with the assumed motor at an assumed ${S.weapon.esc_A} A ESC limit` },
     tractionLimited ? { drive_esc: `assumed ${DRIVE_A[RB.weight]} A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)` } : {}); if (bounded.length) S.fit_limits = bounded;
   S.fit = { target: { v99: +tSpeed.toFixed(3), launch: +tLaunch.toFixed(3), ...(RB.cad ? {} : { rpm: Math.round(rpm), t90: +t90.toFixed(3) }), ...(wup ? { turn_up: +wup.toFixed(2) } : {}) },

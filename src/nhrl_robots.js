@@ -1104,11 +1104,11 @@
      -28
     ],
     [
-     150,
+     121,
      -28
     ],
     [
-     150,
+     121,
      28
     ],
     [
@@ -1151,10 +1151,10 @@
   ],
   "linked": false,
   "motors_per_side": 1,
-  "tire": "urethane",
+  "tire": "urethane40",
   "skids": [
    {
-    "x": 150,
+    "x": 121,
     "y": 0,
     "type": "steel"
    }
@@ -1175,11 +1175,11 @@
   },
   "weapon": {
    "type": "horizontal",
-   "x": 150,
+   "x": 121,
    "y": 0,
    "z": 6,
    "d": 190,
-   "mass_g": 218,
+   "mass_g": 280,
    "shape": "bar",
    "thick": 6,
    "teeth": 1,
@@ -1187,7 +1187,7 @@
    "motor": "rep_belt_drive_2812_1800kv",
    "motors": 1,
    "ratio": 2.656,
-   "esc_A": 60,
+   "esc_A": 77.5,
    "rpm_cap": 11575,
    "adv": {
     "hit_take": 37.2,
@@ -1201,19 +1201,20 @@
   "sources": {
    "layout": "NHRL wiki render, sizes scaled from an assumed 220 mm rear bar (about +/- 20 %), widened 7 % (owner: a little wider than Flapjack); blade 190 mm with one tooth, 3 mm off the floor, and COG 60 mm ahead of the axle (owner; the COG place assumed)",
    "mass": "assumed 98.5 % of 3 lb",
+   "tires": "owner: 40A urethane (its grip estimated, TIRES.urethane40)",
    "motors": "assumed (the wiki lists none)",
    "battery": "assumed",
    "weapon_speed": "pooled 3 lb undercutter tone (none of its own heard yet)",
    "spinup": "pooled class spin-up (none of its own heard yet)",
-   "blade_mass": "fitted: the mass that spins up in 0.95 s with the assumed motor at an assumed 60 A ESC limit",
+   "blade_mass": "owner: about 280 g",
+   "weapon_esc": "fitted: the current limit that spins that blade up in 0.95 s with the assumed motor",
    "drive_esc": "assumed 20 A, a typical drive ESC limit (its launches are traction-limited, so they do not set it)",
    "hit_lever": "fitted per weight class: the struck robot's spin at the p50 of measured struck robots (10.65 rad/s, roborcv's heading tracks; the fastest spins lose their heading, so it leans low)",
    "hit_take": "fitted per weight class: the class's robots hitting its robots at random land at the p90 of measured struck-robot dv (5.15 m/s)",
    "catch_mu": "fitted per weight class: the share of those hits that throw a robot (its COG up over 0.1 m, or turned over) matches the launches roborcv logged per measured hit (4.8 %)"
   },
   "fit_limits": [
-   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 1.05 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage.",
-   "hits: even with the least grip a caught tooth can have (0.02), these robots lift each other 10 cm or more on 20.4 % of hits, not the 4.8 % of real hits: struck vertical spinners still roll on their blades' gyros, and struck robots here are full-weight, untouched and at full blade speed"
+   "drive: even a 5 A limit launches further than this robot ever did (0.59 m): it is traction-limited, and in the 8 ft cage a robot rarely gets the clear 1.5 m a full 0.5 s launch needs, so its launches do not set its drive current (an assumed 20 A; the sim launches 0.99 m). Grip is not the limit: 30 lb robots launch 2.14 m at p95 in the 16 ft cage."
   ],
   "fit": {
    "target": {
@@ -1228,12 +1229,12 @@
     }
    },
    "got": {
-    "v99": 2.73,
-    "launch": 1.047,
-    "t90": 0.947,
-    "acc99": 10.19,
-    "dec99": 8.37,
-    "turn99": 14.6,
+    "v99": 2.72,
+    "launch": 0.988,
+    "t90": 0.946,
+    "acc99": 8.47,
+    "dec99": 9.06,
+    "turn99": 14.64,
     "hit": {
      "dv90": 5.16,
      "dyaw50": 10.7,
