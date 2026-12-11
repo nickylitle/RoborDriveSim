@@ -107,12 +107,14 @@ const finite = s => [...s.p, ...s.v, ...s.w, ...s.q, s.ww].every(Number.isFinite
     // which way up it lands is chance (it fights either way up)
     check(flat !== null && flat < 6 && wOff, "AI: Zenith dropped on its tail with its blade spinning gets flat within 6 s (most of it braking the blade)",
       flat !== null ? `${flat.toFixed(2)} s, ${upZ(s) > 0 ? "upright" : "upside down"}, weapon let go while tipped` : `still tipped, upZ ${upZ(s).toFixed(2)}`); }
-  // 5d. Flapjack's weapon reaction twists it round if it drives while spinning up, so it holds the sticks centred
-  { const m = new M.Match(build("flapjack"), build("pinevictus"), opts), d = new AI.Driver(m.a, RB.PRESETS.flapjack, { level: "typical" });
+  // 5d. a robot whose weapon reaction twists it round if it drives while spinning up holds the sticks centred. Flapjack
+  // on urethane twists (on its cleats it does not, 14 deg: no robot on main needs this now, so the test pins urethane)
+  { const FU = Object.assign({}, RB.PRESETS.flapjack, { tire: "urethane", tire_adv: undefined });
+    const m = new M.Match(RB.build(FU), build("pinevictus"), opts), d = new AI.Driver(m.a, FU, { level: "typical" });
     const others = ["pinevictus", "zenith"].map(k => new AI.Driver(new M.Match(build(k), build("flapjack"), opts).a, RB.PRESETS[k]).twist);
     m.reset({ x: 0, y: -0.6, psi: Math.PI / 2 }, { x: 0, y: 0.6, psi: -Math.PI / 2 });
     let yaw = 0; while (m.t < 4 && Math.abs(m.a.ww) < 0.9 * d.wTop) { m.step(d.cmd(m.b), { L: 0, R: 0, W: 0 }); yaw += Math.abs(m.a.w[2]) * 1e-4; }
-    check(d.twist && !others.some(Boolean) && yaw < 0.5, "AI: Flapjack (twists on spin-up) holds still while its blade spins up; Pinevictus and Zenith don't need to",
+    check(d.twist && !others.some(Boolean) && yaw < 0.5, "AI: Flapjack on urethane (twists on spin-up) holds still while its blade spins up; Pinevictus and Zenith don't need to",
       `turned ${(yaw * 57.3).toFixed(0)} deg in its first spin-up`); }
   // 5e. up on its edge, it lets the weapon go and centres its sticks (the best way down in the sim test: Flapjack
   // upright 11 of 12, Buzzzz-Kill 11 of 11)
